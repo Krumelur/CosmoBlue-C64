@@ -6,7 +6,7 @@ This is an early, playable prototype. It runs on a stock C64 (1 MHz, no RAM or C
 
 ![The living room in Godot (left) and on the C64 (right)](media/godot-vs-c64.png)
 
-*Left: the original game in Godot. Right: the same room on the C64, in multicolor bitmap mode.*
+*Left: the original game in Godot, rendered from the unchanged scene (320×200, every pixel free). Right: the same room on the C64 in multicolor mode (160×200 with double-wide pixels, at most 4 colours per 4×8 cell), moved down a bit to make room for text at the top.*
 
 [Play it](#play) · [How the port works](#how-the-port-works) · [Build it yourself](#build-it-yourself) · [The original game](https://github.com/Krumelur/CosmoBlue-Godot-OSS)
 
