@@ -9,9 +9,10 @@ Work is tracked in [GitHub milestones and issues](https://github.com/Krumelur/Co
 | Medium | **EasyFlash cartridge first** (1 MB, instant loading). A disk version is a bonus at the end. |
 | Saving | **Chapter codes**: a short code at the start of each chapter or section, entered in the title menu. |
 | Mini-games | **All six**, adapted freely for the C64 where it makes them more fun. |
-| Rooms | **All rooms stay**, because even empty rooms and red herrings are part of the puzzles. Rooms where nothing happens may be simplified. Dark rooms (dark garage, dark power core) need no graphics: a black screen with clickable objects is enough. |
+| Puzzles | **Every puzzle behaves exactly like the original** (René designed them to avoid deadlocks). The implementation is free. |
+| Rooms | **All rooms stay** (except the closet, which no door leads to), because even empty rooms and red herrings are part of the puzzles. Rooms where nothing happens may be simplified. Dark rooms (dark garage, dark power core) need no graphics: a black screen with clickable objects is enough. |
 | Graphics | Converted **in one pass for the whole game** (rooms, objects, icons), with a contact sheet so René can review everything at once. |
-| Frame | Title picture, intro, credits, loading screen. The intro is a homage to C64 cracktros, so it keeps its **raster bars**. |
+| Frame | Title picture, intro, loading screen. Like the original, the ending returns to the title (no credits screen). The intro is a homage to C64 cracktros, so it keeps its **raster bars**. |
 | Input | Joystick plus **1351 mouse** (the C64U can emulate one with a USB mouse). |
 | Sound | **Sound effects and title music.** The music may be inspired by the original track but must not copy it, or we find a fitting SID tune whose author agrees. |
 | Releases | **One release per chapter**, starting with chapter 1 (Earth) as the first playable demo. |

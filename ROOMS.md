@@ -202,7 +202,26 @@ What this means for the chapter codes (#10):
 - Candidate gates (suggestion, to be confirmed in #10): 1 after the departure from home (inventory is exactly badge, mug, Chuck, towel), 2 power restored and elevator working, 3 science section open (security lock passed), 4 arrival on the Moon, 5 back on the station with the sandwich note found. The Hangar already restores exactly the 4 items, so chapters 2 and 3 can share a code.
 - The original autosaves on every room entry and "Retry" returns to it. On the C64 that becomes a RAM snapshot taken on room entry (flags, room state, inventory), not a code. Its size is the same estimate (about 28 bytes).
 
-## Open questions for René
+## Answers from René (2026-12-17)
+
+**Rule for every puzzle:** puzzles must behave exactly like the original. René worked hard to avoid deadlocks. How it is implemented on the C64 does not matter.
+
+1. **Closet:** leave it out. It is unreachable in the original.
+2. **Elevator "up" in Reception:** a short text, "The elevator does not go higher." (Claude's decision.)
+3. **Control room hint:** behave like the original. The room flag that is never set can go; the global flag checks stay.
+4. **Credits:** like the original, no credits screen. The ending returns to the title. The OSS version already replaced all assets that need attribution, and the port does not use the Cozette font.
+5. **Chuck items:** free to implement as long as the puzzle behaves the same.
+6. **Inventory limit:** the bar scrolls; picking up is never blocked, because a block could create a deadlock. (Claude's decision.)
+7. **Third hot water jet:** two jets, as in the scene. (Claude's decision.)
+8. **Magazine in Reception:** keep the dependency on the vacuum bot, as in the original.
+9. **Retry targets:** keep all three special cases, as in the original.
+10. **First-visit texts:** not stored in chapter codes; they may show again after entering a code. (Claude's decision.)
+11. **Space-Wrex hiscore:** RAM only, not in codes. (Claude's decision.)
+12. **Station layout:** PLAN.md now counts 43 scenes from this file.
+
+### Original questions
+
+
 
 1. **Closet.** No door in the original leads to the closet (nothing links to `Closet`; its only door goes back to the recreation room). Is it unreachable on purpose? I plan to port it as a room that cannot be reached. If you want it reachable, I need a door in the recreation room or the aisle.
 2. **Elevator button "up" in Reception.** It calls `go_to_room_in_other_level("SpaceStationFloor4", "MainAisleFloor5")`, and no such level exists. What should happen on the C64? I suggest the text "The elevator does not go higher."
