@@ -1,0 +1,106 @@
+[gd_scene load_steps=7 format=4 uid="uid://d1vj004egnnt2"]
+
+[ext_resource type="Script" uid="uid://cubjddww2w3f7" path="res://scenes/rooms/HomeOnPlanetEarth/craptcha/craptcha.gd" id="1_xnyl4"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="3_stla3"]
+[ext_resource type="PackedScene" uid="uid://ctovkyfu6ioji" path="res://scenes/rooms/HomeOnPlanetEarth/craptcha/craptcha_digit.tscn" id="3_trvvj"]
+[ext_resource type="Texture2D" uid="uid://c40m3ayrmb5gs" path="res://assets/craptcha/segment_center.png" id="4_4gx0h"]
+[ext_resource type="PackedScene" uid="uid://y8bl0qgdnu4h" path="res://scenes/ingame_main/status_text.tscn" id="5_xsa42"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+outlines = Array[PackedVector2Array]([PackedVector2Array(-2.48587, 124.068, 142.994, 198.18, 255.536, 140.214, 112.39, 66.7566)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[node name="Craptcha" type="Node2D"]
+script = ExtResource("1_xnyl4")
+display_name = "CRAPTCHA 1.0"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="ColorRect" type="ColorRect" parent="."]
+custom_minimum_size = Vector2(320, 200)
+offset_right = 320.0
+offset_bottom = 200.0
+mouse_filter = 2
+color = Color(0.313726, 0.270588, 0.607843, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(39.8819, -22.6051)
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+visible = false
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.55995, -10.4999)
+tile_map_data = PackedByteArray("AAD9/w0ACQADAAAAAAD6/wkACQADAAAAAAD6/woACQADAAAAAAD6/wsACQADAAAAAAD6/wwACQAAAAAAAAD6/w0ACQADAAAAAAD+/w8ACQADAAAAAAD9/w8ACQADAAAAAAD8/w8ACQAAAAAAAAD6/w4ACQADAAAAAAD8/wwACQADAAAAAAD9/wwACQADAAAAAAD+/wkACQADAAAAAAD9/wkACQADAAAAAAD8/wkACQADAAAAAAD7/wkACQAAAAAAAAD7/wsACQAAAAAAAAD9/wsACQAAAAAAAAD+/wsACQADAAAAAAD+/woACQADAAAAAAD9/woACQADAAAAAAD7/wwACQADAAAAAAD7/w0ACQADAAAAAAD8/w0ACQAAAAAAAAD8/w4ACQADAAAAAAD9/w4ACQADAAAAAAD+/w4ACQADAAAAAAD+/w0ACQADAAAAAAD7/w4ACQAAAAAAAAD8/wsACQADAAAAAAD8/woACQAAAAAAAAD7/woACQADAAAAAAD6/wgACQAAAAAAAAD7/wgACQADAAAAAAD8/wgACQADAAAAAAD9/wgACQADAAAAAAD+/wgACQADAAAAAAD+/wwACQADAAAAAAD6/w8ACQADAAAAAAD7/w8ACQADAAAAAAD6/xAACQADAAAAAAD7/xAACQADAAAAAAD8/xAACQADAAAAAAD9/xAACQAAAAAAAAD+/xAACQADAAAAAAA=")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAD6/wcACgAHAAEAAAD8/wcACgAHAAEAAAD9/wcACgAHAAEAAAD+/wcACgAHAAEAAAD7/wcACgAHAAEAAAD//wgACgAIAAEAAAD//wkACgAIAAEAAAD//woACgAIAAEAAAD//wsACgAIAAEAAAD//wwACgAIAAEAAAD//w0ACgAIAAEAAAD//w4ACgAIAAEAAAD//w8ACgAIAAEAAAD//wcACgAEAAAAAAD//xAACgAIAAEAAAA=")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+visible = false
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-3.11533, 124.713, 140.75, 197.696, 255.068, 140.537, 110.791, 67.4025)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("3_stla3")]
+position = Vector2(-68.9499, 62.629)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="Marker2D" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-70.2189, 56.2203)
+
+[node name="CraptchaDigitsRoot" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(9.70872, 98.344)
+
+[node name="CraptchaDigit1" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot" instance=ExtResource("3_trvvj")]
+
+[node name="Minus" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot"]
+position = Vector2(54, 0)
+texture = ExtResource("4_4gx0h")
+
+[node name="CraptchaDigit2" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot" instance=ExtResource("3_trvvj")]
+position = Vector2(108, 0)
+
+[node name="Equals" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot"]
+position = Vector2(162, -8)
+
+[node name="SegmentCenter" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot/Equals"]
+texture = ExtResource("4_4gx0h")
+
+[node name="SegmentCenter2" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot/Equals"]
+position = Vector2(0, 16)
+texture = ExtResource("4_4gx0h")
+
+[node name="CraptchaDigit3" parent="PositioningNode/NavigationRegion2D/RoomElements/CraptchaDigitsRoot" instance=ExtResource("3_trvvj")]
+position = Vector2(216, 0)
+
+[node name="TitleText" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("5_xsa42")]
+position = Vector2(-9.70872, 40)

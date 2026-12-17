@@ -1,0 +1,56 @@
+[gd_resource type="Theme" format=3 uid="uid://cyb2u34x0aj7"]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Cozette/CozetteVector.ttf" id="1_ejt2j"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_3amdd"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_guttx"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jcycy"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dqehv"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_p7ijp"]
+resource_name = "StyleBoxPressed"
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_r4ipj"]
+
+[resource]
+default_font = ExtResource("1_ejt2j")
+default_font_size = 13
+Button/colors/font_color = Color(0.875, 0.875, 0.875, 1)
+Button/colors/font_disabled_color = Color(0.875, 0.875, 0.875, 0.5)
+Button/colors/font_focus_color = Color(0.95, 0.95, 0.95, 1)
+Button/colors/font_hover_color = Color(0.95, 0.95, 0.95, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_outline_color = Color(0, 0, 0, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/icon_disabled_color = Color(1, 1, 1, 0.4)
+Button/colors/icon_focus_color = Color(1, 1, 1, 1)
+Button/colors/icon_hover_color = Color(1, 1, 1, 1)
+Button/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/icon_normal_color = Color(1, 1, 1, 1)
+Button/colors/icon_pressed_color = Color(1, 1, 1, 1)
+Button/constants/align_to_largest_stylebox = 0
+Button/constants/h_separation = 0
+Button/constants/icon_max_width = 0
+Button/constants/outline_size = 0
+Button/icons/icon = null
+Button/styles/disabled = SubResource("StyleBoxEmpty_3amdd")
+Button/styles/focus = SubResource("StyleBoxEmpty_guttx")
+Button/styles/hover = SubResource("StyleBoxEmpty_jcycy")
+Button/styles/normal = SubResource("StyleBoxEmpty_dqehv")
+Button/styles/pressed = SubResource("StyleBoxEmpty_p7ijp")
+Label/colors/font_color = Color(1, 1, 1, 1)
+Label/colors/font_outline_color = Color(0, 0, 0, 1)
+Label/colors/font_shadow_color = Color(0, 0, 0, 0)
+Label/constants/line_spacing = 3
+Label/constants/outline_size = 0
+Label/constants/shadow_offset_x = 1
+Label/constants/shadow_offset_y = 1
+Label/constants/shadow_outline_size = 1
+Label/styles/normal = SubResource("StyleBoxEmpty_r4ipj")

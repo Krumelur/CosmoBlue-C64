@@ -1,0 +1,37 @@
+[gd_scene load_steps=7 format=3 uid="uid://i3co5il824kx"]
+
+[ext_resource type="Script" uid="uid://bbqw5cegyjqdj" path="res://scenes/room_objects/teleporter.gd" id="1_toffg"]
+[ext_resource type="Texture2D" uid="uid://ddo8rqeorgjnb" path="res://assets/objects/teleporter_off.png" id="2_yu2q4"]
+[ext_resource type="Texture2D" uid="uid://b2pym0bc11voc" path="res://assets/objects/teleporter_rings.png" id="4_ou2kl"]
+[ext_resource type="Texture2D" uid="uid://bh2nf5m7w55xe" path="res://assets/objects/teleporter_on_1.png" id="4_yu2q4"]
+[ext_resource type="Texture2D" uid="uid://t8cprh4xg47b" path="res://assets/objects/teleporter_on_2.png" id="5_r1cqj"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ou2kl"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_yu2q4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_r1cqj")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="Teleporter" type="Sprite2D"]
+texture = ExtResource("2_yu2q4")
+offset = Vector2(0, -28)
+script = ExtResource("1_toffg")
+
+[node name="TeleporterOn" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -28)
+sprite_frames = SubResource("SpriteFrames_ou2kl")
+autoplay = "default"
+frame_progress = 0.278001
+
+[node name="TeleporterRings" type="Sprite2D" parent="."]
+position = Vector2(6.24732, -3.78831)
+texture = ExtResource("4_ou2kl")
+offset = Vector2(0, -28)

@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://dftvjhrvor3d7"]
+
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="1_43lxm"]
+[ext_resource type="Texture2D" uid="uid://do5g874wduydk" path="res://assets/objects/object_arrow_up.png" id="2_fedux"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_glanc"]
+radius = 4.05119
+height = 14.1392
+
+[node name="ElevatorButtonUp" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_43lxm")
+display_name = "up button"
+inspect_message = "This ma"
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_fedux")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(-2, 19)
+rotation = 1.59892
+shape = SubResource("CapsuleShape2D_glanc")

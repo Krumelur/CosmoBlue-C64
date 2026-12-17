@@ -1,0 +1,328 @@
+[gd_scene load_steps=30 format=4 uid="uid://csi1bbawn7iwm"]
+
+[ext_resource type="Script" uid="uid://cy1i0e1xktlad" path="res://scenes/rooms/SpaceStationFloor2/MasterCabin/master_cabin.gd" id="1_4s7r8"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_mpdch"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_654sa"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_ky55v"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_ppxkd"]
+[ext_resource type="Texture2D" uid="uid://dr03pm5nmungv" path="res://assets/objects/object_slidingdoor_3.png" id="6_5quql"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="6_pj6xs"]
+[ext_resource type="Texture2D" uid="uid://d4khdgxl6l01v" path="res://assets/objects/object_station_bed_rotated.png" id="7_0o6mv"]
+[ext_resource type="Texture2D" uid="uid://bq5a4rjlj2v85" path="res://assets/objects/object_big_table_metal.png" id="9_5xitk"]
+[ext_resource type="Texture2D" uid="uid://rkpu2mc3hmqx" path="res://assets/objects/object_computer_rotated.png" id="9_85sol"]
+[ext_resource type="Texture2D" uid="uid://cufii6a2krhs" path="res://assets/objects/object_uniform_pickup.png" id="12_5xitk"]
+[ext_resource type="Texture2D" uid="uid://d3cxf5scbsiuu" path="res://assets/objects/object_uniform.png" id="12_f7swv"]
+[ext_resource type="Texture2D" uid="uid://brjdgsed6wxqd" path="res://assets/objects/object_storage_furniture.png" id="13_dq0sj"]
+[ext_resource type="Texture2D" uid="uid://c8y8ugslm0uvv" path="res://assets/objects/object_office_chair.png" id="14_c77jx"]
+[ext_resource type="Texture2D" uid="uid://cc0vgo0rfcsj0" path="res://assets/objects/object_couch_lamp.png" id="15_qpjr3"]
+[ext_resource type="Texture2D" uid="uid://b7bf5ajlln3vf" path="res://assets/icons/icon_portrait.png" id="17_s28uc"]
+[ext_resource type="Texture2D" uid="uid://bk7xsns2ektn7" path="res://assets/icons/icon_gummibear_torn_open.png" id="17_wsxax"]
+[ext_resource type="Texture2D" uid="uid://doephgqa46vfl" path="res://assets/objects/object_portrait.png" id="18_ge7sv"]
+[ext_resource type="Texture2D" uid="uid://bce0s73ohotu0" path="res://assets/icons/icon_finger.png" id="18_ghktg"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(217.438, 52.0391, 217.391, 51.9297, 220.5, 54.5391, 213.977, 45.0234, 214.656, 46.8672, 211.141, 44.3516, 197.883, 30.7109, 197.758, 30.3438, 215.008, 39.1797, 121.969, 111.75, 80.7031, 91.2734, 96.2109, 85.5234, 274.117, 69.4688, 279.008, 71.9766, 161.359, 131.289, 268.359, 71.5938, 262.742, 70.6016, 259.18, 68.9531, 216.922, 57.1562, 254.812, 65.2891, 197.031, 34.5625, 169.977, 37.5625, 169.883, 37.4531, 177.852, 33.3516, 178.492, 35.3516, 100.133, 82.7266, 124.82, 108.398, 196.062, 55.5312, 171.438, 51.2734, 168.148, 48.5078, 169.461, 47.3438, 181.391, 38.0391, 184.742, 38.7891, 196.578, 50.4219, 206.562, 43.8828, 203.773, 44.3438, 194.352, 37.4766, 199.57, 46.2422, 191.078, 38.5078, 119.438, 71.4766, 120.273, 68.9375, 120.641, 69.0469, 171.039, 42.5234, 101.289, 80.1562, 101.992, 80.3906, 106.43, 79.4375, 116.094, 74.5234, 129.859, 106.602, 123.133, 69.0625, 125.469, 68.4531, 125.5, 68.5234, 235.539, 55.0391, 238.656, 51.2891, 252.82, 58.5469, 252.68, 59.4062, 229.656, 57.1719, 224.062, 56.1875, 154.203, 127.742, 155.117, 122.758, 213.922, 61.3438, 133.102, 74.8906, 146.883, 81.3125, 134.578, 107.461, 149.656, 114.602, 156.656, 83.0234, 153.32, 117.719, 166.5, 79.4375, 175.039, 61.1094, 198.172, 60.2266, 173.211, 71.4062, 202.359, 63.25, 206.938, 63.6875, 209.711, 63.2422)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 8), PackedInt32Array(9, 10, 11), PackedInt32Array(12, 13, 14, 15), PackedInt32Array(16, 15, 14), PackedInt32Array(17, 16, 14), PackedInt32Array(18, 0, 2), PackedInt32Array(19, 17, 14), PackedInt32Array(5, 20, 6, 8, 3), PackedInt32Array(21, 22, 23, 24), PackedInt32Array(9, 11, 25, 26), PackedInt32Array(27, 28, 29, 30, 31, 32, 33), PackedInt32Array(20, 5, 34), PackedInt32Array(20, 34, 35, 36), PackedInt32Array(36, 35, 37, 38), PackedInt32Array(39, 40, 41), PackedInt32Array(42, 21, 24, 31), PackedInt32Array(25, 43, 44, 26), PackedInt32Array(26, 44, 45), PackedInt32Array(26, 45, 46, 47), PackedInt32Array(39, 48, 49, 50, 47, 46), PackedInt32Array(51, 52, 53, 54), PackedInt32Array(38, 37, 33, 32), PackedInt32Array(51, 54, 19, 14, 55), PackedInt32Array(56, 55, 14), PackedInt32Array(2, 56, 14, 57, 58, 59), PackedInt32Array(39, 41, 48), PackedInt32Array(47, 50, 60), PackedInt32Array(47, 60, 61, 62), PackedInt32Array(63, 62, 61, 64), PackedInt32Array(65, 63, 64, 66), PackedInt32Array(30, 42, 31), PackedInt32Array(67, 28, 27, 68), PackedInt32Array(69, 67, 68, 70), PackedInt32Array(58, 65, 66, 69, 70, 71), PackedInt32Array(58, 71, 72), PackedInt32Array(58, 72, 59), PackedInt32Array(2, 59, 18)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(63.9467, 87.4304, 161.379, 135.773, 287.838, 72.0098, 190.719, 22.245)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_2o7wk"]
+radius = 6.20044
+height = 28.0194
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_uw7l7"]
+radius = 6.20044
+height = 32.09
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_h0ogj"]
+radius = 16.0834
+height = 46.3166
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rjenr"]
+radius = 7.92445
+height = 18.718
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_vecfb"]
+radius = 5.65997
+height = 21.109
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_8ygjt"]
+radius = 5.80594
+height = 13.378
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hp0cs"]
+radius = 4.37841
+height = 10.2066
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_cg5ma"]
+radius = 5.34329
+height = 15.1481
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_b45qm"]
+radius = 5.88538
+height = 13.1974
+
+[node name="MasterCabin" type="Node2D"]
+script = ExtResource("1_4s7r8")
+display_name = "Commander's cabin"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-15.2931, 33.4186)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_mpdch")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(0, 0.136673)
+tile_map_data = PackedByteArray("AAD9/wsACQAAAAAAAAD9/woACQAAAAAAAAD9/wkACQAAAAAAAAD+/woACQAAAAAAAAD+/wsACQAAAAAAAAD+/wwACQAAAAAAAAD+/wkACQAAAAAAAAD//wkACQAGAAAAAAAAAAkACQAGAAAAAAAAAAoACQAAAAAAAAAAAAsACQAAAAAAAAAAAAwACQAAAAAAAAD//wwACQAAAAAAAAD//wsACQAAAAAAAAD//woACQAAAAAAAAD9/wgACQAAAAAAAAD+/wgACQAAAAAAAAD//wgACQAGAAAAAAAAAAgACQAGAAAAAAD9/wcACQAAAAAAAAD+/wcACQAAAAAAAAD//wcACQAGAAAAAAAAAAcACQAGAAAAAAABAAcACQAGAAAAAAABAAgACQAGAAAAAAABAAkACQAGAAAAAAABAAoACQAAAAAAAAABAAsACQAAAAAAAAABAAwACQAAAAAAAAACAAcACQAGAAAAAAACAAgACQAGAAAAAAACAAkACQAGAAAAAAACAAoACQAAAAAAAAACAAsACQAAAAAAAAACAAwACQAAAAAAAAADAAcACQAAAAAAAAADAAgACQAAAAAAAAADAAkACQAAAAAAAAADAAoACQAAAAAAAAADAAsACQAAAAAAAAADAAwACQAAAAAAAAAEAAcACQAAAAAAAAAEAAgACQAAAAAAAAAEAAkACQAAAAAAAAAEAAoACQAAAAAAAAAEAAsACQAAAAAAAAAEAAwACQAAAAAAAAD9/wwACQAAAAAAAAA=")
+tile_set = ExtResource("3_654sa")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD9/wYACgAAAAAAAAD+/wYACgAAAAAAAAAAAAYACgAAAAAAAAD//wYACgAAAAAAAAABAAYACgAAAAAAAAACAAYACgAFAAIAAAADAAYACgAAAAAAAAAEAAYACgACAAIAAAAFAAgACgAGAAIAAAAFAAcACgADAAIAAAAFAAkACgABAAAAAAAFAAoACgABAAAAAAAFAAsACgABAAAAAAAFAAwACgABAAAAAAAFAAYACgAEAAIAAAA=")
+tile_set = ExtResource("3_654sa")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_654sa")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(65.3463, 87.4304, 159.844, 136.04, 288.438, 71.4762, 188.509, 21.7471)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_ky55v")]
+position = Vector2(151.468, 107.896)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DoorToMainAisleFloor2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(129.002, 112.788)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_ppxkd")
+display_name = "door to aisle"
+
+[node name="MarkerDoorToMainAisleFloor2" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor2"]
+position = Vector2(22.3041, -3.15186)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor2"]
+position = Vector2(7.64766, -11.5256)
+texture = ExtResource("6_pj6xs")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor2"]
+position = Vector2(8.75322, 7.46562)
+rotation = 2.01297
+shape = SubResource("CapsuleShape2D_2o7wk")
+
+[node name="LockedDoorToBathroom" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(72.1753, 71.435)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_ppxkd")
+display_name = "bathroom"
+inspect_message = "It's the Commander's bathroom. I don't want to invade his privacy."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/LockedDoorToBathroom"]
+position = Vector2(7.64766, -11.5256)
+texture = ExtResource("6_5quql")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/LockedDoorToBathroom"]
+position = Vector2(10.7542, 8.1326)
+rotation = 1.21494
+shape = SubResource("CapsuleShape2D_uw7l7")
+
+[node name="Bed" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(150.737, 56.5598)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "bed"
+inspect_message = "It's the Commander's bed. Luxurious!"
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Bed"]
+texture = ExtResource("7_0o6mv")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Bed"]
+position = Vector2(-2.26773, 3.3349)
+rotation = -1.13515
+shape = SubResource("CapsuleShape2D_h0ogj")
+
+[node name="Computer" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(232.909, 30.9478)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "computer"
+inspect_message = "The Commander's computer, a C128+. High end specs, of course. There's an old, dried, chewing gum stuck to the ENTER key. Gross."
+
+[node name="ObjectSimpleTable" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Computer"]
+position = Vector2(-4.19182, 12.782)
+texture = ExtResource("9_5xitk")
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Computer"]
+position = Vector2(-5.37742, 0.122402)
+texture = ExtResource("9_85sol")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Computer"]
+position = Vector2(-5.60263, 13.6064)
+rotation = -1.13515
+shape = SubResource("CapsuleShape2D_rjenr")
+
+[node name="Uniform" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(93.3771, 53.6583)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "uniform"
+inventory_description = "uniform on coat hanger"
+inspect_message = "The station commander's uniform. Neatly ironed and tidily placed onto a coat hanger."
+inventory_item_texture = ExtResource("12_5xitk")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Uniform"]
+position = Vector2(11.2365, -6.4957)
+texture = ExtResource("12_f7swv")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Uniform"]
+position = Vector2(14.2264, 12.313)
+rotation = 1.0993
+shape = SubResource("CapsuleShape2D_vecfb")
+
+[node name="StorageShelf" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(144.601, 44.821)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "shelf"
+inspect_message = "I don't dare to inspect the Commander's nightstand closely."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelf"]
+position = Vector2(11.2365, -6.4957)
+texture = ExtResource("13_dq0sj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelf"]
+position = Vector2(12.2866, -0.591975)
+rotation = 1.0993
+shape = SubResource("CapsuleShape2D_vecfb")
+
+[node name="Chair" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(197.693, 59.2278)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "chair"
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("14_c77jx")
+centered = false
+offset = Vector2(-6.72, -9.86)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(10.2544, -0.502446)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_8ygjt")
+
+[node name="Lamp" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(128.198, 62.0678)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "lamp"
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Lamp"]
+position = Vector2(-3.27231, -10.5216)
+scale = Vector2(-1, 1)
+texture = ExtResource("15_qpjr3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Lamp"]
+position = Vector2(-6.25587, -1.38673)
+rotation = 1.57805
+shape = SubResource("CapsuleShape2D_hp0cs")
+
+[node name="Fingerprint" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(24.8123, 195.591)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "Commander's fingerprint"
+inspect_message = "The casting of the fingerprint I made with the Zero-Gummies."
+inventory_item_texture = ExtResource("18_ghktg")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fingerprint"]
+position = Vector2(5.75169, -2.7002)
+texture = ExtResource("18_ghktg")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fingerprint"]
+position = Vector2(5.6969, -1.50493)
+rotation = 1.66923
+shape = SubResource("CapsuleShape2D_cg5ma")
+
+[node name="Zero-GummiesBag" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(58.8145, 195.221)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "empty Zero-Gummies bag"
+inspect_message = "The empty bag from the Zero-Gummies. It's made from layers of plastic and thin aluminium."
+inventory_item_texture = ExtResource("17_wsxax")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Zero-GummiesBag"]
+position = Vector2(5.75169, -2.7002)
+texture = ExtResource("17_wsxax")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Zero-GummiesBag"]
+position = Vector2(5.6969, -1.50493)
+rotation = 1.66923
+shape = SubResource("CapsuleShape2D_cg5ma")
+
+[node name="PortraitOfCommander" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(177.557, 12.4944)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_ppxkd")
+display_name = "portrait"
+inspect_message = "A hyper realistic portrait of our fearless leader, the Orbital Station's Commander, wearing his parade uniform and his unique platinum medal from the 'Nebula Academy of Stellar Ambitions' (N.A.S.A.), where dreams go to space and egos inflate exponentially."
+inventory_item_texture = ExtResource("17_s28uc")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/PortraitOfCommander"]
+position = Vector2(0.701649, -6.06465)
+texture = ExtResource("18_ge7sv")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/PortraitOfCommander"]
+position = Vector2(4.80475, 17.2321)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_b45qm")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

@@ -1,0 +1,195 @@
+[gd_scene load_steps=17 format=4 uid="uid://chuyt4bmdff71"]
+
+[ext_resource type="Script" uid="uid://lpop57gywndb" path="res://scenes/rooms/HomeOnPlanetEarth/office/office.gd" id="1_4woij"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="2_63j1a"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="3_a87ct"]
+[ext_resource type="Texture2D" uid="uid://yi6ejd4tvifo" path="res://assets/objects/object_passage_1_west.png" id="6_hehdt"]
+[ext_resource type="Texture2D" uid="uid://c1n6q7rhx8wvg" path="res://assets/objects/object_computer.png" id="6_pdpwl"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="6_vka56"]
+[ext_resource type="Texture2D" uid="uid://dlfe46mhu1x2f" path="res://assets/objects/object_whiteboard_rotated.png" id="7_nqtbx"]
+[ext_resource type="Texture2D" uid="uid://c1ux7clrt2ft" path="res://assets/icons/icon_pin.png" id="8_678yy"]
+[ext_resource type="Texture2D" uid="uid://bm67k55fchi5q" path="res://assets/objects/object_chair_1_rotated.png" id="10_sfpua"]
+[ext_resource type="Texture2D" uid="uid://cxxudfp0bpugx" path="res://assets/objects/object_kitchen_table.png" id="12_jnm3a"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(247.352, 81.0312, 261.672, 84.6484, 209.797, 111.008, 208.18, 107.406, 241.75, 82.7734, 208.062, 60.2891, 158.508, 56.8516, 155, 50.4297, 174.852, 40.1484, 208.688, 57.4922, 88.6719, 84.7812, 119.883, 68.6172, 122.594, 73.6094, 174.617, 128.906, 129.539, 77.8594, 137.141, 78.0625, 188.477, 121.859, 147.359, 75.5938, 186.258, 116.961, 186.867, 110.891, 154.047, 71.9531, 190.43, 105.961, 158.297, 65, 195.492, 103.656, 209.789, 65.8828, 197.719, 103.312, 213.68, 69.5, 203.227, 103.859, 236.562, 81.5781, 249.68, 78.5)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4), PackedInt32Array(5, 6, 7, 8, 9), PackedInt32Array(10, 11, 12), PackedInt32Array(13, 10, 12, 14), PackedInt32Array(13, 14, 15), PackedInt32Array(16, 13, 15, 17, 18), PackedInt32Array(19, 18, 17, 20), PackedInt32Array(21, 19, 20, 22), PackedInt32Array(23, 21, 22, 6, 5, 24), PackedInt32Array(25, 23, 24, 26), PackedInt32Array(27, 25, 26, 28), PackedInt32Array(3, 27, 28, 4), PackedInt32Array(0, 29, 1)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(79.9495, 84.8083, 174.61, 133.407, 270.472, 84.6748, 174.849, 35.6677)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6jmm3"]
+radius = 11.6041
+height = 32.6701
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_68rge"]
+radius = 7.18228
+height = 39.1842
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g6sei"]
+radius = 7.18228
+height = 20.2477
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_lwdgj"]
+radius = 6.20044
+height = 25.2137
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_mbj1d"]
+radius = 7.63005
+height = 16.4584
+
+[node name="Office" type="Node2D"]
+script = ExtResource("1_4woij")
+display_name = "office"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-16.0154, 21.4184)
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.55995, -10.4999)
+tile_map_data = PackedByteArray("AAACAAsAAgAEAAAAAAACAAkAAgAEAAAAAAABAAkAAgAEAAAAAAAAAAkAAgAEAAAAAAD//wkAAgAEAAAAAAD+/wkAAgAEAAAAAAD+/wsAAgAEAAAAAAAAAAsAAgAEAAAAAAABAAsAAgAEAAAAAAABAAoAAgAEAAAAAAACAAoAAgAEAAAAAAD//woAAgAEAAAAAAD+/woAAgAEAAAAAAACAAwAAgAEAAAAAAABAAwAAgAEAAAAAAAAAAwAAgAEAAAAAAD//wwAAgAEAAAAAAD+/wwAAgAEAAAAAAD//wsAAgAEAAAAAAD9/woAAgAEAAAAAAD9/wsAAgAEAAAAAAD9/wwAAgAEAAAAAAD9/w0AAgAEAAAAAAD+/w0AAgAEAAAAAAD//w0AAgAEAAAAAAAAAA0AAgAEAAAAAAACAA0AAgAEAAAAAAACAAgAAgAEAAAAAAABAAgAAgAEAAAAAAAAAAgAAgAEAAAAAAD//wgAAgAEAAAAAAD+/wgAAgAEAAAAAAD9/wgAAgAEAAAAAAD9/wkAAgAEAAAAAAAAAAoAAgAEAAAAAAABAA0AAgAEAAAAAAA=")
+tile_set = ExtResource("2_63j1a")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAADAAkAAQABAAAAAAADAAoAAQABAAAAAAADAAgAAQABAAAAAAADAAcACgAJAAEAAAADAAsAAQABAAAAAAADAAwAAQABAAAAAAADAA0AAQABAAAAAAD9/wcAAQAAAAAAAAD+/wcAAQAAAAAAAAD//wcAAQAAAAAAAAAAAAcAAQAAAAAAAAABAAcAAQAAAAAAAAACAAcAAQAAAAAAAAA=")
+tile_set = ExtResource("2_63j1a")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAADAAgAAQAIAAAAAAA=")
+tile_set = ExtResource("2_63j1a")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(79.2145, 85.2089, 174.276, 132.873, 269.737, 84.9419, 174.188, 35.2821)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("6_vka56")]
+position = Vector2(162.008, 71.5022)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="PlayerDefaultMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(162.218, 71.6964)
+
+[node name="Computer" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(128.881, 64.367)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("3_a87ct")
+display_name = "computer"
+inspect_message = "Feast your eyes on the C64-X with its colossal 14-inch CRT with TRUE COLOR support...all 16 of them! "
+
+[node name="Table" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Computer"]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("12_jnm3a")
+
+[node name="ObjectComputer" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Computer"]
+position = Vector2(7.3844, -21.0354)
+texture = ExtResource("6_pdpwl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Computer"]
+position = Vector2(9.71591, -2.71322)
+rotation = 1.33411
+shape = SubResource("CapsuleShape2D_6jmm3")
+
+[node name="Whiteboard" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(223.631, 46.867)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("3_a87ct")
+display_name = "whiteboard"
+inspect_message = "My whiteboard. A place for my 'game-changing' ideas, packed with things I need to 'circle back on'. I'm also using it to write down things I tend to forget."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Whiteboard"]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("7_nqtbx")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Whiteboard"]
+position = Vector2(6.71591, 18.7868)
+rotation = 2.05684
+shape = SubResource("CapsuleShape2D_68rge")
+
+[node name="GarageDoorPin" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(244.631, 56.117)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("3_a87ct")
+display_name = "pin code"
+inventory_item_texture = ExtResource("8_678yy")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/GarageDoorPin"]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("8_678yy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/GarageDoorPin"]
+position = Vector2(8.96591, -4.96322)
+rotation = 2.05684
+shape = SubResource("CapsuleShape2D_g6sei")
+
+[node name="DoorToLivingRoom" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(142.446, 117.08)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("3_a87ct")
+display_name = "door to living room"
+
+[node name="MarkerDoorToLivingRoom" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToLivingRoom"]
+position = Vector2(27.5715, -12.9786)
+gizmo_extents = 20.4
+
+[node name="MarkerComputer" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToLivingRoom"]
+position = Vector2(19.2811, -44.8532)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToLivingRoom"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("6_hehdt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToLivingRoom"]
+position = Vector2(11.8132, 0.312572)
+rotation = 2.05911
+shape = SubResource("CapsuleShape2D_lwdgj")
+
+[node name="Chair" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(173.393, 55.8197)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("3_a87ct")
+display_name = "chair"
+inspect_message = "Just a chair."
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(8.20129, -7.4471)
+texture = ExtResource("10_sfpua")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(7.72414, -0.539235)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_mbj1d")

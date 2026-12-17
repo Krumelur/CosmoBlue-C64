@@ -1,0 +1,575 @@
+[gd_scene load_steps=32 format=4 uid="uid://bgsq2th8u5w7c"]
+
+[ext_resource type="Script" uid="uid://dk4w71p480rft" path="res://scenes/rooms/SpaceStationFloor2/CrewBathroom/crew_bathroom.gd" id="1_o0ahe"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_06yon"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_j13g6"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_t8hej"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_m0ah2"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="7_lv5oo"]
+[ext_resource type="Texture2D" uid="uid://cab6x5lmi8pcb" path="res://assets/objects/object_toilet_rotated.png" id="7_sxmy0"]
+[ext_resource type="PackedScene" uid="uid://nhwvbvqfswq7" path="res://scenes/room_objects/water_jet.tscn" id="8_fyhk1"]
+[ext_resource type="Texture2D" uid="uid://dwevs2oxkqlt3" path="res://assets/objects/object_sink.png" id="8_n153s"]
+[ext_resource type="Texture2D" uid="uid://duonpckyugl24" path="res://assets/objects/object_shower_separator.png" id="9_u767l"]
+[ext_resource type="Texture2D" uid="uid://c4bb5rid5yhll" path="res://assets/objects/object_shower.png" id="10_ir33g"]
+[ext_resource type="Texture2D" uid="uid://o1lrhp5dihol" path="res://assets/icons/icon_clip.png" id="11_6ta83"]
+[ext_resource type="Texture2D" uid="uid://b37y25kiekcch" path="res://assets/objects/object_shower_separator_rotated.png" id="11_wpmgo"]
+[ext_resource type="Texture2D" uid="uid://ca25m7ng0xby1" path="res://assets/objects/object_toilet_flooded_1.png" id="12_gb4kv"]
+[ext_resource type="Texture2D" uid="uid://b6u0hwkg13eoj" path="res://assets/objects/object_toilet_flooded_2.png" id="13_f2o2u"]
+[ext_resource type="PackedScene" uid="uid://dus660tfjb4ds" path="res://scenes/room_objects/flooded_tile.tscn" id="14_sdj08"]
+[ext_resource type="Texture2D" uid="uid://b2ktd0y2b8ade" path="res://assets/objects/object_steam_1.png" id="16_eywu2"]
+[ext_resource type="Texture2D" uid="uid://b7kka1riwxjee" path="res://assets/objects/object_steam_2.png" id="17_alpwr"]
+[ext_resource type="Texture2D" uid="uid://beyywfucs7j0p" path="res://assets/objects/object_vent_cover.png" id="18_siyus"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+outlines = Array[PackedVector2Array]([PackedVector2Array(46.6702, 96.4195, 158.684, 152.682, 305.238, 79.5046, 190.719, 22.245)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yf8lk"]
+radius = 6.34866
+height = 17.7153
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_i5cvy"]
+radius = 6.20044
+height = 28.0194
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_tf3vm"]
+radius = 9.05463
+height = 18.1093
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_jk7sq"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("16_eywu2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_alpwr")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6ta83"]
+radius = 9.05463
+height = 18.1093
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_agf8p"]
+radius = 7.63284
+height = 19.2328
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_fqbgp"]
+radius = 2.22466
+height = 22.1223
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6w4bb"]
+radius = 2.22466
+height = 22.1223
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_jwq17"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("12_gb4kv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_f2o2u")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ljnim"]
+radius = 8.15981
+height = 19.2328
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_bighd"]
+radius = 3.84271
+height = 19.2328
+
+[node name="CrewBathroom" type="Node2D"]
+script = ExtResource("1_o0ahe")
+display_name = "crew bathroom"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-15.8061, 21.7118)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_06yon")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(0, 0.136673)
+tile_map_data = PackedByteArray("AAD//w0ACQAAAAAAAAD+/w0ACQAAAAAAAAD9/w0ACQAAAAAAAAD8/w0ACQAAAAAAAAD8/wwACQAAAAAAAAD9/wwACQAAAAAAAAD9/wsACQAAAAAAAAD9/woACQAAAAAAAAD9/wkACQAAAAAAAAD+/woACQAAAAAAAAD+/wsACQAAAAAAAAD8/wsACQAAAAAAAAD8/woACQAAAAAAAAD8/wkACQAAAAAAAAD+/wwACQAAAAAAAAD+/wkACQAAAAAAAAD//wkACQAAAAAAAAAAAAkACQAAAAAAAAAAAAoACQAAAAAAAAAAAAsACQAAAAAAAAAAAAwACQAAAAAAAAD//wwACQAAAAAAAAD//wsACQAAAAAAAAD//woACQAAAAAAAAD8/wgACQAAAAAAAAD9/wgACQAAAAAAAAD+/wgACQAAAAAAAAD//wgACQAAAAAAAAAAAAgACQAAAAAAAAD8/wcACQAGAAAAAAD9/wcACQAGAAAAAAD+/wcACQAGAAAAAAD//wcACQAGAAAAAAAAAAcACQAAAAAAAAABAAcACQAGAAAAAAABAAgACQAAAAAAAAABAAkACQAAAAAAAAABAAoACQAAAAAAAAABAAsACQAAAAAAAAABAAwACQAAAAAAAAACAAcACQAGAAAAAAACAAgACQAAAAAAAAACAAkACQAAAAAAAAACAAoACQAAAAAAAAACAAsACQAAAAAAAAACAAwACQAAAAAAAAADAAcACQAGAAAAAAADAAgACQAAAAAAAAADAAkACQAAAAAAAAADAAoACQAAAAAAAAADAAsACQAAAAAAAAADAAwACQAAAAAAAAAEAAcACQAGAAAAAAAEAAgACQAAAAAAAAAEAAkACQAAAAAAAAAEAAoACQAAAAAAAAAEAAsACQAAAAAAAAAEAAwACQAAAAAAAAAAAA0ACQAAAAAAAAABAA0ACQAAAAAAAAACAA0ACQAAAAAAAAADAA0ACQAAAAAAAAAEAA0ACQAAAAAAAAA=")
+tile_set = ExtResource("3_j13g6")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD9/wYACgAAAAAAAAD8/wYACgAAAAAAAAAAAAYACgAAAAAAAAD//wYACgAAAAAAAAABAAYACgAHAAEAAAACAAYACgAAAAAAAAADAAYACgAHAAEAAAAEAAYACgACAAIAAAAFAAgACgABAAAAAAAFAAcACgADAAIAAAAFAAkACgAIAAEAAAAFAAoACgABAAAAAAAFAAsACgAIAAEAAAAFAAwACgABAAAAAAAFAA0ACgABAAAAAAD+/wYACgAAAAAAAAD8/wcACQAAAAAAAAD+/wcACQAAAAAAAAAFAAYACgAEAAIAAAA=")
+tile_set = ExtResource("3_j13g6")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_j13g6")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(46.2022, 95.908, 160.262, 153.194, 304.522, 79.7535, 188.509, 21.7471)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_t8hej")]
+position = Vector2(97.6515, 111.564)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="Player" type="Area2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Player"]
+collision_layer = 8
+collision_mask = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Player/Player"]
+position = Vector2(0.498367, -7.97377)
+shape = SubResource("CapsuleShape2D_yf8lk")
+
+[node name="DoorToDormitory" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(135.305, 132.846)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_m0ah2")
+display_name = "dormitory"
+
+[node name="MarkerDoorToDormitory" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToDormitory"]
+position = Vector2(25.3677, -1.12993)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToDormitory"]
+position = Vector2(7.64766, -11.5256)
+texture = ExtResource("7_lv5oo")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToDormitory"]
+position = Vector2(9.27717, 5.751)
+rotation = 1.97585
+shape = SubResource("CapsuleShape2D_i5cvy")
+
+[node name="Sink1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(62.7747, 80.3612)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "sink"
+inspect_message = "The sink is steaming hot and water bursts are errupting from it."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sink1"]
+position = Vector2(10.0418, -7.83991)
+texture = ExtResource("8_n153s")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sink1"]
+position = Vector2(9.50905, -5.00489)
+rotation = 2.11255
+shape = SubResource("CapsuleShape2D_tf3vm")
+
+[node name="Steam1" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sink1"]
+y_sort_enabled = true
+position = Vector2(-0.72876, -2.86613)
+sprite_frames = SubResource("SpriteFrames_jk7sq")
+autoplay = "default"
+frame_progress = 0.766161
+centered = false
+offset = Vector2(0, -26)
+
+[node name="SinkFixed1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(62.7747, 80.3612)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "sink"
+inspect_message = "The sink's pressure is back to normal."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SinkFixed1"]
+position = Vector2(10.0418, -7.83991)
+texture = ExtResource("8_n153s")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SinkFixed1"]
+position = Vector2(9.50905, -5.00489)
+rotation = 2.11255
+shape = SubResource("CapsuleShape2D_tf3vm")
+
+[node name="WaterJet1" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("8_fyhk1")]
+position = Vector2(66.2629, 77.6202)
+
+[node name="WaterJetStarterPos1" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(65.2852, 75.2525)
+
+[node name="WaterJet2" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("8_fyhk1")]
+position = Vector2(101.647, 60.6759)
+
+[node name="WaterJetStarterPos2" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(101.2, 60.7823)
+
+[node name="WaterJetStarterPos3" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(127.829, 37.3771)
+
+[node name="Sink2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(95.178, 64.1531)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "sink"
+inspect_message = "The sink is steaming hot and water bursts are errupting from it."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sink2"]
+position = Vector2(10.0418, -7.83991)
+texture = ExtResource("8_n153s")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sink2"]
+position = Vector2(9.50905, -5.00489)
+rotation = 2.11255
+shape = SubResource("CapsuleShape2D_tf3vm")
+
+[node name="Steam2" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sink2"]
+y_sort_enabled = true
+position = Vector2(1.75311, -3.85148)
+sprite_frames = SubResource("SpriteFrames_jk7sq")
+autoplay = "default"
+frame_progress = 0.278122
+centered = false
+offset = Vector2(0, -26)
+
+[node name="SinkFixed2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(95.178, 64.1531)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "sink"
+inspect_message = "The sink's pressure is back to normal."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SinkFixed2"]
+position = Vector2(10.0418, -7.83991)
+texture = ExtResource("8_n153s")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SinkFixed2"]
+position = Vector2(9.50905, -5.00489)
+rotation = 2.11255
+shape = SubResource("CapsuleShape2D_tf3vm")
+
+[node name="Clip" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(15.7347, 204.035)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "paperclip"
+inventory_description = "A regular paperclip."
+inventory_item_texture = ExtResource("11_6ta83")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Clip"]
+position = Vector2(10.0418, -7.83991)
+texture = ExtResource("11_6ta83")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Clip"]
+position = Vector2(9.50905, -5.00489)
+rotation = 2.11255
+shape = SubResource("CapsuleShape2D_6ta83")
+
+[node name="Shower1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(139.139, 32.8837)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "shower"
+inspect_message = "The shower is steaming hot and water bursts are errupting from it."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Shower1"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("10_ir33g")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Shower1"]
+position = Vector2(8.81811, 14.8471)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_agf8p")
+
+[node name="Steam3" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Shower1"]
+y_sort_enabled = true
+position = Vector2(1.3985, 9.97533)
+sprite_frames = SubResource("SpriteFrames_jk7sq")
+autoplay = "default"
+frame_progress = 0.278122
+centered = false
+offset = Vector2(0, -26)
+
+[node name="ShowerFixed1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(139.139, 32.8837)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "shower"
+inspect_message = "The shower is no longer hot."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ShowerFixed1"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("10_ir33g")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ShowerFixed1"]
+position = Vector2(8.81811, 14.8471)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_agf8p")
+
+[node name="ShowerSeparator1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(159.294, 41.0897)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "separator"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ShowerSeparator1"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("9_u767l")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ShowerSeparator1"]
+position = Vector2(8.96207, 3.04184)
+rotation = 2.06619
+shape = SubResource("CapsuleShape2D_fqbgp")
+
+[node name="Shower2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(170.813, 17.6249)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "shower"
+inspect_message = "A shower for the crew members."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Shower2"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("10_ir33g")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Shower2"]
+position = Vector2(9.37278, 14.1075)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_agf8p")
+
+[node name="ShowerSeparator2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(126.812, 56.8271)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "separator"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ShowerSeparator2"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("9_u767l")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ShowerSeparator2"]
+position = Vector2(8.96207, 3.04184)
+rotation = 2.06619
+shape = SubResource("CapsuleShape2D_fqbgp")
+
+[node name="ToiletSeparator1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(255.792, 67.6706)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "separator"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletSeparator1"]
+position = Vector2(0, -40)
+texture = ExtResource("11_wpmgo")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletSeparator1"]
+position = Vector2(8.96207, -0.457703)
+rotation = 4.23523
+shape = SubResource("CapsuleShape2D_6w4bb")
+
+[node name="ToiletSeparator3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(255.792, 67.6706)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "separator"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletSeparator3"]
+position = Vector2(0, -40)
+texture = ExtResource("11_wpmgo")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletSeparator3"]
+position = Vector2(8.96207, -0.457703)
+rotation = 4.23523
+shape = SubResource("CapsuleShape2D_6w4bb")
+
+[node name="ToiletFlooded1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(238.9, 56.0722)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "flooded toilet"
+inspect_message = "Blocked. What is this? Dozens of packs of instant noodles? Why did someone do this? I must fix it."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded1"]
+position = Vector2(8.985, -5.2)
+texture = ExtResource("7_sxmy0")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded1"]
+y_sort_enabled = true
+position = Vector2(8.628, -5)
+sprite_frames = SubResource("SpriteFrames_jwq17")
+autoplay = "default"
+frame_progress = 0.307599
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded1"]
+position = Vector2(5.44358, 5.01737)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_ljnim")
+
+[node name="Toilet1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(238.9, 56.0722)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "toilet"
+inspect_message = "I unblocked this toilet with the Pümpel 3000!"
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Toilet1"]
+position = Vector2(8.985, -5.2)
+texture = ExtResource("7_sxmy0")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Toilet1"]
+position = Vector2(5.78602, 5.70223)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_ljnim")
+
+[node name="ToiletFlooded2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(274.283, 72.269)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "flooded toilet"
+inspect_message = "The toilet is blocked. Somebody did this on purpose! There's a boot of a space suit stuck in there! A true masterpiece of plumbing disaster."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded2"]
+position = Vector2(8.98499, -5.2)
+texture = ExtResource("7_sxmy0")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded2"]
+y_sort_enabled = true
+position = Vector2(8.62799, -5)
+sprite_frames = SubResource("SpriteFrames_jwq17")
+autoplay = "default"
+frame_progress = 0.307599
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded2"]
+position = Vector2(8.01176, 2.44912)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_ljnim")
+
+[node name="Toilet2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(274.283, 72.269)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "toilet"
+inspect_message = "I unblocked this toilet with the Pümpel 3000!"
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Toilet2"]
+position = Vector2(8.985, -5.2)
+texture = ExtResource("7_sxmy0")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Toilet2"]
+position = Vector2(7.49818, 2.96279)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_ljnim")
+
+[node name="FloodedTile1" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("14_sdj08")]
+position = Vector2(227.133, 67.3048)
+
+[node name="FloodedTile2" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("14_sdj08")]
+position = Vector2(238.277, 77.4906)
+
+[node name="FloodedTile3" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("14_sdj08")]
+position = Vector2(251.98, 85.1678)
+
+[node name="FloodedTile4" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("14_sdj08")]
+position = Vector2(260.588, 82.5154)
+
+[node name="FloodedTile5" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("14_sdj08")]
+position = Vector2(252.629, 87.1072)
+
+[node name="ToiletSeparator2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(224.296, 52.2726)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "separator"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletSeparator2"]
+position = Vector2(0, -40)
+texture = ExtResource("11_wpmgo")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ToiletSeparator2"]
+position = Vector2(8.96207, -0.457703)
+rotation = 4.23523
+shape = SubResource("CapsuleShape2D_6w4bb")
+
+[node name="DrainGrate" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+y_sort_enabled = true
+position = Vector2(253.396, 88.3913)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m0ah2")
+display_name = "drain grate"
+inspect_message = "Look, what do we have here! A drain grate!"
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DrainGrate"]
+y_sort_enabled = true
+texture = ExtResource("18_siyus")
+offset = Vector2(0, 10)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DrainGrate"]
+position = Vector2(0.411017, 8.24454)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_bighd")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]
+[connection signal="area_entered" from="PositioningNode/NavigationRegion2D/RoomElements/Player/Player" to="." method="_on_area_entered"]

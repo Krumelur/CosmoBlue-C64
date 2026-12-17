@@ -1,0 +1,337 @@
+[gd_scene load_steps=27 format=4 uid="uid://qxo344msb26m"]
+
+[ext_resource type="Script" uid="uid://d1uphvjqxh3c3" path="res://scenes/rooms/Moon/MoonStorageTunnel/moon_storage_tunnel.gd" id="1_i7rpe"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="2_yuqh0"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="3_1diut"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="4_l30vm"]
+[ext_resource type="Texture2D" uid="uid://c7npnrgsyctw5" path="res://assets/objects/object_rock.png" id="5_kd8vu"]
+[ext_resource type="Texture2D" uid="uid://cg345gwbw4coo" path="res://assets/objects/object_rock2.png" id="6_253ua"]
+[ext_resource type="Texture2D" uid="uid://cxxudfp0bpugx" path="res://assets/objects/object_kitchen_table.png" id="6_i34jd"]
+[ext_resource type="Texture2D" uid="uid://dept7bupudlne" path="res://assets/objects/object_note.png" id="7_2r6do"]
+[ext_resource type="Texture2D" uid="uid://bk0f5fixorp2b" path="res://assets/objects/object_skeleton_dug_out.png" id="9_i34jd"]
+[ext_resource type="Texture2D" uid="uid://cub1rub4ynpex" path="res://assets/objects/object_fungus.png" id="9_oibcl"]
+[ext_resource type="Texture2D" uid="uid://dqweusuklj5wk" path="res://assets/objects/object-skeleton.png" id="10_fd06r"]
+[ext_resource type="Texture2D" uid="uid://bjs72x3wmy56k" path="res://assets/objects/object_passage_moon_3.png" id="11_i34jd"]
+[ext_resource type="Texture2D" uid="uid://d3ug2uc42j7ls" path="res://assets/objects/object_barrel.png" id="12_i34jd"]
+[ext_resource type="Texture2D" uid="uid://voh2jnb62vb5" path="res://assets/objects/object_fungus2.png" id="13_eqxg3"]
+[ext_resource type="Texture2D" uid="uid://tojjrmjtwji2" path="res://assets/objects/object_trash_1.png" id="13_i7rpe"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(367.977, 106.961, 365.344, 108.289, 366.297, 107.359, 366.844, 105.438, 352.523, 87.2969, 353.758, 82.7109, 426.047, 75.8438, 429.508, 75.8906, 388.992, 87.5469, 384.898, 88.0781, 402.438, 65.6328, 412.094, 63.8125, 418.75, 63.8984, 418.617, 67.8203, 401.289, 69.6484, 422.562, 74.8594, 409.148, 62.9922, 353.297, 110.531, 360.703, 110.633, 335.578, 123.32, 419.938, 63.5938, 419.75, 63.7891, 350.352, 109.703, 419.648, 71.8594, 352.523, 78.1172, 394.781, 73.4609, 406.656, 60.4219, 401.406, 61.5781, 367.789, 96.1406, 366.102, 100.078, 363.867, 97.8125, 396.539, 47.4297, 407.312, 52.9375, 406.75, 53.4922, 396.102, 48.9375, 345.094, 73.6719, 344.281, 73.6719, 345.008, 70.9688, 320.578, 41.4375, 338.781, 32.0391, 339.703, 35.8516, 320.609, 42.1797, 405.773, 56.9531, 398.5, 58.5781, 392.703, 52.1562, 347.844, 107.109, 274.07, 92.6016, 356.078, 40.6719, 356.312, 40.6094, 356.492, 41.3516, 329.422, 88.0234, 333.07, 87.0234, 333.148, 87.2969, 394.977, 57.6016, 380.188, 57.3906, 388.656, 53.1328, 379.477, 52.8828, 376.672, 58.2891, 375.508, 51.7109, 373.68, 61.1875, 398.297, 72.5625, 395.898, 92.8594, 393.281, 89.3906, 346.953, 103.617, 274.812, 89.2969, 347.906, 100.156, 273.633, 85.5703, 363.688, 45.9219, 371.75, 46.1328, 372.273, 48.3125, 372.531, 65.2031, 254.547, 78.75, 251.969, 81.5703, 247.406, 79.2891, 299.828, 52.1797, 258.281, 77.5703, 261.562, 78.2969, 271.148, 83.3125, 317.461, 83.5703, 302.789, 52.1172, 316.242, 78.9766, 349.156, 74.75, 342.93, 39.2578, 318.273, 46.4219, 324.398, 66.3672, 323.32, 70.3516, 320.82, 71.0234, 346.906, 40.4375, 336.508, 90.6719, 340.578, 91.75, 350.5, 97.6328, 324.883, 88.0234, 359.711, 44.75, 371.062, 93.6719, 360.93, 96.9766, 353.477, 96.8672, 349.156, 90.6719, 345.094, 91.75, 373.547, 69.2734, 314.609, 48.6484, 336.352, 61.9297, 376.469, 72.2734, 340.406, 63.0234, 343.773, 66.3672, 320.82, 86.9219, 317.461, 74.3828, 327.758, 63.0234, 331.82, 61.9297, 379.969, 73.25)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 0, 2), PackedInt32Array(4, 5, 6, 7, 8, 9), PackedInt32Array(10, 11, 12, 13, 14), PackedInt32Array(15, 6, 5), PackedInt32Array(16, 11, 10), PackedInt32Array(17, 18, 19), PackedInt32Array(12, 20, 21), PackedInt32Array(22, 17, 19), PackedInt32Array(23, 15, 5, 24, 25), PackedInt32Array(26, 16, 10, 27), PackedInt32Array(28, 29, 30), PackedInt32Array(12, 21, 13), PackedInt32Array(31, 32, 33, 34), PackedInt32Array(35, 36, 37), PackedInt32Array(38, 39, 40, 41), PackedInt32Array(34, 42, 26, 27, 43, 44), PackedInt32Array(45, 22, 19, 46), PackedInt32Array(47, 48, 49), PackedInt32Array(50, 51, 52), PackedInt32Array(34, 33, 42), PackedInt32Array(44, 43, 53), PackedInt32Array(44, 53, 54, 55), PackedInt32Array(56, 55, 54, 57), PackedInt32Array(58, 56, 57, 59), PackedInt32Array(14, 13, 23, 60), PackedInt32Array(7, 61, 62), PackedInt32Array(63, 45, 46, 64), PackedInt32Array(65, 63, 64, 66), PackedInt32Array(67, 68, 69, 59, 70), PackedInt32Array(71, 72, 73), PackedInt32Array(71, 73, 74, 75), PackedInt32Array(76, 75, 74), PackedInt32Array(77, 76, 74), PackedInt32Array(78, 66, 77, 74, 79, 80), PackedInt32Array(81, 35, 37), PackedInt32Array(41, 40, 82, 83), PackedInt32Array(84, 85, 86, 79), PackedInt32Array(87, 47, 49), PackedInt32Array(50, 52, 88), PackedInt32Array(88, 89, 90, 65, 66, 91), PackedInt32Array(69, 58, 59), PackedInt32Array(92, 67, 70), PackedInt32Array(7, 62, 8), PackedInt32Array(4, 9, 93), PackedInt32Array(4, 93, 28, 30, 94), PackedInt32Array(4, 94, 95, 96), PackedInt32Array(96, 95, 90, 97), PackedInt32Array(89, 97, 90), PackedInt32Array(83, 87, 49, 92, 70, 98, 99), PackedInt32Array(83, 82, 87), PackedInt32Array(100, 79, 99, 98, 101, 102), PackedInt32Array(81, 37, 103, 101), PackedInt32Array(91, 50, 88), PackedInt32Array(104, 91, 66), PackedInt32Array(78, 104, 66), PackedInt32Array(105, 80, 79), PackedInt32Array(86, 105, 79), PackedInt32Array(106, 84, 79), PackedInt32Array(107, 106, 79), PackedInt32Array(100, 107, 79), PackedInt32Array(103, 102, 101), PackedInt32Array(24, 81, 101, 108), PackedInt32Array(25, 60, 23), PackedInt32Array(24, 108, 25)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(238.584, 79.3603, 335.584, 127.807, 449.742, 70.1619, 352.529, 20.4349)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_fup51"]
+radius = 2.83049
+height = 12.0579
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_2r6do"]
+radius = 10.204
+height = 27.7867
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_v31r5"]
+radius = 3.93095
+height = 21.6208
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_q3ivc"]
+radius = 3.93095
+height = 15.7493
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_0jwus"]
+radius = 5.20465
+height = 21.6712
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_55sor"]
+radius = 5.20465
+height = 23.5736
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_spmra"]
+radius = 2.77643
+height = 11.1794
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_nd4ur"]
+radius = 7.79742
+height = 29.5548
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_37jg5"]
+radius = 4.92287
+height = 17.9784
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_i34jd"]
+radius = 6.15517
+height = 20.6612
+
+[node name="MoonStorageTunnel" type="Node2D"]
+script = ExtResource("1_i7rpe")
+display_name = "storage cave"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-181.532, 41.7776)
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAADAA8ACQABAAEAAAADAA4ACQACAAEAAAAEAA4ACQACAAEAAAAFAA4ACQABAAEAAAAGAA4ACQABAAEAAAAHAA4ACQABAAEAAAAIAA4ACQABAAEAAAADAA0ACQABAAEAAAAEAA0ACQABAAEAAAAFAA0ACQABAAEAAAAGAA0ACQABAAEAAAAHAA0ACQABAAEAAAAIAA0ACQABAAEAAAAIAA8ACQABAAEAAAAHAA8ACQABAAEAAAAGAA8ACQABAAEAAAAFAA8ACQABAAEAAAAEAA8ACQABAAEAAAAIAAwACQABAAEAAAAHAAwACQABAAEAAAAGAAwACQABAAEAAAAFAAwACQABAAEAAAAEAAwACQABAAEAAAADAAwACQABAAEAAAAJAAwACQABAAEAAAAJAA0ACQABAAEAAAAJAA4ACQABAAEAAAADABAACQACAAEAAAAEABAACQABAAEAAAAFABAACQACAAEAAAAFABEACQABAAEAAAAGABEACQACAAEAAAAHABEACQABAAEAAAAHABAACQACAAEAAAAIABAACQACAAEAAAAGABAACQABAAEAAAAEABEACQABAAEAAAADABEACQABAAEAAAAIABEACQABAAEAAAAJABEACQABAAEAAAAJABAACQABAAEAAAAJAA8ACQABAAEAAAA=")
+tile_set = ExtResource("2_yuqh0")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAADAAsACgAAAAMAAAAEAAsACgAAAAMAAAAFAAsACgACAAMAAAAGAAsACgAAAAMAAAAHAAsACgAAAAMAAAAIAAsACgACAAMAAAAJAAsACgAAAAMAAAAKAAwACgADAAMAAAAKAA0ACgABAAMAAAAKAA4ACgABAAMAAAAKAA8ACgADAAMAAAAKABAACgABAAMAAAAKABEACgADAAMAAAA=")
+tile_set = ExtResource("2_yuqh0")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("2_yuqh0")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(237.758, 79.1469, 335.292, 127.807, 449.023, 71.3357, 350.85, 21.2886)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+position = Vector2(-0.144272, 0)
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("3_1diut")]
+position = Vector2(339.065, 102.263)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="Rock" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(246.661, 74.3213)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "rock"
+inventory_description = "rock"
+inspect_message = "Guess what: Another rock!"
+can_move = true
+inventory_item_texture = ExtResource("5_kd8vu")
+
+[node name="Rock" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("5_kd8vu")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock"]
+position = Vector2(5.13124, 2.75645)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_fup51")
+
+[node name="Table" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(387.198, 85.6326)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "table"
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Table"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("6_i34jd")
+
+[node name="Note" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Table"]
+position = Vector2(9.5519, -4.86382)
+texture = ExtResource("7_2r6do")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Table"]
+position = Vector2(4.38429, 0.835666)
+rotation = -1.97908
+shape = SubResource("CapsuleShape2D_2r6do")
+
+[node name="Rock2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(284.799, 88.043)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "rock"
+inventory_description = "rock"
+inspect_message = "Wait - is this...no...just a rock."
+can_move = true
+inventory_item_texture = ExtResource("5_kd8vu")
+
+[node name="Rock" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock2"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("6_253ua")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock2"]
+position = Vector2(5.04473, 5.5528)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_v31r5")
+
+[node name="Fungus" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(428.697, 58.2475)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "fungus"
+inspect_message = "This really is growing everywhere."
+
+[node name="Fungus" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fungus"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("9_oibcl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fungus"]
+position = Vector2(1.93444, 9.72881)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_q3ivc")
+
+[node name="Skeleton" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(290.819, 30.4605)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "Lunolotl skeleton"
+inspect_message = "A fossilized Lunolotl. Extinct after the lunar biology incident. "
+
+[node name="Skeleton" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Skeleton"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("10_fd06r")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Skeleton"]
+position = Vector2(6.01093, 15.891)
+rotation = -1.85534
+shape = SubResource("CapsuleShape2D_0jwus")
+
+[node name="DoorToMoonSecretCave1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(290.286, 34.4087)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "secret entrance"
+inspect_message = "There's a secret entrace behind the skeleton!"
+is_in_scene = false
+
+[node name="Skeleton" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonSecretCave1"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("9_i34jd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonSecretCave1"]
+position = Vector2(5.47738, 13.3299)
+rotation = -2.01559
+shape = SubResource("CapsuleShape2D_55sor")
+
+[node name="MarkerDoorToMoonSecretCave1" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonSecretCave1"]
+position = Vector2(15.7402, 23.2505)
+
+[node name="Fungus2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(412.547, 53.4811)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "fungus"
+inspect_message = "This really is growing everywhere."
+
+[node name="Fungus" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fungus2"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("13_eqxg3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fungus2"]
+position = Vector2(2.95626, 3.59778)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_spmra")
+
+[node name="Fungus3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(266.781, 59.6703)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "fungus"
+inspect_message = "This really is growing everywhere."
+
+[node name="Fungus" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fungus3"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("13_eqxg3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Fungus3"]
+position = Vector2(2.95626, 3.59778)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_spmra")
+
+[node name="DoorToMoonPartyArea" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(344.57, 112.363)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("4_l30vm")
+display_name = "door to party area"
+
+[node name="Door" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonPartyArea"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("11_i34jd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonPartyArea"]
+position = Vector2(5.98019, 1.3617)
+rotation = 7.33648
+shape = SubResource("CapsuleShape2D_nd4ur")
+
+[node name="MarkerDoorToMoonPartyArea" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonPartyArea"]
+position = Vector2(-5.28168, -11.4304)
+
+[node name="Barrel" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(352.101, 36.3464)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "barrel"
+inspect_message = "A barrel labeled 'Solid Waste'."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Barrel"]
+texture = ExtResource("12_i34jd")
+offset = Vector2(0, -12.71)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Barrel"]
+position = Vector2(-0.36831, -4.70884)
+rotation = -1.54434
+shape = SubResource("CapsuleShape2D_37jg5")
+
+[node name="Barrel2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(368.883, 41.8352)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "barrel"
+inspect_message = "A label reads 'Organic Waste'. Someone scribbled 'Snacks' underneath in marker. Funny."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Barrel2"]
+texture = ExtResource("12_i34jd")
+offset = Vector2(0, -12.71)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Barrel2"]
+position = Vector2(-0.36831, -4.70884)
+rotation = -1.54434
+shape = SubResource("CapsuleShape2D_37jg5")
+
+[node name="Trash1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(386.544, 46.336)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_l30vm")
+display_name = "trash"
+inspect_message = "Someone left some trash on the floor. Disgusting."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Trash1"]
+texture = ExtResource("13_i7rpe")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Trash1"]
+rotation = 1.56268
+shape = SubResource("CapsuleShape2D_i34jd")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

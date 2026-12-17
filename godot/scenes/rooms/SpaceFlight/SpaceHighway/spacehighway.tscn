@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3 uid="uid://dogj7h3cilx21"]
+
+[ext_resource type="Script" uid="uid://m0ka8g5d2wjf" path="res://scenes/rooms/SpaceFlight/SpaceHighway/spacehighway.gd" id="1_eb5d1"]
+[ext_resource type="Texture2D" uid="uid://goffwy6etttk" path="res://assets/asteroids/spacehighway.png" id="2_b8cr1"]
+
+[node name="Spacehighway" type="Node2D"]
+script = ExtResource("1_eb5d1")
+
+[node name="ScrollingArea" type="Node2D" parent="."]
+position = Vector2(160, 88)
+
+[node name="Spacehighway1" type="Sprite2D" parent="ScrollingArea"]
+texture = ExtResource("2_b8cr1")
+
+[node name="Spacehighway2" type="Sprite2D" parent="ScrollingArea"]
+position = Vector2(0, 176)
+texture = ExtResource("2_b8cr1")

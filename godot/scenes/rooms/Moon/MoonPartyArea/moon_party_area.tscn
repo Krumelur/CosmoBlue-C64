@@ -1,0 +1,393 @@
+[gd_scene load_steps=31 format=4 uid="uid://bx30gpfvv3t5s"]
+
+[ext_resource type="Script" uid="uid://bb71cj0tlph53" path="res://scenes/rooms/Moon/MoonPartyArea/moon_party_area.gd" id="1_kll87"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="2_g66xq"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="3_dn4jk"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="4_amu8b"]
+[ext_resource type="Texture2D" uid="uid://bbltgthpjlumh" path="res://assets/assembly_robot/assembly_robot_1.png" id="5_a2mk3"]
+[ext_resource type="Texture2D" uid="uid://c6lk4jdnh2rta" path="res://assets/assembly_robot/assembly_robot_2.png" id="6_76rd7"]
+[ext_resource type="Texture2D" uid="uid://b5pnk4b0u4lsa" path="res://assets/objects/object_speaker.png" id="6_b7d5c"]
+[ext_resource type="Texture2D" uid="uid://bjs72x3wmy56k" path="res://assets/objects/object_passage_moon_3.png" id="7_b7d5c"]
+[ext_resource type="Texture2D" uid="uid://0mo4b4dvf53i" path="res://assets/assembly_robot/assembly_robot_working_1.png" id="7_bjc3t"]
+[ext_resource type="Texture2D" uid="uid://tw5ipe5t737b" path="res://assets/assembly_robot/assembly_robot_working_3.png" id="8_4e8n5"]
+[ext_resource type="Texture2D" uid="uid://baikif60mx0a7" path="res://assets/objects/object_crystals.png" id="8_5rkj5"]
+[ext_resource type="Texture2D" uid="uid://d1851yedksj5" path="res://assets/objects/object_passage_moon_1.png" id="8_302pk"]
+[ext_resource type="Texture2D" uid="uid://fd6bj6k8s1mx" path="res://assets/objects/object_water_dispenser.png" id="9_miopv"]
+[ext_resource type="Texture2D" uid="uid://bt0xxusvptwln" path="res://assets/assembly_robot/assembly_robot_workbench_dj2.png" id="9_yqo8x"]
+[ext_resource type="Texture2D" uid="uid://kniomq0lm45" path="res://assets/assembly_robot/assembly_robot_workbench_dj.png" id="10_ogqdh"]
+[ext_resource type="Texture2D" uid="uid://c7npnrgsyctw5" path="res://assets/objects/object_rock.png" id="12_kll87"]
+[ext_resource type="Texture2D" uid="uid://chgifcf6oh5i" path="res://assets/objects/object_big_monitor_defective_1.png" id="13_302pk"]
+[ext_resource type="Texture2D" uid="uid://bhyu31j8ss2va" path="res://assets/objects/object_glass_full.png" id="18_tkx8d"]
+[ext_resource type="AudioStream" path="res://assets/fx/intro_timing.ogg" id="19_a2mk3"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(446.352, 90.2734, 453.789, 90.3828, 332.352, 100.406, 333.477, 96.3828, 411.492, 91.5625, 256.008, 110, 311.023, 104.008, 325.828, 104.211, 254.867, 114.023, 307.523, 103.031, 349.711, 46.5938, 349.438, 47.7578, 349.297, 47.1875, 387.078, 80.0625, 390.773, 78.8984, 390.383, 79.2969, 396.898, 75.4766, 396.117, 75.6719, 399.078, 72.4688, 304.609, 100.023, 411.711, 75.6875, 389.242, 83.3203, 346.203, 58.1875, 348.711, 55.7188, 350.289, 60.75, 311.227, 139.156, 357.562, 144.102, 358.078, 144.727, 320.43, 163.953, 310.25, 142.609, 346.391, 44.2109, 303.594, 95.9688, 254.977, 105.953, 400.688, 65.3125, 420.773, 60.7422, 354.68, 41.1875, 265.609, 70.1328, 275.641, 64.9688, 277.25, 67.1016, 266.094, 71.8594, 356.852, 140.273, 310.344, 135.633, 307.672, 145.133, 439.992, 83.3516, 440.883, 86.8594, 419.141, 83.7109, 418.109, 79.6797, 418.008, 87.75, 443.406, 89.4375, 477.523, 83.7578, 384.32, 131.344, 381.922, 128.523, 440.977, 79.8672, 415.211, 76.6719, 460.328, 83.6172, 459.438, 80.1484, 459.352, 87.0938, 358.203, 136.594, 307.82, 133.062, 228.672, 89.0703, 238.508, 84.0312, 241.094, 86.5703, 227.797, 91.4922, 304.688, 145.891, 297.156, 59.0469, 296.562, 54.25, 352.391, 25.6094, 324.539, 43.9062, 383.57, 40.1094, 383.57, 40.1172, 304.719, 91.9688, 252.07, 102.961, 264.648, 77.3828, 282.141, 69.1875, 297.242, 145.781, 415.008, 90.6562, 202, 102.75, 206.5, 100.438, 207.75, 100.898, 227.141, 113.641, 230.047, 116.641, 342.672, 59.0781, 355.273, 65.3594, 423.797, 61.2422, 426.703, 60.1406, 456.938, 77.5469, 443.578, 77.3672, 378.258, 127.172, 456.773, 89.6172, 329.359, 103.32, 360.75, 134.43, 384.859, 43.5, 368.32, 40.4922, 361.688, 39, 380.469, 78.5703, 390.273, 87.3594, 291.273, 66.8281, 374.93, 127.781, 251.891, 116.93, 304.883, 132.227, 342.898, 43.2188, 453.977, 76.7109, 446.523, 76.6094, 398.5, 58.2969, 387.211, 45.4375, 393.5, 53.7031, 328.078, 43.0078, 233.758, 101.758, 225.25, 93.6484, 246.617, 88, 248.578, 101.961, 297.438, 132.117, 294.461, 132.859, 291.867, 135.398, 290.891, 138.859, 291.781, 142.359, 248.352, 117.828, 261.047, 81.0625, 307.703, 89.0469, 251.578, 86.6172, 233.547, 117.617, 294.289, 144.953, 327.867, 58.8672, 295.078, 63.9609, 321.57, 46.8438, 320.43, 50.8281, 321.461, 54.9062, 324.383, 57.8906, 286.891, 68.6094, 393.18, 90.3516, 326.062, 88.3516, 396.672, 91.3516, 332.453, 92.3438, 329.547, 89.3516, 311.242, 88.1484, 230.242, 102.656, 211.047, 100.297, 227.242, 105.57, 226.109, 109.602)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4), PackedInt32Array(5, 6, 7, 8), PackedInt32Array(9, 6, 5), PackedInt32Array(10, 11, 12), PackedInt32Array(13, 14, 15), PackedInt32Array(16, 17, 18), PackedInt32Array(19, 9, 5), PackedInt32Array(20, 16, 18), PackedInt32Array(13, 15, 21), PackedInt32Array(22, 23, 24), PackedInt32Array(25, 26, 27, 28, 29), PackedInt32Array(10, 12, 30), PackedInt32Array(31, 19, 5, 32), PackedInt32Array(20, 18, 33, 34), PackedInt32Array(35, 10, 30), PackedInt32Array(36, 37, 38, 39), PackedInt32Array(40, 26, 25, 41), PackedInt32Array(42, 29, 28), PackedInt32Array(43, 44, 45, 46), PackedInt32Array(47, 45, 44, 48), PackedInt32Array(49, 50, 51), PackedInt32Array(52, 43, 46, 53), PackedInt32Array(49, 54, 55), PackedInt32Array(56, 54, 49), PackedInt32Array(57, 40, 41, 58), PackedInt32Array(59, 60, 61, 62), PackedInt32Array(63, 42, 28), PackedInt32Array(64, 65, 66, 67), PackedInt32Array(66, 68, 69), PackedInt32Array(70, 31, 32, 71), PackedInt32Array(72, 39, 38, 73), PackedInt32Array(74, 63, 28), PackedInt32Array(75, 47, 48, 0), PackedInt32Array(76, 77, 78, 79, 80), PackedInt32Array(81, 22, 24, 82), PackedInt32Array(83, 84, 49, 85), PackedInt32Array(34, 83, 86, 52, 53, 20), PackedInt32Array(49, 51, 87, 88), PackedInt32Array(89, 90, 57, 58, 7), PackedInt32Array(66, 69, 91, 92, 93), PackedInt32Array(94, 13, 21, 95, 96), PackedInt32Array(89, 2, 1, 87, 97), PackedInt32Array(98, 8, 7, 58, 99), PackedInt32Array(35, 30, 100, 66), PackedInt32Array(49, 55, 85), PackedInt32Array(83, 85, 101), PackedInt32Array(83, 101, 102), PackedInt32Array(83, 102, 86), PackedInt32Array(34, 33, 103), PackedInt32Array(104, 34, 103, 105), PackedInt32Array(104, 105, 92, 91), PackedInt32Array(66, 93, 35), PackedInt32Array(66, 100, 106), PackedInt32Array(107, 108, 62, 61, 109, 110), PackedInt32Array(88, 56, 49), PackedInt32Array(1, 88, 87), PackedInt32Array(89, 97, 90), PackedInt32Array(98, 99, 111), PackedInt32Array(98, 111, 112), PackedInt32Array(98, 112, 113), PackedInt32Array(98, 113, 114), PackedInt32Array(98, 114, 115, 116), PackedInt32Array(117, 118, 70, 71, 110, 119), PackedInt32Array(120, 116, 115, 121), PackedInt32Array(122, 81, 82, 94, 96, 123), PackedInt32Array(121, 74, 28), PackedInt32Array(66, 106, 67), PackedInt32Array(64, 67, 124), PackedInt32Array(64, 124, 125), PackedInt32Array(64, 125, 126, 123), PackedInt32Array(123, 126, 127), PackedInt32Array(123, 127, 122), PackedInt32Array(117, 128, 96, 95, 129, 130), PackedInt32Array(117, 72, 73, 128), PackedInt32Array(4, 75, 0), PackedInt32Array(131, 4, 3), PackedInt32Array(129, 131, 3, 132), PackedInt32Array(129, 132, 133), PackedInt32Array(129, 133, 130), PackedInt32Array(117, 130, 134), PackedInt32Array(117, 134, 118), PackedInt32Array(109, 119, 110), PackedInt32Array(108, 107, 135, 136), PackedInt32Array(136, 135, 137), PackedInt32Array(136, 137, 138), PackedInt32Array(136, 138, 79, 78), PackedInt32Array(28, 76, 80), PackedInt32Array(121, 28, 80, 120)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(193.272, 102.739, 320.423, 168.452, 486.653, 83.5976, 352.316, 21.1648)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_epapq"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_a2mk3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_76rd7")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_bjc3t")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_4e8n5")
+}],
+"loop": true,
+"name": &"working",
+"speed": 2.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hyx47"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_yqo8x")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_ogqdh")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7cvxv"]
+radius = 10.037
+height = 47.4594
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_p7wxb"]
+radius = 3.93095
+height = 21.6208
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rlsoi"]
+radius = 3.39879
+height = 21.4199
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_302pk"]
+radius = 3.93095
+height = 21.6208
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_jqrpa"]
+radius = 6.1409
+height = 15.953
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_tkx8d"]
+radius = 2.83049
+height = 12.0579
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_76rd7"]
+radius = 2.83049
+height = 41.4788
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_a2mk3"]
+radius = 5.68865
+height = 11.3773
+
+[node name="MoonPartyArea" type="Node2D"]
+script = ExtResource("1_kll87")
+display_name = "party cave"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-176.443, 18.0308)
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAAAA8ACQACAAEAAAABAA8ACQABAAEAAAACAA8ACQACAAIAAAADAA8ACQADAAIAAAADAA4ACQACAAIAAAAEAA4ACQADAAIAAAAFAA4ACQACAAIAAAAGAA4ACQADAAIAAAAHAA4ACQABAAEAAAAIAA4ACQABAAEAAAACAA4ACQADAAIAAAABAA4ACQACAAEAAAABAA0ACQABAAEAAAACAA0ACQACAAIAAAADAA0ACQADAAIAAAAEAA0ACQACAAIAAAAFAA0ACQADAAIAAAAGAA0ACQACAAIAAAAHAA0ACQABAAEAAAAIAA0ACQABAAEAAAAIAA8ACQABAAEAAAAHAA8ACQABAAEAAAAGAA8ACQACAAIAAAAFAA8ACQADAAIAAAAEAA8ACQACAAIAAAAIAAwACQABAAEAAAAHAAwACQABAAEAAAAGAAwACQABAAEAAAAFAAwACQABAAEAAAAEAAwACQABAAEAAAADAAwACQABAAEAAAACAAwACQABAAEAAAABAAwACQABAAEAAAAJAAwACQABAAEAAAAJAA0ACQABAAEAAAAJAA4ACQABAAEAAAAAABAACQABAAEAAAABABAACQABAAEAAAACABAACQADAAIAAAADABAACQACAAIAAAAEABAACQADAAIAAAAFABAACQACAAIAAAAFABEACQADAAIAAAAGABEACQACAAIAAAAHABEACQABAAEAAAAHABAACQACAAEAAAAIABAACQACAAEAAAAGABAACQADAAIAAAAEABEACQACAAIAAAADABEACQADAAIAAAACABEACQACAAIAAAABABEACQABAAEAAAAAABEACQABAAEAAAAAABMACQABAAEAAAABABMACQACAAEAAAACABMACQABAAEAAAADABMACQABAAEAAAADABIACQABAAEAAAAEABIACQABAAEAAAAFABIACQABAAEAAAAGABIACQABAAEAAAAIABEACQABAAEAAAAJABEACQABAAEAAAAHABIACQABAAEAAAAAABIACQACAAEAAAABABIACQACAAEAAAACABIACQABAAEAAAAEABMACQABAAEAAAAFABMACQACAAEAAAAIABIACQABAAEAAAAHABMACQABAAEAAAAGABMACQACAAEAAAAJABAACQABAAEAAAAJAA8ACQABAAEAAAAAAA4ACQACAAEAAAAAAA0ACQACAAEAAAAAAAwACQACAAEAAAAIABMACQACAAEAAAAJABMACQACAAEAAAAJABIACQACAAEAAAA=")
+tile_set = ExtResource("2_g66xq")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAABAAsACgAAAAMAAAACAAsACgACAAMAAAADAAsACgAAAAMAAAAEAAsACgAAAAMAAAAFAAsACgACAAMAAAAGAAsACgACAAMAAAAHAAsACgAAAAMAAAAIAAsACgACAAMAAAAJAAsACgAAAAMAAAAKAAwACgADAAMAAAAKAA0ACgABAAMAAAAKAA4ACgADAAMAAAAKAA8ACgADAAMAAAAKABAACgABAAMAAAAKABEACgABAAMAAAAKABIACgADAAMAAAAKABMACgADAAMAAAAAAAsACgAAAAMAAAA=")
+tile_set = ExtResource("2_g66xq")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("2_g66xq")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(194.752, 103.12, 320.224, 164.467, 476.183, 84.3708, 352.284, 21.7447)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+position = Vector2(-0.144272, 0)
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("3_dn4jk")]
+position = Vector2(350.887, 124.642)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DjBot" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(356.974, 58.0625)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "D.J."
+inspect_message = "The D.J. - Data Jockey - bot is always ready to party. It can stream log files and of course the best tunes."
+
+[node name="Robot" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBot"]
+position = Vector2(9.77319, -8.55155)
+sprite_frames = SubResource("SpriteFrames_epapq")
+animation = &"idle"
+autoplay = "idle"
+frame_progress = 0.11766
+
+[node name="MusicPlayer" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBot"]
+position = Vector2(2.33034, 5.5806)
+sprite_frames = SubResource("SpriteFrames_hyx47")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBot"]
+position = Vector2(11.3125, 2.35717)
+rotation = 2.05388
+shape = SubResource("CapsuleShape2D_7cvxv")
+
+[node name="DjBotFixed" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(356.974, 58.0625)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "D.J."
+inspect_message = "The loyal party bot is programmed for endless retro party sets. Now that the AstraLink is fixed, it’s finally doing what it does best: making moon shake!"
+is_in_scene = false
+
+[node name="Robot" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBotFixed"]
+position = Vector2(9.77319, -8.55155)
+sprite_frames = SubResource("SpriteFrames_epapq")
+animation = &"working"
+autoplay = "working"
+frame_progress = 0.902113
+
+[node name="MusicPlayer" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBotFixed"]
+position = Vector2(2.33034, 5.5806)
+sprite_frames = SubResource("SpriteFrames_hyx47")
+autoplay = "default"
+frame_progress = 0.809946
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBotFixed"]
+position = Vector2(10.8684, 2.24615)
+rotation = 2.05388
+shape = SubResource("CapsuleShape2D_7cvxv")
+
+[node name="Speaker1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(330.335, 45.4945)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "left speaker"
+inspect_message = "A VacuSonic (TM) lunar-grade speaker. It projects sound by vibrating the listener's skull through quantum air. It seems to be connected to the other speaker."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Speaker1"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("6_b7d5c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Speaker1"]
+position = Vector2(5.04473, 5.5528)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_p7wxb")
+
+[node name="Speaker2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(399.146, 77.9674)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "right speaker"
+inspect_message = "A VacuSonic (TM) lunar-grade speaker. It projects sound by vibrating the listener's skull through quantum air. It seems to be connected to the other speaker. There are some control knobs on this one."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Speaker2"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("6_b7d5c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Speaker2"]
+position = Vector2(5.04473, 5.5528)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_p7wxb")
+
+[node name="DoorToMoonTeleporter" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(364.691, 133.876)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("4_amu8b")
+display_name = "door to teleporter cave"
+
+[node name="Door" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonTeleporter"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("7_b7d5c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonTeleporter"]
+position = Vector2(6.30032, 3.92274)
+rotation = 4.27379
+shape = SubResource("CapsuleShape2D_rlsoi")
+
+[node name="MarkerDoorToMoonTeleporter" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonTeleporter"]
+position = Vector2(-9.12325, -10.8968)
+
+[node name="DoorToMoonStorageTunnel" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(207.484, 82.3618)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("4_amu8b")
+display_name = "door to storage cave"
+
+[node name="Door" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonStorageTunnel"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("8_302pk")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonStorageTunnel"]
+position = Vector2(7.52156, 7.91952)
+rotation = 4.27379
+shape = SubResource("CapsuleShape2D_rlsoi")
+
+[node name="MarkerDoorToMoonStorageTunnel" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonStorageTunnel"]
+position = Vector2(23.6281, 14.4161)
+
+[node name="Crystals" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(274.622, 113.653)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "lunar crystals"
+inspect_message = "A spiky lunar crystal. It pulses with the beat, flooding the room in rhythmic light. Scientists call this phenomenon 'resonant nonsense'."
+
+[node name="Crystals" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Crystals"]
+position = Vector2(-17.2651, -31.7079)
+texture = ExtResource("8_5rkj5")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Crystals"]
+position = Vector2(-1.05129, 1.29226)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_302pk")
+
+[node name="SpaceColaDispenser" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(273.772, 56.1649)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "Space Cola dispenser"
+inspect_message = "A Space Cola dispenser. Same model as on the station - flat, lukewarm, and somehow still addictive."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SpaceColaDispenser"]
+texture = ExtResource("9_miopv")
+offset = Vector2(10, -10)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SpaceColaDispenser"]
+position = Vector2(11.5058, 2.14937)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_jqrpa")
+
+[node name="RockSmall2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(445.031, 80.7345)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "small rock"
+inventory_description = "rock"
+inspect_message = "A small rock."
+can_move = true
+inventory_item_texture = ExtResource("12_kll87")
+
+[node name="Rock" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RockSmall2"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("12_kll87")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RockSmall2"]
+position = Vector2(5.13124, 2.75645)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_tkx8d")
+
+[node name="RockSmall" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(295.93, 136.245)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "small rock"
+inventory_description = "rock"
+inspect_message = "Another small rock. Why are there so many rocks?"
+can_move = true
+inventory_item_texture = ExtResource("12_kll87")
+
+[node name="Rock" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RockSmall"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("12_kll87")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RockSmall"]
+position = Vector2(5.13124, 2.75645)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_tkx8d")
+
+[node name="Display" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(404.176, 23.7805)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "display"
+inspect_message = "A looping starfield screensaver. Nobody’s noticed it isn’t a window since 2085."
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Display"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("13_302pk")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Display"]
+position = Vector2(2.64439, 23.0909)
+rotation = -1.14324
+shape = SubResource("CapsuleShape2D_76rd7")
+
+[node name="GlassOfSpaceCola" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(186.313, 192.17)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_amu8b")
+display_name = "Space Cola Below-Zero™"
+inspect_message = "It's this acidic, sweet Space Cola stuff...ugh."
+inventory_item_texture = ExtResource("18_tkx8d")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/GlassOfSpaceCola"]
+texture = ExtResource("18_tkx8d")
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/GlassOfSpaceCola"]
+position = Vector2(1.5552, 1.65999)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_a2mk3")
+
+[node name="DjBeats" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("19_a2mk3")
+volume_db = -16.364
+parameters/looping = true
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

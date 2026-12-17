@@ -1,0 +1,223 @@
+[gd_scene load_steps=16 format=4 uid="uid://cot74wckqppfj"]
+
+[ext_resource type="Script" uid="uid://c3wglyvof2mew" path="res://scenes/rooms/SpaceStationFloor3/MainAisle/main_aisle_floor3.gd" id="1_4qpxs"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_tvlnv"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_7jbm5"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_1sw0t"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_1nugi"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="6_02ukl"]
+[ext_resource type="Texture2D" uid="uid://n5en5o7nju5f" path="res://assets/objects/object_iris_door_rotated.png" id="6_xdd8q"]
+[ext_resource type="Texture2D" uid="uid://dr03pm5nmungv" path="res://assets/objects/object_slidingdoor_3.png" id="7_un754"]
+[ext_resource type="Texture2D" uid="uid://b54rxhbuqpt5d" path="res://assets/objects/object_biometric_scanner.png" id="8_3ltxy"]
+[ext_resource type="Texture2D" uid="uid://f2jl5ww6rgyg" path="res://assets/objects/object_biometric_scanner_locked.png" id="8_uv1la"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(320.211, 98.7734, 229.328, 144.43, 229.703, 142.781, 224.539, 134.422, 197.531, 120.359, 266.742, 85.9219, 266.789, 85.9688, 386.07, 60.5078, 391.031, 63.1797, 349.969, 83.8125, 383.891, 61.2109, 379.188, 60.1719, 349.828, 83.1875, 366.883, 53.7578, 346.172, 79.2891, 319.047, 93.7188, 228.094, 137.68, 271.906, 87.5391, 276.594, 86.4531, 363.344, 50.5078, 341.047, 77.7188, 353.312, 42.8516, 288.82, 79.9297, 292.344, 76.6562, 320.617, 88.6094, 293.594, 72.5625, 324.117, 85.3281, 336.359, 78.8125, 362.492, 47.7891)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5, 6), PackedInt32Array(7, 8, 9, 10), PackedInt32Array(11, 10, 9, 12), PackedInt32Array(13, 11, 12, 14), PackedInt32Array(15, 0, 2, 16, 17, 18), PackedInt32Array(16, 3, 6, 17), PackedInt32Array(19, 13, 14, 20, 21), PackedInt32Array(15, 18, 22), PackedInt32Array(15, 22, 23, 24), PackedInt32Array(24, 23, 25, 21, 26), PackedInt32Array(27, 26, 21), PackedInt32Array(20, 27, 21), PackedInt32Array(21, 28, 19)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(175.661, 126.785, 224.855, 151.166, 399.703, 63.3091, 353.394, 38.3515)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_48fdv"]
+radius = 6.20044
+height = 46.9054
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_l3ktf"]
+radius = 6.20044
+height = 25.2137
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_uv1la"]
+radius = 4.77594
+height = 18.3721
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_b4sgd"]
+radius = 6.20044
+height = 25.2137
+
+[node name="MainAisleFloor3" type="Node2D"]
+script = ExtResource("1_4qpxs")
+display_name = "research section entry aisle"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-127.992, 17.9068)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_tvlnv")]
+z_as_relative = false
+position = Vector2(503.11, -30.9968)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD//w0ACQAGAAAAAAD//w4ACQAGAAAAAAAAAA4ACQAGAAAAAAAAAA0ACQAAAAAAAAD+/w0ACQAAAAAAAAD+/w4ACQAGAAAAAAD+/w8ACQAAAAAAAAD//w8ACQAAAAAAAAAAAA8ACQAAAAAAAAABAA8ACQAAAAAAAAACAA8ACQAAAAAAAAADAA8ACQAAAAAAAAADAA4ACQAGAAAAAAAEAA4ACQAGAAAAAAAFAA4ACQAGAAAAAAAGAA4ACQAGAAAAAAAHAA4ACQAGAAAAAAAIAA4ACQAGAAAAAAACAA4ACQAGAAAAAAABAA4ACQAGAAAAAAABAA0ACQAAAAAAAAACAA0ACQAAAAAAAAADAA0ACQAAAAAAAAAEAA0ACQAAAAAAAAAFAA0ACQAAAAAAAAAGAA0ACQAAAAAAAAAHAA0ACQAAAAAAAAAIAA0ACQAAAAAAAAAIAA8ACQAAAAAAAAAHAA8ACQAAAAAAAAAGAA8ACQAAAAAAAAAFAA8ACQAAAAAAAAAEAA8ACQAAAAAAAAA=")
+tile_set = ExtResource("3_7jbm5")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAABAAwACgAAAAAAAAAGAAwACgAAAAAAAAD+/wwACgAAAAAAAAAAAAwACgAAAAAAAAD//wwACgAAAAAAAAACAAwACgAAAAAAAAADAAwACgAAAAAAAAAEAAwACgAAAAAAAAAFAAwACgAAAAAAAAAHAAwACgAAAAAAAAAIAAwACgAAAAAAAAAJAA0ACgABAAAAAAAJAA4ACgABAAAAAAAJAA8ACgABAAAAAAA=")
+tile_set = ExtResource("3_7jbm5")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_7jbm5")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(174.761, 126.352, 223.954, 151.598, 399.235, 63.4534, 350.906, 38.063)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+position = Vector2(-0.144272, 0)
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_1sw0t")]
+position = Vector2(228.727, 129.474)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="MarkerElevator" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(230.784, 129.234)
+gizmo_extents = 20.4
+
+[node name="DoorToSecurityLock" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(179.285, 129.011)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_1nugi")
+display_name = "security lock"
+
+[node name="MarkerDoorToSecurityLock" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToSecurityLock"]
+position = Vector2(36.2595, -10.7682)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToSecurityLock"]
+texture = ExtResource("6_xdd8q")
+centered = false
+offset = Vector2(0, -36)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToSecurityLock"]
+position = Vector2(21.4621, 4.23895)
+rotation = 2.05051
+shape = SubResource("CapsuleShape2D_48fdv")
+
+[node name="DoorToVRDeck" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(301.894, 53.2162)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_1nugi")
+display_name = "VR deck"
+inspect_message = "The door to the VR deck."
+
+[node name="MarkerDoorToVRDeck" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToVRDeck"]
+position = Vector2(23.2168, 12.7272)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToVRDeck"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("7_un754")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToVRDeck"]
+position = Vector2(13.2391, 0.343837)
+rotation = 1.0815
+shape = SubResource("CapsuleShape2D_l3ktf")
+
+[node name="DoorToCrewGalleyRoom" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(231.06, 88.5608)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_1nugi")
+display_name = "crew galley"
+
+[node name="MarkerDoorToCrewGalleyRoom" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToCrewGalleyRoom"]
+position = Vector2(22.0627, 14.3142)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToCrewGalleyRoom"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("7_un754")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToCrewGalleyRoom"]
+position = Vector2(13.2391, 0.343837)
+rotation = 1.0815
+shape = SubResource("CapsuleShape2D_l3ktf")
+
+[node name="BiometricScannerLocked" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(258.759, 87.4068)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_1nugi")
+display_name = "biometric scanner"
+inspect_message = "A biometric scanner protecting the coffee galley against unwanted access. It was installed to prevent the crew from hanging out too much in there. It indicates the door is locked."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BiometricScannerLocked"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("8_uv1la")
+centered = false
+offset = Vector2(-14, -10.13)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BiometricScannerLocked"]
+position = Vector2(7.61283, -6.29229)
+rotation = 1.0815
+shape = SubResource("CapsuleShape2D_uv1la")
+
+[node name="BiometricScannerUnlocked" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(258.759, 87.4068)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_1nugi")
+display_name = "biometric scanner"
+inspect_message = "The biometric scanner to protect access to the galley indicates the door is unlocked. Or...'unglitched'..."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BiometricScannerUnlocked"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("8_3ltxy")
+centered = false
+offset = Vector2(-14, -10.13)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BiometricScannerUnlocked"]
+position = Vector2(7.61283, -6.29229)
+rotation = 1.0815
+shape = SubResource("CapsuleShape2D_uv1la")
+
+[node name="DoorToSpaceStationTeleporterRoom" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(365.51, 47.5728)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_1nugi")
+display_name = "teleporter room"
+
+[node name="MarkerDoorToSpaceStationTeleporterRoom" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToSpaceStationTeleporterRoom"]
+position = Vector2(-3.06549, 11.4488)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToSpaceStationTeleporterRoom"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("6_02ukl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToSpaceStationTeleporterRoom"]
+position = Vector2(13.2391, 0.343837)
+rotation = 2.05051
+shape = SubResource("CapsuleShape2D_b4sgd")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

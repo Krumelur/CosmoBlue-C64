@@ -1,0 +1,386 @@
+[gd_scene load_steps=53 format=3 uid="uid://ckhriy4dic6nl"]
+
+[ext_resource type="Script" uid="uid://b1wkq87c7nuj2" path="res://scenes/ingame_main/ingame_main.gd" id="1_4kc2n"]
+[ext_resource type="PackedScene" uid="uid://bojn3fst7oqi2" path="res://scenes/ingame_main/hud.tscn" id="1_606xq"]
+[ext_resource type="AudioStream" uid="uid://csmhvmig806sx" path="res://assets/fx/door.ogg" id="3_5ecgl"]
+[ext_resource type="AudioStream" uid="uid://vpes0m3gk74i" path="res://assets/fx/wrong.mp3" id="3_71j7y"]
+[ext_resource type="AudioStream" uid="uid://cdukitb8nwsb5" path="res://assets/fx/1541.ogg" id="4_5ecgl"]
+[ext_resource type="AudioStream" uid="uid://bt15p4wi2ip24" path="res://assets/fx/vendingmachine.ogg" id="4_rw8eg"]
+[ext_resource type="AudioStream" uid="uid://e21bh7ihjatr" path="res://assets/fx/alarm.ogg" id="5_nwfqc"]
+[ext_resource type="AudioStream" uid="uid://bx3n6u53d1rt8" path="res://assets/fx/automatic_door_close.ogg" id="6_7mt5h"]
+[ext_resource type="AudioStream" uid="uid://demrqkhxx2rw5" path="res://assets/fx/automatic_door_open.ogg" id="7_vmfcs"]
+[ext_resource type="AudioStream" uid="uid://ccca30ay12tv0" path="res://assets/fx/bootup.ogg" id="8_rw8eg"]
+[ext_resource type="AudioStream" uid="uid://v7d07jns8lqg" path="res://assets/fx/breakmetal.ogg" id="9_n5sp1"]
+[ext_resource type="AudioStream" uid="uid://dp51p0lmevqty" path="res://assets/fx/buzz.ogg" id="10_egkpb"]
+[ext_resource type="AudioStream" uid="uid://blcwkol11tfpu" path="res://assets/fx/cat_hissing.ogg" id="11_jodm2"]
+[ext_resource type="AudioStream" uid="uid://clqknbf7m67n" path="res://assets/fx/cat_meow.ogg" id="12_y137d"]
+[ext_resource type="AudioStream" uid="uid://dk5yy0bpltkgd" path="res://assets/fx/click.mp3" id="13_dpxq3"]
+[ext_resource type="AudioStream" uid="uid://b8d5nrh6xthfi" path="res://assets/fx/clone.ogg" id="14_v7atd"]
+[ext_resource type="AudioStream" uid="uid://dyib4c5gn0bin" path="res://assets/fx/correct.mp3" id="15_nk4aq"]
+[ext_resource type="AudioStream" uid="uid://bbsvtkr1g5qad" path="res://assets/fx/PunchMachine.ogg" id="16_2agw1"]
+[ext_resource type="AudioStream" uid="uid://bu3ghvgskec82" path="res://assets/fx/drinking.ogg" id="16_cm5ii"]
+[ext_resource type="AudioStream" uid="uid://cr687aovg6dno" path="res://assets/fx/dripping.ogg" id="17_2agw1"]
+[ext_resource type="AudioStream" uid="uid://di4be7auf4kg5" path="res://assets/fx/electricity.ogg" id="18_defji"]
+[ext_resource type="AudioStream" uid="uid://by6vuwb781tup" path="res://assets/fx/ConfirmBeep.ogg" id="18_jodm2"]
+[ext_resource type="AudioStream" uid="uid://ctcyp4ov8mdra" path="res://assets/fx/electricmotor.ogg" id="19_uq1a5"]
+[ext_resource type="AudioStream" uid="uid://behubpyvlvysq" path="res://assets/fx/electricmotoroff.ogg" id="20_v3oor"]
+[ext_resource type="AudioStream" uid="uid://rda68eiohnnv" path="res://assets/fx/error.ogg" id="21_18rpx"]
+[ext_resource type="AudioStream" uid="uid://csnrus4rgeix4" path="res://assets/fx/expand.ogg" id="22_rhuhs"]
+[ext_resource type="AudioStream" uid="uid://do47qougfrg6k" path="res://assets/fx/handwashing.ogg" id="23_86gdx"]
+[ext_resource type="AudioStream" uid="uid://buoan7g7jcfm3" path="res://assets/fx/hum.ogg" id="24_rivey"]
+[ext_resource type="AudioStream" uid="uid://blltway014vu2" path="res://assets/fx/move.ogg" id="25_g1y6n"]
+[ext_resource type="AudioStream" uid="uid://b8bw4ntjj3w55" path="res://assets/fx/mud.ogg" id="26_8cw6o"]
+[ext_resource type="AudioStream" uid="uid://cq8121e0qxqrk" path="res://assets/fx/peeing.ogg" id="27_418ut"]
+[ext_resource type="AudioStream" uid="uid://cidlb7gp2uk5p" path="res://assets/fx/HitAsteroid.ogg" id="28_7mt5h"]
+[ext_resource type="AudioStream" uid="uid://5f2iwgcijwlo" path="res://assets/fx/Pin.ogg" id="28_jq8ub"]
+[ext_resource type="AudioStream" uid="uid://dhjlys61w1eb6" path="res://assets/fx/pop.ogg" id="29_svcqf"]
+[ext_resource type="AudioStream" uid="uid://k04gnl7jkj4e" path="res://assets/fx/rustle.ogg" id="30_55wi6"]
+[ext_resource type="AudioStream" path="res://assets/fx/intro_timing.ogg" id="31_n55o0"]
+[ext_resource type="AudioStream" uid="uid://d0f1h3vo7sur6" path="res://assets/fx/startup.ogg" id="32_sx7tb"]
+[ext_resource type="AudioStream" uid="uid://d4coatnrp8668" path="res://assets/fx/step.ogg" id="33_u4k2c"]
+[ext_resource type="AudioStream" uid="uid://cm8f0oppo6qer" path="res://assets/fx/switch.ogg" id="34_blhsl"]
+[ext_resource type="AudioStream" uid="uid://b4fx84ukhhcql" path="res://assets/fx/WallCrumble.ogg" id="34_dpxq3"]
+[ext_resource type="AudioStream" uid="uid://dr2mkssynntqf" path="res://assets/fx/Explosion.ogg" id="35_vmfcs"]
+[ext_resource type="AudioStream" uid="uid://bqjrxhnw1ttdl" path="res://assets/fx/take.ogg" id="35_wijfp"]
+[ext_resource type="AudioStream" uid="uid://ch1i8fqwcwl73" path="res://assets/fx/takeoff.ogg" id="36_5y58v"]
+[ext_resource type="AudioStream" uid="uid://b80sag871v8jq" path="res://assets/fx/Open.ogg" id="36_nwfqc"]
+[ext_resource type="AudioStream" uid="uid://cmucrcthplisl" path="res://assets/fx/teleport.ogg" id="37_5ompm"]
+[ext_resource type="AudioStream" uid="uid://c4w70k6v834ou" path="res://assets/fx/Whitenoise.ogg" id="37_y137d"]
+[ext_resource type="AudioStream" uid="uid://ukf3s1ecqa1a" path="res://assets/fx/turn_off.ogg" id="38_llebi"]
+[ext_resource type="AudioStream" uid="uid://cax0vpdc3byij" path="res://assets/fx/vacuum_cleaner.ogg" id="39_urx6a"]
+[ext_resource type="AudioStream" uid="uid://dkhdpcof2l8t" path="res://assets/fx/Sizzle.ogg" id="40_defji"]
+[ext_resource type="AudioStream" uid="uid://cweamrb4feorb" path="res://assets/fx/Eject.ogg" id="43_dpxq3"]
+[ext_resource type="AudioStream" uid="uid://cvx6kys14sxwn" path="res://assets/fx/Glitch.ogg" id="43_y137d"]
+[ext_resource type="AudioStream" uid="uid://ckupms8onsl4v" path="res://assets/fx/CanOpener.ogg" id="45_v7atd"]
+
+[node name="InGameMain" type="Node"]
+script = ExtResource("1_4kc2n")
+
+[node name="HUD" parent="." instance=ExtResource("1_606xq")]
+
+[node name="Rooms" type="Node" parent="."]
+
+[node name="HomeOnPlanetEarth" type="Node" parent="Rooms"]
+
+[node name="Bathroom" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/bathroom/bathroom.tscn"]
+position = Vector2(-2202.38, -828.056)
+
+[node name="Bedroom" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/bedroom/bedroom.tscn"]
+position = Vector2(-2260.12, -1040.56)
+
+[node name="Kitchen" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.tscn"]
+position = Vector2(-2726.7, -1047.49)
+
+[node name="Craptcha" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/craptcha/craptcha.tscn"]
+position = Vector2(-2220.85, -1372.01)
+
+[node name="Garage" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/garage/garage.tscn"]
+position = Vector2(-2399.86, -691.779)
+
+[node name="GarageDark" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/garage_dark/garage_dark.tscn"]
+position = Vector2(-2171.19, -549.728)
+
+[node name="LivingRoom" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/living_room/living_room.tscn"]
+position = Vector2(-2481.86, -904.279)
+
+[node name="Office" parent="Rooms/HomeOnPlanetEarth" instance_placeholder="res://scenes/rooms/HomeOnPlanetEarth/office/office.tscn"]
+position = Vector2(-2498.03, -1218.41)
+
+[node name="FlightToSpaceStation" type="Node" parent="Rooms"]
+
+[node name="SpaceFlight" parent="Rooms/FlightToSpaceStation" instance_placeholder="res://scenes/rooms/SpaceFlight/spaceflight.tscn"]
+position = Vector2(-1430.91, -654.823)
+
+[node name="SpaceStationFloor1" type="Node" parent="Rooms"]
+
+[node name="MainAisleFloor1" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/MainAisle/main_aisle_floor1.tscn"]
+position = Vector2(124.728, -541.643)
+
+[node name="Aisle1" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/aisle_l2_1/aisle_l2_1.tscn"]
+position = Vector2(-197.486, -454.027)
+
+[node name="ControlRoom" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/control_room/control_room.tscn"]
+position = Vector2(199.796, -873.791)
+
+[node name="DisableVacuumBot" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/disablevacuumbot/disablevacuumbot.tscn"]
+position = Vector2(197.486, -1083.29)
+
+[node name="Hangar" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/hangar/hangar.tscn"]
+position = Vector2(-382.269, -661.752)
+
+[node name="PersonalPod" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/personal_pod/personal_pod.tscn"]
+position = Vector2(-28.8721, -341.848)
+
+[node name="PowerCore" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/power_core/power_core.tscn"]
+position = Vector2(496.603, -638.654)
+
+[node name="PowerCoreDark" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/power_core_dark/power_core_dark.tscn"]
+position = Vector2(735.665, -780.706)
+
+[node name="UnfinishedRoom" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/unfinished_room/unfinished_room.tscn"]
+position = Vector2(-204.415, -226.358)
+
+[node name="WasteProcessing" parent="Rooms/SpaceStationFloor1" instance_placeholder="res://scenes/rooms/SpaceStationFloor1/waste_processing/wasteprocessing.tscn"]
+position = Vector2(-523.165, -279.484)
+
+[node name="SpaceStationFloor2" type="Node" parent="Rooms"]
+
+[node name="MainAisleFloor2" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/MainAisle/main_aisle_floor2.tscn"]
+position = Vector2(1914.81, -997.825)
+
+[node name="CrewBathroom" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/CrewBathroom/crew_bathroom.tscn"]
+position = Vector2(2276.29, -1383.56)
+
+[node name="MasterCabin" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/MasterCabin/master_cabin.tscn"]
+position = Vector2(2222.01, -1094.61)
+
+[node name="MessHall" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/MessHall/mess_hall.tscn"]
+position = Vector2(1649.18, -952.783)
+
+[node name="RecreationRoom" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/RecreationRoom/recreation_room.tscn"]
+position = Vector2(1822.42, -787.634)
+
+[node name="MedicalBay" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/MedicalBay/medical_bay.tscn"]
+position = Vector2(1608.76, -1182.61)
+
+[node name="Closet" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/Closet/closet.tscn"]
+position = Vector2(1597.21, -699.863)
+
+[node name="LunarLander" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/LunarLander/lunarlander.tscn"]
+position = Vector2(2036.54, -515.061)
+
+[node name="Dormitory" parent="Rooms/SpaceStationFloor2" instance_placeholder="res://scenes/rooms/SpaceStationFloor2/Dormitory/dormitory.tscn"]
+
+[node name="SpaceStationFloor3" type="Node" parent="Rooms"]
+
+[node name="MainAisleFloor3" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/MainAisle/main_aisle_floor3.tscn"]
+position = Vector2(3816.46, -1169.5)
+
+[node name="Reception" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/Reception/reception.tscn"]
+position = Vector2(3265.38, -864.813)
+
+[node name="SecurityLock" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/SecurityLock/security_lock.tscn"]
+position = Vector2(3512.42, -1042.4)
+
+[node name="OrbitalInvadersVR" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/OrbitalInvadersVR/OribtalInvadersVR.tscn"]
+position = Vector2(4708.43, -727.994)
+
+[node name="ChompChampVR" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/ChompChampVR/ChompChampVR.tscn"]
+position = Vector2(4338.81, -719.082)
+
+[node name="VRDeck" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/VRDeck/vrdeck.tscn"]
+position = Vector2(3970.94, -725.062)
+
+[node name="SpaceStationTeleporterRoom" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/SpaceStationTeleporter/space_station_teleporter.tscn"]
+position = Vector2(4219.9, -281.933)
+
+[node name="CrewGalleyRoom" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/SpaceStationFloor3/CrewGalley/crew_galley.tscn"]
+display_name = "crew galley"
+
+[node name="TeleporterMiniGameRoom" parent="Rooms/SpaceStationFloor3" instance_placeholder="res://scenes/rooms/Moon/TeleporterMiniGame/TeleporterMiniGame.tscn"]
+position = Vector2(1934.26, 216.363)
+
+[node name="Moon" type="Node" parent="Rooms"]
+
+[node name="MoonTeleporter" parent="Rooms/Moon" instance_placeholder="res://scenes/rooms/Moon/MoonTeleporter/moon_teleporter.tscn"]
+position = Vector2(1584.11, 265.702)
+
+[node name="MoonSecretCave1" parent="Rooms/Moon" instance_placeholder="res://scenes/rooms/Moon/MoonSecretCave/moon_secret_cave.tscn"]
+position = Vector2(742.225, -207.247)
+
+[node name="MoonPartyArea" parent="Rooms/Moon" instance_placeholder="res://scenes/rooms/Moon/MoonPartyArea/moon_party_area.tscn"]
+position = Vector2(1317.01, 91.3385)
+
+[node name="MoonStorageTunnel" parent="Rooms/Moon" instance_placeholder="res://scenes/rooms/Moon/MoonStorageTunnel/moon_storage_tunnel.tscn"]
+position = Vector2(1004.47, -65.4384)
+
+[node name="MoonSecretCave2" parent="Rooms/Moon" instance_placeholder="res://scenes/rooms/Moon/MoonSecretCave2/moon_secret_cave2.tscn"]
+position = Vector2(1032.97, -301.369)
+
+[node name="TheEnd" type="Node" parent="Rooms"]
+
+[node name="Kitchen" parent="Rooms/TheEnd" instance_placeholder="res://scenes/rooms/TheEnd/kitchen/theend_kitchen.tscn"]
+position = Vector2(3614.53, 365.258)
+
+[node name="FX" type="Node" parent="."]
+
+[node name="Door" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("3_5ecgl")
+volume_db = -7.273
+
+[node name="VendingMachine" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("4_rw8eg")
+volume_db = -7.273
+
+[node name="Wrong" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("3_71j7y")
+
+[node name="1541" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("4_5ecgl")
+
+[node name="Alarm" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("5_nwfqc")
+
+[node name="AutomaticDoorClose" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("6_7mt5h")
+
+[node name="AutomaticDoorOpen" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("7_vmfcs")
+volume_db = -9.818
+
+[node name="Bootup" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("8_rw8eg")
+
+[node name="Breakmetal" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("9_n5sp1")
+volume_db = -16.0
+
+[node name="BreakIcicle" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("9_n5sp1")
+volume_db = -16.0
+pitch_scale = 1.28
+
+[node name="Buzz" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("10_egkpb")
+
+[node name="CatHissing" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("11_jodm2")
+
+[node name="CatMeow" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("12_y137d")
+
+[node name="Click" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("13_dpxq3")
+
+[node name="PunchMachine" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("16_2agw1")
+
+[node name="Clone" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("14_v7atd")
+volume_db = -4.364
+
+[node name="Correct" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("15_nk4aq")
+
+[node name="CodeCorrect" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("15_nk4aq")
+
+[node name="CodeConfirmed" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("18_jodm2")
+
+[node name="Drinking" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("16_cm5ii")
+
+[node name="Dripping" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("17_2agw1")
+volume_db = -17.818
+
+[node name="FillGlass" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("17_2agw1")
+
+[node name="Electricity" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("18_defji")
+
+[node name="Electricmotor" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("19_uq1a5")
+
+[node name="Electricmotoroff" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("20_v3oor")
+
+[node name="Error" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("21_18rpx")
+
+[node name="Expand" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("22_rhuhs")
+
+[node name="WashHands" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("23_86gdx")
+
+[node name="Hum" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("24_rivey")
+
+[node name="RocketEngine" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("24_rivey")
+
+[node name="ShuttleFlying" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("24_rivey")
+volume_db = -5.455
+parameters/looping = true
+
+[node name="Move" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("25_g1y6n")
+
+[node name="Mud" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("26_8cw6o")
+
+[node name="HitAsteroid" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("28_7mt5h")
+
+[node name="Peeing" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("27_418ut")
+
+[node name="Pin" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("28_jq8ub")
+
+[node name="Pop" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("29_svcqf")
+
+[node name="CrumbleWall" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("34_dpxq3")
+
+[node name="Rustle" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("30_55wi6")
+
+[node name="SoundForcesChiptune-carnivalMain" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("31_n55o0")
+
+[node name="Startup" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("32_sx7tb")
+
+[node name="Whitenoise" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("37_y137d")
+
+[node name="Sizzle" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("40_defji")
+
+[node name="WinMedal" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("32_sx7tb")
+
+[node name="Explosion" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("35_vmfcs")
+
+[node name="Step" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("33_u4k2c")
+
+[node name="Switch" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("34_blhsl")
+
+[node name="Open" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("36_nwfqc")
+
+[node name="Take" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("35_wijfp")
+
+[node name="Glitch" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("43_y137d")
+
+[node name="OpenCan" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("45_v7atd")
+
+[node name="Eject" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("43_dpxq3")
+
+[node name="Takeoff" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("36_5y58v")
+
+[node name="TeleporterPowerOn" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("36_5y58v")
+
+[node name="Teleport" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("37_5ompm")
+
+[node name="TurnOff" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("38_llebi")
+
+[node name="VacuumCleaner" type="AudioStreamPlayer" parent="FX"]
+stream = ExtResource("39_urx6a")

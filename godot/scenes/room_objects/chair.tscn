@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3 uid="uid://otya6hwehasy"]
+
+[ext_resource type="Texture2D" uid="uid://04jrnspqct2a" path="res://assets/objects/object_chair_1_remapped.png" id="2_77s12"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="2_vg8c7"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_8ygjt"]
+radius = 5.80594
+height = 13.378
+
+[node name="Chair" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("2_vg8c7")
+
+[node name="Door" type="Sprite2D" parent="."]
+position = Vector2(9.45129, -15.1971)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(9.05384, -5.4381)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_8ygjt")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_77s12")
+centered = false
+offset = Vector2(0, -28.64)

@@ -1,0 +1,63 @@
+[gd_scene load_steps=10 format=3 uid="uid://bml7rin6j5272"]
+
+[ext_resource type="Script" uid="uid://crmbci4f4ybfn" path="res://scenes/assembly_bot/dj_bot.gd" id="1_n7x07"]
+[ext_resource type="Texture2D" uid="uid://bbltgthpjlumh" path="res://assets/assembly_robot/assembly_robot_1.png" id="2_00gsb"]
+[ext_resource type="Texture2D" uid="uid://c6lk4jdnh2rta" path="res://assets/assembly_robot/assembly_robot_2.png" id="3_e4kq0"]
+[ext_resource type="Texture2D" uid="uid://0mo4b4dvf53i" path="res://assets/assembly_robot/assembly_robot_working_1.png" id="4_hsmoa"]
+[ext_resource type="Texture2D" uid="uid://tw5ipe5t737b" path="res://assets/assembly_robot/assembly_robot_working_3.png" id="5_wjs4p"]
+[ext_resource type="Texture2D" uid="uid://bt0xxusvptwln" path="res://assets/assembly_robot/assembly_robot_workbench_dj2.png" id="6_00gsb"]
+[ext_resource type="Texture2D" uid="uid://kniomq0lm45" path="res://assets/assembly_robot/assembly_robot_workbench_dj.png" id="6_80en5"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_f32n0"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_00gsb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_e4kq0")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_hsmoa")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_wjs4p")
+}],
+"loop": true,
+"name": &"working",
+"speed": 7.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_e4kq0"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_00gsb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_80en5")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="DjBot" type="Node2D"]
+script = ExtResource("1_n7x07")
+
+[node name="Robot" type="AnimatedSprite2D" parent="."]
+position = Vector2(9.77319, -8.55155)
+sprite_frames = SubResource("SpriteFrames_f32n0")
+animation = &"working"
+autoplay = "idle"
+frame_progress = 0.885626
+
+[node name="MusicPlayer" type="AnimatedSprite2D" parent="."]
+position = Vector2(2.33034, 5.5806)
+sprite_frames = SubResource("SpriteFrames_e4kq0")
+frame_progress = 0.94128

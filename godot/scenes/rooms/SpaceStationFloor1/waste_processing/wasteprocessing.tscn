@@ -1,0 +1,426 @@
+[gd_scene load_steps=34 format=4 uid="uid://dhp6k5el76u7n"]
+
+[ext_resource type="Script" uid="uid://dtkfv8m8o5xfm" path="res://scenes/rooms/SpaceStationFloor1/waste_processing/wasteprocessing.gd" id="1_urhjt"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_8vrvh"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_3pq6l"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_1y5pj"]
+[ext_resource type="PackedScene" uid="uid://c2b8yxr2cke4o" path="res://scenes/vacuumbot/vacuumbot.tscn" id="5_3fx65"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_hj1f5"]
+[ext_resource type="Texture2D" uid="uid://vhvm4ydgm5wk" path="res://assets/icons/icon_rubber_ball.png" id="6_7hpri"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="7_jrhig"]
+[ext_resource type="Texture2D" uid="uid://dp0p3skh7hwhg" path="res://assets/vacuumbot/vacuumbot.png" id="7_tu7am"]
+[ext_resource type="PackedScene" uid="uid://gnrdkg3u5uxl" path="res://scenes/room_objects/trash_1.tscn" id="10_lv178"]
+[ext_resource type="PackedScene" uid="uid://dl6s1p56dyrcj" path="res://scenes/room_objects/trash_2.tscn" id="11_q025e"]
+[ext_resource type="PackedScene" uid="uid://c6rd6wraahg6d" path="res://scenes/room_objects/trash_3.tscn" id="12_7oo2j"]
+[ext_resource type="Texture2D" uid="uid://d0xfk0d6ojbap" path="res://assets/objects/object_wall_button.png" id="12_ippie"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(55.5312, 167.867, 56.5312, 171.492, 54.4219, 169.422, 54.3828, 168.289, 82.8672, 175.812, 80.1406, 175.828, 83.1328, 172.789, 186.102, 109.078, 246.75, 140.203, 128.539, 200.492, 184.68, 110.789, 179.648, 112.641, 53.5, 169.18, 55.7188, 163.133, 56.8672, 162.711, 17.1016, 144.406, 14.3594, 147.188, 13.5469, 144.242, 22.8906, 137.688, 88.6172, 177.711, 88.5312, 178.023, 87.5, 177.008, 174.922, 111.828, -3.45312, 132.742, -5.5, 130.719, 55.6719, 99.8438, 5.11719, 139.312, -2.40625, 139.359, -2.03125, 137.883, 36.5312, 132.867, 36.6875, 133.461, 29.7188, 133.523, 21.7812, 141.977, 22.0938, 143.117, 21.7109, 143.133, 127.492, 196.711, 127.539, 196.703, 60.6016, 158.906, 54.2969, 157.992, 55.7891, 142.867, 60.3984, 141.594, 162.32, 106.023, 40.9609, 153.094, 40.1016, 150.008, 43.0391, 149.203, 45.8672, 153.062, 156.789, 97.9219, 72.3203, 91.9219, 72.1484, 91.5312, 112.359, 71.2422, 157.398, 94.3438, 50.5, 154.258, 46.1328, 146.047, 92.3516, 173.906, 84.4688, 167.633, 9.75, 140.508, 58.7734, 102.117, 26, 134.562, 46.9375, 142.93, 123.656, 180.953, 115.773, 181, 114.797, 177.492, 158.641, 102.93, 65.2109, 157.633, 74.6172, 157.562, 64.1328, 137.789, 37.8672, 127.711, 130.633, 193.547, 131.75, 189.273, 130.57, 185.023, 127.422, 181.922, 111, 173.758, 106.367, 172.562, 68.9688, 100.531, 71.7969, 96.7031, 96.9609, 172.633, 83.0469, 162.492, 79.25, 158.758, 65.1094, 102.258, 62.9766, 102.57, 65.4688, 132.633, 64.0469, 127.492, 60.25, 123.758, 55.6172, 122.562, 46.2109, 122.633, 41.6016, 123.906, 97.1406, 192.938, 104.383, 192.883, 101.117, 196.211, 91.25, 191.758, 91.3828, 191.039, 91.4609, 190.719, 92.5, 191.742, 94.9531, 195.398, 90.7891, 191.641, 100.617, 198.117, 58.75, 176.773, 57.9766, 174.031, 60.75, 176.742, 65.3906, 177.938, 68.1016, 177.906, 65.1172, 180.961, 65.1016, 181.031, 58.4609, 177.828, 12.6484, 155.641, 12.5703, 155.609, 12.6328, 155.547)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6), PackedInt32Array(7, 8, 9, 10), PackedInt32Array(11, 10, 9), PackedInt32Array(2, 12, 3), PackedInt32Array(0, 3, 13, 14), PackedInt32Array(15, 16, 17, 18), PackedInt32Array(19, 20, 21), PackedInt32Array(22, 11, 9), PackedInt32Array(23, 24, 25), PackedInt32Array(26, 27, 28, 25), PackedInt32Array(29, 30, 31), PackedInt32Array(32, 33, 34), PackedInt32Array(9, 35, 36), PackedInt32Array(37, 14, 13, 38, 39, 40), PackedInt32Array(41, 22, 9), PackedInt32Array(42, 43, 44, 45), PackedInt32Array(46, 47, 48, 49, 50), PackedInt32Array(51, 45, 44, 52, 39), PackedInt32Array(53, 21, 4, 6, 54), PackedInt32Array(53, 19, 21), PackedInt32Array(28, 23, 25), PackedInt32Array(55, 26, 25), PackedInt32Array(17, 55, 25, 56, 57), PackedInt32Array(52, 58, 39), PackedInt32Array(59, 60, 61, 62), PackedInt32Array(32, 34, 15), PackedInt32Array(38, 51, 39), PackedInt32Array(63, 37, 40), PackedInt32Array(64, 63, 40, 65), PackedInt32Array(66, 29, 31), PackedInt32Array(62, 41, 9, 67), PackedInt32Array(9, 36, 67), PackedInt32Array(62, 67, 68), PackedInt32Array(62, 68, 69), PackedInt32Array(62, 69, 70), PackedInt32Array(62, 70, 59), PackedInt32Array(62, 61, 71), PackedInt32Array(62, 71, 72, 73, 74, 46), PackedInt32Array(74, 47, 46), PackedInt32Array(73, 72, 75), PackedInt32Array(73, 75, 53, 54, 76), PackedInt32Array(73, 76, 77), PackedInt32Array(73, 77, 64, 78), PackedInt32Array(79, 78, 64), PackedInt32Array(56, 79, 64, 80, 81), PackedInt32Array(18, 32, 15), PackedInt32Array(64, 65, 80), PackedInt32Array(56, 81, 82), PackedInt32Array(56, 82, 83), PackedInt32Array(56, 83, 84), PackedInt32Array(56, 84, 85), PackedInt32Array(85, 66, 31, 57, 56), PackedInt32Array(17, 57, 18), PackedInt32Array(86, 87, 88), PackedInt32Array(89, 90, 91, 92, 93), PackedInt32Array(89, 94, 90), PackedInt32Array(95, 93, 92, 86, 88), PackedInt32Array(96, 97, 98), PackedInt32Array(99, 100, 101), PackedInt32Array(98, 99, 101, 102, 103, 96), PackedInt32Array(104, 105, 106)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-31.0813, 139.155, 117.419, 210.655, 255.536, 140.214, 112.39, 66.7566)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7v2ud"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(1, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bkmx3"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(20, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5g11p"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(39, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e8krj"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(58, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ki3hr"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(77, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ra35b"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(96, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_la7x3"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(115, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uvpy4"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(134, 1, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f6uvy"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(1, 57, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8jdea"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(20, 57, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_53p7e"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(39, 29, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wjr7k"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(58, 29, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ybsdm"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(1, 29, 18, 27)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j8vma"]
+atlas = ExtResource("7_tu7am")
+region = Rect2(20, 29, 18, 27)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ypwuy"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7v2ud")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bkmx3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5g11p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e8krj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ki3hr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ra35b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_la7x3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uvpy4")
+}],
+"loop": true,
+"name": &"cleaning",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f6uvy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8jdea")
+}],
+"loop": true,
+"name": &"idling",
+"speed": 2.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_53p7e")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wjr7k")
+}],
+"loop": true,
+"name": &"shooting_left",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ybsdm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j8vma")
+}],
+"loop": true,
+"name": &"shooting_right",
+"speed": 6.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_85sva"]
+radius = 9.67486
+height = 22.2391
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_4jtct"]
+radius = 5.09047
+height = 11.2726
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_tf45v"]
+radius = 6.20044
+height = 25.2137
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_vy4dt"]
+radius = 5.09047
+height = 11.2726
+
+[node name="WasteProcessing" type="Node2D"]
+script = ExtResource("1_urhjt")
+display_name = "Zero-Trace Disposal™"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(73.1319, -43.1051)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_8vrvh")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.55995, -10.4999)
+tile_map_data = PackedByteArray("AAD9/w0ACQAAAAAAAAD6/wkACQAAAAAAAAD6/woACQAAAAAAAAD6/wsACQAAAAAAAAD6/wwACQAAAAAAAAD6/w0ACQAAAAAAAAD+/w8ACQAAAAAAAAD9/w8ACQAAAAAAAAD8/w8ACQAAAAAAAAD6/w4ACQAAAAAAAAD8/wwACQAAAAAAAAD9/wwACQAAAAAAAAD+/wkACQAAAAAAAAD9/wkACQAAAAAAAAD8/wkACQAAAAAAAAD7/wkACQAAAAAAAAD7/wsACQAAAAAAAAD9/wsACQAAAAAAAAD+/wsACQAAAAAAAAD+/woACQAAAAAAAAD9/woACQAAAAAAAAD7/wwACQAAAAAAAAD7/w0ACQAAAAAAAAD8/w0ACQAAAAAAAAD8/w4ACQAAAAAAAAD9/w4ACQAAAAAAAAD+/w4ACQAAAAAAAAD+/w0ACQAAAAAAAAD7/w4ACQAAAAAAAAD8/wsACQAAAAAAAAD8/woACQAAAAAAAAD7/woACQAAAAAAAAD6/wgACQAAAAAAAAD7/wgACQAAAAAAAAD8/wgACQAAAAAAAAD9/wgACQAAAAAAAAD+/wgACQAAAAAAAAD+/wwACQAAAAAAAAD6/w8ACQAAAAAAAAD7/w8ACQAAAAAAAAD5/wgACQAAAAAAAAD5/wkACQAAAAAAAAD5/woACQAAAAAAAAD5/wsACQAAAAAAAAD5/wwACQAAAAAAAAD5/w0ACQAAAAAAAAD5/w4ACQAAAAAAAAD5/w8ACQAAAAAAAAD5/xAACQAAAAAAAAD6/xAACQAAAAAAAAD7/xAACQAAAAAAAAD8/xAACQAAAAAAAAD9/xAACQAAAAAAAAD+/xAACQAAAAAAAAD4/wgACQAAAAAAAAD4/wkACQAAAAAAAAD4/woACQAAAAAAAAD4/wsACQAAAAAAAAD4/wwACQAAAAAAAAD4/w0ACQAAAAAAAAD4/w4ACQAAAAAAAAD4/xAACQAAAAAAAAD4/w8ACQAAAAAAAAD3/wgACQAAAAAAAAD3/wkACQAAAAAAAAD3/woACQAAAAAAAAD3/wsACQAAAAAAAAD3/wwACQAAAAAAAAD3/w0ACQAAAAAAAAD3/w4ACQAAAAAAAAD3/w8ACQAAAAAAAAD3/xAACQAAAAAAAAD2/wgACQAAAAAAAAD2/wkACQAAAAAAAAD2/woACQAAAAAAAAD2/wsACQAAAAAAAAD2/wwACQAAAAAAAAD2/w0ACQAAAAAAAAD2/w4ACQAAAAAAAAD2/w8ACQAAAAAAAAD2/xAACQAAAAAAAAD1/wgACQAAAAAAAAD1/wkACQAAAAAAAAD1/woACQAAAAAAAAD1/wsACQAAAAAAAAD1/wwACQAAAAAAAAD1/w0ACQAAAAAAAAD1/w4ACQAAAAAAAAD1/w8ACQAAAAAAAAD1/xAACQAAAAAAAAD0/wgACQAAAAAAAAD0/wkACQAAAAAAAAD0/woACQAAAAAAAAD0/wsACQAAAAAAAAD0/wwACQAAAAAAAAD0/w0ACQAAAAAAAAD0/w4ACQAAAAAAAAD0/w8ACQAAAAAAAAD0/xAACQAAAAAAAADz/wgACQAAAAAAAADz/wkACQAAAAAAAADz/woACQAAAAAAAADz/wsACQAAAAAAAADz/wwACQAAAAAAAADz/w0ACQAAAAAAAADz/w4ACQAAAAAAAADz/w8ACQAAAAAAAADz/xAACQAAAAAAAAA=")
+tile_set = ExtResource("3_3pq6l")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAD//wgACgADAAIAAAD//wkACgAIAAEAAAD//woACgABAAAAAAD//wsACgABAAAAAAD//wwACgABAAAAAAD//w0ACgAIAAEAAAD//w4ACgABAAAAAAD//w8ACgAIAAEAAAD//xAACgABAAAAAADz/wcACgAAAAAAAAD0/wcACgAAAAAAAAD1/wcACgAHAAEAAAD2/wcACgAAAAAAAAD3/wcACgAHAAEAAAD4/wcACgAAAAAAAAD5/wcACgAHAAEAAAD6/wcACgAAAAAAAAD7/wcACgAHAAEAAAD8/wcACgAAAAAAAAD9/wcACgAHAAEAAAD+/wcACgACAAIAAAD//wcACgAEAAIAAAA=")
+tile_set = ExtResource("3_3pq6l")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_3pq6l")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-82.2993, 165.905, 67.4507, 235.655, 255.068, 140.537, 110.791, 67.4025)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_1y5pj")]
+position = Vector2(158.279, 115.687)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="Vacuumbot" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("5_3fx65")]
+position = Vector2(9.75, 132.25)
+
+[node name="VacuumBotDisabled" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(10.1814, 130.725)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_hj1f5")
+display_name = "idling vacuum bot"
+inspect_message = "I've successfully disabled the vaccum bot with the KINAMO cheat code. Now, it appears pretty harmless."
+is_in_scene = false
+
+[node name="BotSpriteDisabled" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/VacuumBotDisabled"]
+position = Vector2(0, -14)
+sprite_frames = SubResource("SpriteFrames_ypwuy")
+animation = &"idling"
+autoplay = "idling"
+frame_progress = 0.531011
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/VacuumBotDisabled"]
+position = Vector2(-0.00581101, 0.2026)
+rotation = 1.41699
+shape = SubResource("CapsuleShape2D_85sva")
+
+[node name="BotClosingInOnPlayerMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(120.5, 131)
+
+[node name="BotIdlingMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(13.25, 132.25)
+
+[node name="RubberBall" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(236.161, 201.725)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_hj1f5")
+display_name = "old rubber ball"
+inventory_description = "old rubber ball"
+inspect_message = "It's an old ball made of thick rubber."
+inventory_item_texture = ExtResource("6_7hpri")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RubberBall"]
+texture = ExtResource("6_7hpri")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RubberBall"]
+position = Vector2(-0.00581101, 0.2026)
+rotation = 1.41699
+shape = SubResource("CapsuleShape2D_4jtct")
+
+[node name="DoorToAisle1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(162.034, 95.888)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_hj1f5")
+display_name = "door to aisle"
+
+[node name="MarkerDoorToAisle1" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToAisle1"]
+position = Vector2(-5.60408, 19.0429)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToAisle1"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("7_jrhig")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToAisle1"]
+position = Vector2(10.8625, 3.77589)
+rotation = 2.00329
+shape = SubResource("CapsuleShape2D_tf45v")
+
+[node name="Trash1" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("10_lv178")]
+position = Vector2(-16.5, 138)
+display_name = "trash"
+
+[node name="Trash13" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("10_lv178")]
+position = Vector2(-10, 184.25)
+display_name = "trash"
+
+[node name="TrashWithRubberBall" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("10_lv178")]
+position = Vector2(70, 167.75)
+display_name = " miscellaneous trash"
+
+[node name="Trash15" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("10_lv178")]
+position = Vector2(19.5, 173.25)
+display_name = "trash"
+
+[node name="Trash6" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("10_lv178")]
+position = Vector2(0.5, 149.5)
+display_name = "bio trash"
+
+[node name="Trash2" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(26.5, 153.25)
+display_name = "more trash"
+
+[node name="Trash28" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(26.5, 153.25)
+display_name = "more trash"
+
+[node name="Trash29" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(51, 132.75)
+display_name = "more trash"
+
+[node name="Trash9" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(-46.5, 155.25)
+display_name = "more trash"
+
+[node name="Trash10" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(-14.75, 163)
+display_name = "more trash"
+
+[node name="Trash11" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(37, 187.5)
+display_name = "more trash"
+
+[node name="Trash12" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(78.25, 186)
+display_name = "more trash"
+
+[node name="Trash4" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(41.25, 163.25)
+display_name = "stinky trash"
+
+[node name="Trash7" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(101.75, 182.75)
+display_name = "odor trash"
+
+[node name="Trash22" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(114.25, 201.25)
+display_name = "odor trash"
+
+[node name="Trash27" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(82, 200.75)
+display_name = "odor trash"
+
+[node name="Trash23" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(56.75, 207.75)
+display_name = "odor trash"
+
+[node name="Trash24" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("11_q025e")]
+position = Vector2(67, 219.75)
+display_name = "odor trash"
+
+[node name="Trash3" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(46, 180.75)
+display_name = "different trash"
+
+[node name="Trash16" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(13.25, 193)
+display_name = "different trash"
+
+[node name="Trash25" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(98.25, 214.75)
+display_name = "different trash"
+
+[node name="Trash26" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(35.75, 206.25)
+display_name = "different trash"
+
+[node name="Trash17" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(6.25, 167.5)
+display_name = "different trash"
+
+[node name="Trash18" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(-22.25, 154.5)
+display_name = "different trash"
+
+[node name="Trash19" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(59, 197.25)
+display_name = "different trash"
+
+[node name="Trash20" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(-28.75, 180)
+display_name = "different trash"
+
+[node name="Trash21" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(-33.75, 148.05)
+display_name = "different trash"
+
+[node name="Trash8" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(34.5, 145.75)
+display_name = "tech trash"
+
+[node name="Trash5" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("12_7oo2j")]
+position = Vector2(119, 193.25)
+display_name = "smelly trash"
+
+[node name="BotEmergencyOffSwitch" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(92.5362, 60.997)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_hj1f5")
+display_name = "vacuum bot control"
+inspect_message = "A button to switch off the vacuum bot. "
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BotEmergencyOffSwitch"]
+position = Vector2(-2.38038, 2.90088)
+texture = ExtResource("12_ippie")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BotEmergencyOffSwitch"]
+position = Vector2(-0.255811, 19.9526)
+rotation = 1.41699
+shape = SubResource("CapsuleShape2D_vy4dt")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]
+[connection signal="bot_colliding" from="PositioningNode/NavigationRegion2D/RoomElements/Vacuumbot" to="." method="_on_vacuumbot_bot_colliding"]

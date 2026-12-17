@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3 uid="uid://dovn4c0mdkbl3"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_007pd"]
+[ext_resource type="Texture2D" uid="uid://dq435vosqakxg" path="res://assets/objects/workbench_rotated.png" id="2_m5il8"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_4nu5f"]
+radius = 6.86461
+height = 37.9488
+
+[node name="Workbench" type="StaticBody2D"]
+position = Vector2(138.376, 94.6187)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_007pd")
+display_name = "workbench"
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(17.2017, -3.24865)
+texture = ExtResource("2_m5il8")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(16.4812, 3.11957)
+rotation = 2.01514
+shape = SubResource("CapsuleShape2D_4nu5f")

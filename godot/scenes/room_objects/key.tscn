@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3 uid="uid://b8by1qfpkbo65"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_drun1"]
+[ext_resource type="Texture2D" uid="uid://bnsav6sm5jkwk" path="res://assets/objects/object_key.png" id="2_modgr"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_lcrou"]
+radius = 3.43412
+height = 12.5036
+
+[node name="Key" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_drun1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(4.55466, -1.42368)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_lcrou")
+
+[node name="Key" type="Sprite2D" parent="."]
+position = Vector2(5.10354, -1.48122)
+texture = ExtResource("2_modgr")

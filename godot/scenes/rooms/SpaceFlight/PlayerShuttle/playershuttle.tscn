@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://c4qsschffj74f"]
+
+[ext_resource type="Script" uid="uid://bnhm8n02f8wau" path="res://scenes/rooms/SpaceFlight/PlayerShuttle/playershuttle.gd" id="1_2snpj"]
+[ext_resource type="Texture2D" uid="uid://bl51amvrrweh6" path="res://assets/objects/object_shuttle_top_view.png" id="2_ergda"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_5euxe"]
+radius = 8.983
+height = 24.832
+
+[node name="PlayerShuttle" type="Area2D"]
+position = Vector2(141.767, 137.084)
+collision_mask = 2
+script = ExtResource("1_2snpj")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_ergda")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -3)
+shape = SubResource("CapsuleShape2D_5euxe")
+
+[connection signal="area_entered" from="." to="." method="_on_area_entered"]
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

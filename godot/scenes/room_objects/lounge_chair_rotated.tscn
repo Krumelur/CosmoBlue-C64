@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://crsa80urjdk7n"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_520gg"]
+[ext_resource type="Texture2D" uid="uid://dqhf2fuyvg06l" path="res://assets/objects/object_cozy_chair_rotated.png" id="2_0qhpy"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_63wsn"]
+radius = 6.73167
+height = 17.2678
+
+[node name="LoungeChairRotated" type="StaticBody2D"]
+position = Vector2(162.228, 93.4436)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_520gg")
+
+[node name="ChairRotated" type="Sprite2D" parent="."]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("2_0qhpy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(10.4118, -0.381207)
+rotation = 2.08097
+shape = SubResource("CapsuleShape2D_63wsn")

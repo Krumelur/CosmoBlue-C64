@@ -1,0 +1,484 @@
+[gd_scene load_steps=8 format=4 uid="uid://cy0vt4y46tx0x"]
+
+[ext_resource type="Script" uid="uid://begnadf8cg6ve" path="res://scenes/rooms/SpaceStationFloor1/disablevacuumbot/disablevacuumbot.gd" id="1_ybver"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="2_w6ecc"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="3_lefvb"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+outlines = Array[PackedVector2Array]([PackedVector2Array(-2.48587, 124.068, -6.25275, 133.385, -1.48491, 125.438, -2.78523, 125.005)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hvand"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.6, 0.6, 0.6, 0)
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_saj41"]
+bg_color = Color(0.533333, 0.494118, 0.796078, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e633p"]
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.878431)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.776471, 0.776471, 0.768627, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 5
+corner_detail = 4
+anti_aliasing = false
+
+[node name="DisableVacuumBot" type="Node2D"]
+script = ExtResource("1_ybver")
+display_name = "CRAPTCHA 1.0"
+
+[node name="ColorRect" type="ColorRect" parent="."]
+custom_minimum_size = Vector2(320, 200)
+offset_right = 320.0
+offset_bottom = 200.0
+mouse_filter = 2
+color = Color(0.313726, 0.270588, 0.607843, 1)
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(39.8819, -22.6051)
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+visible = false
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.55995, -10.4999)
+tile_map_data = PackedByteArray("AAD9/w0ACQADAAAAAAD6/wkACQADAAAAAAD6/woACQADAAAAAAD6/wsACQADAAAAAAD6/wwACQAAAAAAAAD6/w0ACQADAAAAAAD+/w8ACQADAAAAAAD9/w8ACQADAAAAAAD8/w8ACQAAAAAAAAD6/w4ACQADAAAAAAD8/wwACQADAAAAAAD9/wwACQADAAAAAAD+/wkACQADAAAAAAD9/wkACQADAAAAAAD8/wkACQADAAAAAAD7/wkACQAAAAAAAAD7/wsACQAAAAAAAAD9/wsACQAAAAAAAAD+/wsACQADAAAAAAD+/woACQADAAAAAAD9/woACQADAAAAAAD7/wwACQADAAAAAAD7/w0ACQADAAAAAAD8/w0ACQAAAAAAAAD8/w4ACQADAAAAAAD9/w4ACQADAAAAAAD+/w4ACQADAAAAAAD+/w0ACQADAAAAAAD7/w4ACQAAAAAAAAD8/wsACQADAAAAAAD8/woACQAAAAAAAAD7/woACQADAAAAAAD6/wgACQAAAAAAAAD7/wgACQADAAAAAAD8/wgACQADAAAAAAD9/wgACQADAAAAAAD+/wgACQADAAAAAAD+/wwACQADAAAAAAD6/w8ACQADAAAAAAD7/w8ACQADAAAAAAD6/xAACQADAAAAAAD7/xAACQADAAAAAAD8/xAACQADAAAAAAD9/xAACQAAAAAAAAD+/xAACQADAAAAAAA=")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAD6/wcACgAHAAEAAAD8/wcACgAHAAEAAAD9/wcACgAHAAEAAAD+/wcACgAHAAEAAAD7/wcACgAHAAEAAAD//wgACgAIAAEAAAD//wkACgAIAAEAAAD//woACgAIAAEAAAD//wsACgAIAAEAAAD//wwACgAIAAEAAAD//w0ACgAIAAEAAAD//w4ACgAIAAEAAAD//w8ACgAIAAEAAAD//wcACgAEAAAAAAD//xAACgAIAAEAAAA=")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+visible = false
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-3.11533, 124.713, 140.75, 197.696, 255.068, 140.537, 110.791, 67.4025)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("2_w6ecc")]
+position = Vector2(-68.9499, 62.629)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="Marker2D" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-70.2189, 56.2203)
+
+[node name="KeyboardRoot" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(40.1939, 90.4285)
+
+[node name="Q" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_right = 16.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "Q"
+
+[node name="ESC" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = -30.4625
+offset_top = -0.14447
+offset_right = -4.46253
+offset_bottom = 15.8555
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "ESC"
+
+[node name="ENTER" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 146.0
+offset_top = 40.0
+offset_right = 184.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "ENTER"
+
+[node name="W" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 18.0
+offset_right = 34.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "W"
+
+[node name="E" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 36.0
+offset_right = 52.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "E"
+
+[node name="R" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 54.0
+offset_right = 70.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "R"
+
+[node name="T" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 72.0
+offset_right = 88.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "T"
+
+[node name="Y" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 90.0
+offset_right = 106.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "Y"
+
+[node name="U" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 108.0
+offset_right = 124.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "U"
+
+[node name="I" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 126.0
+offset_right = 142.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "I"
+
+[node name="O" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 144.0
+offset_right = 160.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "O"
+
+[node name="P" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 162.0
+offset_right = 178.0
+offset_bottom = 16.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "P"
+
+[node name="A" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 9.0
+offset_top = 20.0
+offset_right = 25.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "A"
+
+[node name="S" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 27.0
+offset_top = 20.0
+offset_right = 43.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "S"
+
+[node name="D" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 45.0
+offset_top = 20.0
+offset_right = 61.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "D"
+
+[node name="F" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 63.0
+offset_top = 20.0
+offset_right = 79.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "F"
+
+[node name="G" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 81.0
+offset_top = 20.0
+offset_right = 97.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "G"
+
+[node name="H" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 99.0
+offset_top = 20.0
+offset_right = 115.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "H"
+
+[node name="J" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 117.0
+offset_top = 20.0
+offset_right = 133.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "J"
+
+[node name="K" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 135.0
+offset_top = 20.0
+offset_right = 151.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "K"
+
+[node name="L" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 153.0
+offset_top = 20.0
+offset_right = 169.0
+offset_bottom = 36.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "L"
+
+[node name="Z" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 18.0
+offset_top = 40.0
+offset_right = 34.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "Z"
+
+[node name="X" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 36.0
+offset_top = 40.0
+offset_right = 52.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "X"
+
+[node name="C" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 54.0
+offset_top = 40.0
+offset_right = 70.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "C"
+
+[node name="V" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 72.0
+offset_top = 40.0
+offset_right = 88.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "V"
+
+[node name="B" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 90.0
+offset_top = 40.0
+offset_right = 106.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "B"
+
+[node name="N" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 108.0
+offset_top = 40.0
+offset_right = 124.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "N"
+
+[node name="M" type="Button" parent="PositioningNode/NavigationRegion2D/RoomElements/KeyboardRoot"]
+offset_left = 126.0
+offset_top = 40.0
+offset_right = 142.0
+offset_bottom = 56.0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_hvand")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_saj41")
+theme_override_styles/normal = SubResource("StyleBoxFlat_hvand")
+text = "M"
+
+[node name="TitleText" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+z_index = 100
+z_as_relative = false
+position = Vector2(-9.70872, 72)
+
+[node name="StatusTextLabel" type="Label" parent="PositioningNode/NavigationRegion2D/RoomElements/TitleText"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -13.0
+offset_right = 260.0
+offset_bottom = -1.0
+grow_vertical = 0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_e633p")
+text = "Zero-Trace Disposal™ Control Console\\n(c) 1982 Kinamo"
+horizontal_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 3
+
+[node name="CodeText" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+z_index = 100
+z_as_relative = false
+position = Vector2(-9.70872, 184)
+
+[node name="CodeTextLabel" type="Label" parent="PositioningNode/NavigationRegion2D/RoomElements/CodeText"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -13.0
+offset_right = 260.0
+offset_bottom = -1.0
+grow_vertical = 0
+theme = ExtResource("3_lefvb")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_e633p")
+text = "Hello World"
+horizontal_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 3

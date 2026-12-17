@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://d0tastw6lr8r5"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_xqdbo"]
+[ext_resource type="Texture2D" uid="uid://bv4g4o7mln1kh" path="res://assets/objects/object_television.png" id="2_6o2e7"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_8x0dk"]
+radius = 6.14507
+height = 24.019
+
+[node name="Television" type="StaticBody2D"]
+position = Vector2(137.57, 123.766)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_xqdbo")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("2_6o2e7")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(10.5297, 0.0907497)
+rotation = 1.14577
+shape = SubResource("CapsuleShape2D_8x0dk")

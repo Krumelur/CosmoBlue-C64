@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://c4dp4fbqdd05x"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_hrtuu"]
+[ext_resource type="Texture2D" uid="uid://xhy5yua68uw3" path="res://assets/objects/object_door_1_east.png" id="2_1ihih"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6e0oh"]
+radius = 3.39879
+height = 16.57
+
+[node name="DoorEast" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_hrtuu")
+display_name = "a door to the East"
+
+[node name="Door" type="Sprite2D" parent="."]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("2_1ihih")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(8.60995, 2.10804)
+rotation = 1.98444
+shape = SubResource("CapsuleShape2D_6e0oh")

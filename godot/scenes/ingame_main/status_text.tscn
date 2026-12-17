@@ -1,0 +1,43 @@
+[gd_scene load_steps=4 format=3 uid="uid://y8bl0qgdnu4h"]
+
+[ext_resource type="Script" uid="uid://rklqvhdiuwo6" path="res://scenes/ingame_main/status_text.gd" id="1_3bkxf"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="2_pm51d"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e633p"]
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.878431)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.776471, 0.776471, 0.768627, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 5
+corner_detail = 4
+anti_aliasing = false
+
+[node name="StatusTextRoot" type="Node2D"]
+z_index = 100
+z_as_relative = false
+script = ExtResource("1_3bkxf")
+
+[node name="StatusTextLabel" type="Label" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -13.0
+offset_right = 260.0
+offset_bottom = -1.0
+grow_vertical = 0
+theme = ExtResource("2_pm51d")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_e633p")
+text = "Hello World"
+horizontal_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 3

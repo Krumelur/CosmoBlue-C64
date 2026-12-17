@@ -1,0 +1,308 @@
+[gd_scene load_steps=12 format=4 uid="uid://cg2ni236m0aeq"]
+
+[ext_resource type="Script" uid="uid://dxe6mom43qrkv" path="res://scenes/rooms/SpaceFlight/spaceflight.gd" id="1_5qj0s"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="2_i435g"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="5_k5wv7"]
+[ext_resource type="PackedScene" uid="uid://gtvfq77a42s1" path="res://scenes/rooms/SpaceFlight/Asteroid/AsteroidBig.tscn" id="7_estts"]
+[ext_resource type="PackedScene" uid="uid://dogj7h3cilx21" path="res://scenes/rooms/SpaceFlight/SpaceHighway/spacehighway.tscn" id="7_iw1gb"]
+[ext_resource type="PackedScene" uid="uid://c4qsschffj74f" path="res://scenes/rooms/SpaceFlight/PlayerShuttle/playershuttle.tscn" id="7_odd8v"]
+[ext_resource type="PackedScene" uid="uid://i8p8b4hgw4j8" path="res://scenes/rooms/SpaceFlight/Asteroid/AsteroidSmall.tscn" id="8_0dbv7"]
+[ext_resource type="PackedScene" uid="uid://b6wu7u640ja3d" path="res://scenes/rooms/SpaceFlight/Asteroid/AsteroidMedium.tscn" id="8_61qnx"]
+[ext_resource type="AudioStream" uid="uid://buoan7g7jcfm3" path="res://assets/fx/hum.ogg" id="9_v4bn2"]
+[ext_resource type="AudioStream" path="res://assets/fx/intro_timing.ogg" id="10_57wha"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_lc6ny"]
+
+[node name="SpaceFlight" type="Node2D"]
+script = ExtResource("1_5qj0s")
+display_name = "Astro Beltway Blitz"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+visible = false
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.55995, -10.4999)
+tile_map_data = PackedByteArray("AAD9/w0ACQADAAAAAAD6/wkACQADAAAAAAD6/woACQADAAAAAAD6/wsACQADAAAAAAD6/wwACQAAAAAAAAD6/w0ACQADAAAAAAD+/w8ACQADAAAAAAD9/w8ACQADAAAAAAD8/w8ACQAAAAAAAAD6/w4ACQADAAAAAAD8/wwACQADAAAAAAD9/wwACQADAAAAAAD+/wkACQADAAAAAAD9/wkACQADAAAAAAD8/wkACQADAAAAAAD7/wkACQAAAAAAAAD7/wsACQAAAAAAAAD9/wsACQAAAAAAAAD+/wsACQADAAAAAAD+/woACQADAAAAAAD9/woACQADAAAAAAD7/wwACQADAAAAAAD7/w0ACQADAAAAAAD8/w0ACQAAAAAAAAD8/w4ACQADAAAAAAD9/w4ACQADAAAAAAD+/w4ACQADAAAAAAD+/w0ACQADAAAAAAD7/w4ACQAAAAAAAAD8/wsACQADAAAAAAD8/woACQAAAAAAAAD7/woACQADAAAAAAD6/wgACQAAAAAAAAD7/wgACQADAAAAAAD8/wgACQADAAAAAAD9/wgACQADAAAAAAD+/wgACQADAAAAAAD+/wwACQADAAAAAAD6/w8ACQADAAAAAAD7/w8ACQADAAAAAAD6/xAACQADAAAAAAD7/xAACQADAAAAAAD8/xAACQADAAAAAAD9/xAACQAAAAAAAAD+/xAACQADAAAAAAA=")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAD6/wcACgAHAAEAAAD8/wcACgAHAAEAAAD9/wcACgAHAAEAAAD+/wcACgAHAAEAAAD7/wcACgAHAAEAAAD//wgACgAIAAEAAAD//wkACgAIAAEAAAD//woACgAIAAEAAAD//wsACgAIAAEAAAD//wwACgAIAAEAAAD//w0ACgAIAAEAAAD//w4ACgAIAAEAAAD//w8ACgAIAAEAAAD//wcACgAEAAAAAAD//xAACgAIAAEAAAA=")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+visible = false
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-3.11533, 124.713, 140.75, 197.696, 255.068, 140.537, 110.791, 67.4025)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_lc6ny")
+enabled = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+
+[node name="StarField" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("5_k5wv7")]
+position = Vector2(160, 0)
+
+[node name="DefaultMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-93.5771, 45.631)
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("2_i435g")]
+position = Vector2(-93.0781, 45.8567)
+
+[node name="Spacehighway" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("7_iw1gb")]
+
+[node name="AsteroidsNextToRoad" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+
+[node name="FirstAsteroidNextToRoad" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsNextToRoad" instance=ExtResource("7_estts")]
+position = Vector2(24.0076, -144.752)
+
+[node name="AsteroidBig2" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsNextToRoad" instance=ExtResource("7_estts")]
+position = Vector2(290.21, -208.772)
+
+[node name="AsteroidBig3" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsNextToRoad" instance=ExtResource("7_estts")]
+position = Vector2(277.264, -303.861)
+
+[node name="LastAsteroidNextToRoad" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsNextToRoad" instance=ExtResource("7_estts")]
+position = Vector2(33.6577, -433.785)
+
+[node name="AsteroidsOnRoad" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(0, -429.367)
+
+[node name="FirstAsteroidOnRoad" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsOnRoad" instance=ExtResource("7_estts")]
+position = Vector2(97.6084, -171.086)
+
+[node name="AsteroidBig2" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsOnRoad" instance=ExtResource("7_estts")]
+position = Vector2(170.018, -279.672)
+
+[node name="LastAsteroidOnRoad" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsOnRoad" instance=ExtResource("7_estts")]
+position = Vector2(223.921, -407.848)
+
+[node name="AsteroidsMayhemBig" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(1, -1375)
+
+[node name="AsteroidBig2" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(196.349, 162.774)
+
+[node name="AsteroidBig3" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(235.903, -53.9521)
+
+[node name="AsteroidBig4" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(118.596, 27.2605)
+
+[node name="AsteroidBig5" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(167.582, -297.59)
+
+[node name="AsteroidBig6" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(103.127, -743.616)
+
+[node name="AsteroidBig7" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(221.724, -983.386)
+
+[node name="AsteroidBig8" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(171.449, -551.541)
+
+[node name="AsteroidBig9" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(108.284, -1218)
+
+[node name="AsteroidBig10" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemBig" instance=ExtResource("7_estts")]
+position = Vector2(132.776, -1442.3)
+
+[node name="AsteroidsMayhemMedium" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(0, -1925.15)
+
+[node name="AsteroidMedium" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(83.9873, 135.155)
+
+[node name="AsteroidMedium2" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(195.511, -26.2053)
+
+[node name="AsteroidMedium3" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(146.719, -193.49)
+
+[node name="AsteroidMedium4" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(95.8366, -329.061)
+
+[node name="AsteroidMedium5" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(223.043, -428.735)
+
+[node name="AsteroidMedium6" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(127.203, -699.876)
+
+[node name="AsteroidMedium7" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(149.159, -774.109)
+
+[node name="AsteroidMedium8" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(201.784, -914.908)
+
+[node name="AsteroidMedium9" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(128.945, -1043.86)
+
+[node name="AsteroidMedium10" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(168.675, -1157.82)
+
+[node name="AsteroidMedium11" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(151.598, -1242.16)
+
+[node name="AsteroidMedium12" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(197.95, -1402.47)
+
+[node name="AsteroidMedium13" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(188.889, -1557.91)
+
+[node name="AsteroidMedium14" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(126.854, -1902.24)
+
+[node name="AsteroidMedium15" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(200.738, -2121.8)
+
+[node name="AsteroidMedium16" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(166.236, -2317.66)
+
+[node name="AsteroidMedium17" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(209.8, -2359.14)
+
+[node name="AsteroidMedium18" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(218.164, -2553.26)
+
+[node name="AsteroidMedium19" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(101.413, -2579.74)
+
+[node name="AsteroidMedium20" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidsMayhemMedium" instance=ExtResource("8_61qnx")]
+position = Vector2(202.481, -2846.7)
+
+[node name="AsteroidMayhemSmall" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(0, -3599.89)
+
+[node name="AsteroidSmall" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(87.8682, -1.55225)
+
+[node name="AsteroidSmall2" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(154.002, -189.708)
+
+[node name="AsteroidSmall3" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(159.591, -393.078)
+
+[node name="AsteroidSmall4" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(90.0416, -505.785)
+
+[node name="AsteroidSmall5" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(226.346, -656.993)
+
+[node name="AsteroidSmall6" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(214.237, -852.601)
+
+[node name="AsteroidSmall7" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(111.776, -881.787)
+
+[node name="AsteroidSmall8" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(166.111, -1012.81)
+
+[node name="AsteroidSmall9" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(93.7674, -1137.01)
+
+[node name="AsteroidSmall10" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(135.062, -1316.47)
+
+[node name="AsteroidSmall11" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(229.761, -1538.78)
+
+[node name="AsteroidSmall12" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(221.999, -1776.12)
+
+[node name="AsteroidSmall13" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(130.405, -1870.51)
+
+[node name="AsteroidSmall14" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(204.612, -2086.92)
+
+[node name="AsteroidSmall15" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(119.538, -2334.69)
+
+[node name="AsteroidSmall16" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(145.619, -2474.72)
+
+[node name="AsteroidSmall17" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(202.128, -2607.61)
+
+[node name="AsteroidSmall18" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(91.2834, -2774.03)
+
+[node name="AsteroidSmall19" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(151.208, -2887.67)
+
+[node name="AsteroidSmall20" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(218.894, -3008.45)
+
+[node name="AsteroidSmall21" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(66.0791, -3421.74)
+
+[node name="AsteroidSmall22" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(132.067, -3703.06)
+
+[node name="AsteroidSmall23" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(264.044, -4109.41)
+
+[node name="AsteroidSmall24" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(170.271, -4588.69)
+
+[node name="AsteroidSmall25" parent="PositioningNode/NavigationRegion2D/RoomElements/AsteroidMayhemSmall" instance=ExtResource("8_0dbv7")]
+position = Vector2(97.3365, -4887.38)
+
+[node name="PlayerShuttle" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("7_odd8v")]
+position = Vector2(160, 100)
+
+[node name="Exhausts" parent="PositioningNode/NavigationRegion2D/RoomElements/PlayerShuttle" instance=ExtResource("5_k5wv7")]
+z_as_relative = false
+position = Vector2(2.92568, 12.8952)
+amount = 15
+lifetime = 0.75
+preprocess = 0.6
+explosiveness = 0.24
+randomness = 0.56
+lifetime_randomness = 0.24
+fract_delta = false
+emission_shape = 1
+emission_sphere_radius = 4.0
+radial_accel_min = 23.66
+radial_accel_max = 77.86
+
+[node name="ColorRect" type="ColorRect" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+visible = false
+offset_left = 77.0
+offset_top = -14557.0
+offset_right = 242.0
+offset_bottom = 24.0
+
+[node name="ShuttleFlying" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9_v4bn2")
+volume_db = -5.455
+parameters/looping = true
+
+[node name="DjBeats" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("10_57wha")
+volume_db = -18.0
+autoplay = true
+parameters/looping = true
+
+[connection signal="hit_asteroid" from="PositioningNode/NavigationRegion2D/RoomElements/PlayerShuttle" to="." method="_on_player_shuttle_hit_asteroid"]

@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://dukdxu6h8go6h"]
+
+[ext_resource type="Script" uid="uid://cqe5nrppwupkf" path="res://scenes/HtmlForceClick/html_force_click.gd" id="1_xxidq"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="2_d7rjo"]
+[ext_resource type="Texture2D" uid="uid://cjoel4mm30bhv" path="res://assets/godot_logo.png" id="2_puhof"]
+
+[node name="HtmlForceClick" type="Control" unique_id=932841097]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_xxidq")
+
+[node name="Border" type="ColorRect" parent="." unique_id=2118776555]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.141176, 0.141176, 0.141176, 1)
+
+[node name="GodotLogo" type="Sprite2D" parent="Border" unique_id=57758677]
+position = Vector2(160, 73)
+texture = ExtResource("2_puhof")
+
+[node name="Label" type="Label" parent="Border" unique_id=1525117965]
+layout_mode = 0
+offset_top = 151.0
+offset_right = 320.0
+offset_bottom = 174.0
+theme = ExtResource("2_d7rjo")
+text = "Click or tap to start."
+horizontal_alignment = 1

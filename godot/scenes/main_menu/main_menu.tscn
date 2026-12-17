@@ -1,0 +1,135 @@
+[gd_scene load_steps=13 format=3 uid="uid://b2baywyyemym1"]
+
+[ext_resource type="Script" uid="uid://dp3dwbwxaxdn0" path="res://scenes/main_menu/main_menu.gd" id="1_3ovsr"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_5seab"]
+[ext_resource type="Script" uid="uid://dqq8amkh8i77u" path="res://scenes/ingame_main/hud.gd" id="2_lqpn7"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="3_4xg86"]
+[ext_resource type="PackedScene" uid="uid://y8bl0qgdnu4h" path="res://scenes/ingame_main/status_text.tscn" id="4_rrgl4"]
+[ext_resource type="Texture2D" uid="uid://v0ttb3322l37" path="res://assets/mainmenu/button_background.png" id="4_thkx5"]
+[ext_resource type="PackedScene" uid="uid://cnljwbncgk25l" path="res://scenes/dialogs/dialog_yes_no/dialog_yes_no.tscn" id="5_dn3lk"]
+[ext_resource type="PackedScene" uid="uid://cpr2mu4ej7oh0" path="res://scenes/dialogs/dialog_dead/dialog_dead.tscn" id="6_4ujhu"]
+[ext_resource type="PackedScene" uid="uid://5q6p2s13ig2v" path="res://scenes/dialogs/dialog_info/dialog_info.tscn" id="7_qel0l"]
+[ext_resource type="Texture2D" uid="uid://bl51amvrrweh6" path="res://assets/objects/object_shuttle_top_view.png" id="8_lqpn7"]
+[ext_resource type="Texture2D" uid="uid://rxfrvwht686d" path="res://assets/main_menu_moon.png" id="10_x2yjq"]
+[ext_resource type="AudioStream" path="res://assets/fx/intro_timing.ogg" id="12_qel0l"]
+
+[node name="MainMenu" type="Node2D"]
+script = ExtResource("1_3ovsr")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("2_lqpn7")
+
+[node name="StatusTextDefaultPosition" type="Marker2D" parent="HUD"]
+position = Vector2(30, 174)
+
+[node name="StatusTextRoot" parent="HUD" instance=ExtResource("4_rrgl4")]
+position = Vector2(30, 174)
+
+[node name="DialogYesNo" parent="HUD" instance=ExtResource("5_dn3lk")]
+position = Vector2(-168.75, 179)
+
+[node name="DialogDead" parent="HUD" instance=ExtResource("6_4ujhu")]
+position = Vector2(-167.75, 70.75)
+
+[node name="DialogInfo" parent="HUD" instance=ExtResource("7_qel0l")]
+position = Vector2(-476.64, 122.327)
+
+[node name="StarField" parent="." instance=ExtResource("2_5seab")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="ObjectShuttleTopView" type="Sprite2D" parent="."]
+position = Vector2(53, 100)
+texture = ExtResource("8_lqpn7")
+
+[node name="Exhausts" parent="ObjectShuttleTopView" instance=ExtResource("2_5seab")]
+z_as_relative = false
+position = Vector2(2.92568, 12.8952)
+amount = 15
+lifetime = 0.75
+preprocess = 0.6
+explosiveness = 0.24
+randomness = 0.56
+lifetime_randomness = 0.24
+fract_delta = false
+emission_shape = 1
+emission_sphere_radius = 4.0
+radial_accel_min = 23.66
+radial_accel_max = 77.86
+
+[node name="Copyright" type="Label" parent="."]
+custom_minimum_size = Vector2(320, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 160.0
+offset_right = 320.0
+offset_bottom = 187.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_4xg86")
+theme_override_colors/font_color = Color(0.627451, 0.627451, 0.627451, 1)
+text = "Cosmo Blue - A Space Odor Mystery v%s
+(c) 2025 René Ruppert"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MenuRoot" type="Node2D" parent="."]
+position = Vector2(134, 23)
+
+[node name="BtnContinue" type="Button" parent="MenuRoot"]
+custom_minimum_size = Vector2(140, 0)
+offset_right = 120.0
+offset_bottom = 12.0
+theme = ExtResource("3_4xg86")
+text = "Continue Game"
+icon = ExtResource("4_thkx5")
+icon_alignment = 1
+
+[node name="BtnNew" type="Button" parent="MenuRoot"]
+custom_minimum_size = Vector2(140, 0)
+offset_top = 30.0
+offset_right = 140.0
+offset_bottom = 50.0
+theme = ExtResource("3_4xg86")
+text = "Start New Game"
+icon = ExtResource("4_thkx5")
+icon_alignment = 1
+
+[node name="BtnInfo" type="Button" parent="MenuRoot"]
+custom_minimum_size = Vector2(140, 0)
+offset_top = 60.0
+offset_right = 140.0
+offset_bottom = 80.0
+theme = ExtResource("3_4xg86")
+text = "About"
+icon = ExtResource("4_thkx5")
+icon_alignment = 1
+
+[node name="BtnLanguage" type="Button" parent="MenuRoot"]
+custom_minimum_size = Vector2(140, 0)
+offset_top = 90.0
+offset_right = 140.0
+offset_bottom = 110.0
+theme = ExtResource("3_4xg86")
+text = "Language"
+icon = ExtResource("4_thkx5")
+icon_alignment = 1
+
+[node name="MainMenuMoon" type="Sprite2D" parent="."]
+position = Vector2(53, 41)
+texture = ExtResource("10_x2yjq")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("12_qel0l")
+volume_db = -12.0
+autoplay = true
+
+[connection signal="button_down" from="MenuRoot/BtnContinue" to="." method="on_continue"]
+[connection signal="button_down" from="MenuRoot/BtnNew" to="." method="on_new"]
+[connection signal="button_down" from="MenuRoot/BtnInfo" to="." method="on_info"]
+[connection signal="button_down" from="MenuRoot/BtnLanguage" to="." method="on_language"]

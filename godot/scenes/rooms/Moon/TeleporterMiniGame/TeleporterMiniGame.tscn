@@ -1,0 +1,180 @@
+[gd_scene load_steps=16 format=4 uid="uid://bunlvbdur7esu"]
+
+[ext_resource type="Script" uid="uid://beu7nmcdm4y8a" path="res://scenes/rooms/Moon/TeleporterMiniGame/teleporter_mini_game.gd" id="1_qgk6b"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="2_1xuwi"]
+[ext_resource type="AudioStream" uid="uid://plmu3ynk0bic" path="res://assets/fx/TeleporterTracking.ogg" id="2_evpfw"]
+[ext_resource type="Texture2D" uid="uid://dcbv344kl6tcx" path="res://assets/teleporterminigame/teleporter_mini_game_background.png" id="3_k8nol"]
+[ext_resource type="Texture2D" uid="uid://dptl4u5e6d673" path="res://assets/teleporterminigame/teleporter_vertical.png" id="4_evpfw"]
+[ext_resource type="Texture2D" uid="uid://bgeqmv40gfxa1" path="res://assets/teleporterminigame/teleporter_moon.png" id="4_kwgg4"]
+[ext_resource type="Texture2D" uid="uid://cpc54lhsnnc7" path="res://assets/teleporterminigame/teleporter_horizontal.png" id="5_kwgg4"]
+[ext_resource type="Texture2D" uid="uid://32ugvgkcgon2" path="res://assets/teleporterminigame/teleporter_button_retry.png" id="7_hy164"]
+[ext_resource type="Texture2D" uid="uid://hmfxa8i0mgw6" path="res://assets/teleporterminigame/teleporter_horizontal_highlight.png" id="7_kwgg4"]
+[ext_resource type="Texture2D" uid="uid://btegdpet02l1s" path="res://assets/teleporterminigame/teleporter_vertical_highlight.png" id="8_hy164"]
+[ext_resource type="Texture2D" uid="uid://bcvfj5auay8yq" path="res://assets/teleporterminigame/teleporter_target_background.png" id="8_k8nol"]
+[ext_resource type="Texture2D" uid="uid://bfn8i5utvhqpv" path="res://assets/teleporterminigame/teleporter_button_quit.png" id="8_qgk6b"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="10_wmml5"]
+[ext_resource type="Texture2D" uid="uid://gwsdtbrcr7xg" path="res://assets/teleporterminigame/teleporter_target.png" id="11_jwg08"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_lc6ny"]
+
+[node name="TeleporterMiniGame" type="Node2D"]
+script = ExtResource("1_qgk6b")
+display_name = "Teleporter"
+
+[node name="TeleporterTracking" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_evpfw")
+parameters/looping = true
+
+[node name="MenuArea" type="ColorRect" parent="."]
+visible = false
+offset_top = 175.76
+offset_right = 320.0
+offset_bottom = 199.76
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+visible = false
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.55995, -10.4999)
+tile_map_data = PackedByteArray("AAD9/w0ACQADAAAAAAD6/wkACQADAAAAAAD6/woACQADAAAAAAD6/wsACQADAAAAAAD6/wwACQAAAAAAAAD6/w0ACQADAAAAAAD+/w8ACQADAAAAAAD9/w8ACQADAAAAAAD8/w8ACQAAAAAAAAD6/w4ACQADAAAAAAD8/wwACQADAAAAAAD9/wwACQADAAAAAAD+/wkACQADAAAAAAD9/wkACQADAAAAAAD8/wkACQADAAAAAAD7/wkACQAAAAAAAAD7/wsACQAAAAAAAAD9/wsACQAAAAAAAAD+/wsACQADAAAAAAD+/woACQADAAAAAAD9/woACQADAAAAAAD7/wwACQADAAAAAAD7/w0ACQADAAAAAAD8/w0ACQAAAAAAAAD8/w4ACQADAAAAAAD9/w4ACQADAAAAAAD+/w4ACQADAAAAAAD+/w0ACQADAAAAAAD7/w4ACQAAAAAAAAD8/wsACQADAAAAAAD8/woACQAAAAAAAAD7/woACQADAAAAAAD6/wgACQAAAAAAAAD7/wgACQADAAAAAAD8/wgACQADAAAAAAD9/wgACQADAAAAAAD+/wgACQADAAAAAAD+/wwACQADAAAAAAD6/w8ACQADAAAAAAD7/w8ACQADAAAAAAD6/xAACQADAAAAAAD7/xAACQADAAAAAAD8/xAACQADAAAAAAD9/xAACQAAAAAAAAD+/xAACQADAAAAAAA=")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_map_data = PackedByteArray("AAD6/wcACgAHAAEAAAD8/wcACgAHAAEAAAD9/wcACgAHAAEAAAD+/wcACgAHAAEAAAD7/wcACgAHAAEAAAD//wgACgAIAAEAAAD//wkACgAIAAEAAAD//woACgAIAAEAAAD//wsACgAIAAEAAAD//wwACgAIAAEAAAD//w0ACgAIAAEAAAD//w4ACgAIAAEAAAD//w8ACgAIAAEAAAD//wcACgAEAAAAAAD//xAACgAIAAEAAAA=")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+visible = false
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-3.11533, 124.713, 140.75, 197.696, 255.068, 140.537, 110.791, 67.4025)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_lc6ny")
+enabled = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+
+[node name="DefaultMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-93.5771, 45.631)
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("2_1xuwi")]
+position = Vector2(-93.0781, 45.8567)
+
+[node name="TeleporterPlayingArea" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(78.147, 17.6457)
+
+[node name="TeleporterBackground" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea"]
+texture = ExtResource("3_k8nol")
+centered = false
+
+[node name="TeleporterMoon" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea"]
+position = Vector2(80, 80)
+texture = ExtResource("4_kwgg4")
+
+[node name="Crosshair" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea"]
+position = Vector2(100.578, 102.489)
+
+[node name="ScanLines" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea"]
+
+[node name="ScanLineVertical" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/ScanLines"]
+position = Vector2(0, 82)
+texture = ExtResource("4_evpfw")
+
+[node name="ScanLineVerticallHighlight" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/ScanLines"]
+position = Vector2(0, 82)
+texture = ExtResource("8_hy164")
+
+[node name="ScanLineHorizontal" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/ScanLines"]
+position = Vector2(82, 0)
+texture = ExtResource("5_kwgg4")
+
+[node name="ScanLineHorizontalHighlight" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/ScanLines"]
+position = Vector2(82, 0)
+texture = ExtResource("7_kwgg4")
+
+[node name="ScanLineMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/ScanLines"]
+
+[node name="LabelTime" type="Label" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+offset_left = 1.0
+offset_top = 17.0
+offset_right = 74.0
+offset_bottom = 29.0
+theme = ExtResource("10_wmml5")
+text = "Time"
+horizontal_alignment = 2
+
+[node name="LabelTimeValue" type="Label" parent="PositioningNode/NavigationRegion2D/RoomElements/LabelTime"]
+layout_mode = 0
+offset_top = 12.0
+offset_right = 73.0
+offset_bottom = 24.0
+theme = ExtResource("10_wmml5")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+text = "0:10"
+horizontal_alignment = 2
+
+[node name="LabelLock" type="Label" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+offset_left = 1.0
+offset_top = 55.0
+offset_right = 74.0
+offset_bottom = 67.0
+theme = ExtResource("10_wmml5")
+text = "Target Lock"
+horizontal_alignment = 2
+
+[node name="LabelLock" type="Label" parent="PositioningNode/NavigationRegion2D/RoomElements/LabelLock"]
+layout_mode = 0
+offset_top = 12.0
+offset_right = 73.0
+offset_bottom = 24.0
+theme = ExtResource("10_wmml5")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+text = "0%"
+horizontal_alignment = 2
+
+[node name="Controls" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(118.703, 176.55)
+
+[node name="TeleporterTargetBackground" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls"]
+position = Vector2(-75.7136, -18.4165)
+texture = ExtResource("8_k8nol")
+
+[node name="ControlKnob" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/TeleporterTargetBackground"]
+texture = ExtResource("11_jwg08")
+
+[node name="RetryQuit" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls"]
+position = Vector2(146, 0)
+
+[node name="ButtonRetry" type="TextureButton" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit"]
+visible = false
+offset_right = 24.0
+offset_bottom = 24.0
+texture_normal = ExtResource("7_hy164")
+
+[node name="ButtonQuit" type="TextureButton" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit"]
+offset_left = 28.0
+offset_right = 52.0
+offset_bottom = 24.0
+texture_normal = ExtResource("8_qgk6b")
+
+[node name="Timer" type="Timer" parent="."]
+one_shot = true
+
+[connection signal="pressed" from="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit/ButtonRetry" to="." method="_on_button_retry_pressed"]
+[connection signal="pressed" from="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit/ButtonQuit" to="." method="_on_button_quit_pressed"]

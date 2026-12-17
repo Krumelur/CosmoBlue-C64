@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3 uid="uid://jmab7c8xb3cs"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_5kbas"]
+[ext_resource type="Texture2D" uid="uid://dv57ebxriba0p" path="res://assets/icons/icon_badge.png" id="2_imo6e"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_whwd7"]
+radius = 5.34329
+height = 15.1481
+
+[node name="Badge" type="StaticBody2D"]
+position = Vector2(205.771, 81.9695)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_5kbas")
+display_name = "badge"
+inspect_message = "My badge for the space station. It's the key to so many doors up there."
+inventory_item_texture = ExtResource("2_imo6e")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(5.75169, -2.7002)
+texture = ExtResource("2_imo6e")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(5.6969, -1.50493)
+rotation = 1.66923
+shape = SubResource("CapsuleShape2D_whwd7")

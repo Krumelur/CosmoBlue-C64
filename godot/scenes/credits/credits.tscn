@@ -1,0 +1,33 @@
+[gd_scene load_steps=4 format=3 uid="uid://bbxsorr73fu6g"]
+
+[ext_resource type="Script" uid="uid://cfui2g1oex720" path="res://scenes/credits/credits.gd" id="1_dr3ri"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="2_8n0nl"]
+
+[sub_resource type="Theme" id="Theme_8n0nl"]
+
+[node name="Credits" type="CanvasLayer"]
+script = ExtResource("1_dr3ri")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Bg" type="ColorRect" parent="RootControl"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+grow_horizontal = 2
+theme = SubResource("Theme_8n0nl")
+color = Color(0, 0, 0, 0.156863)
+
+[node name="CreditsLabel" type="Label" parent="RootControl/Bg"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+theme = ExtResource("2_8n0nl")
+vertical_alignment = 1

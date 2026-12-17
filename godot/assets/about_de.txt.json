@@ -1,0 +1,39 @@
+= Story =
+"Cosmo-Blue - A Space Odor Mystery“ ist ein isometrisches Retro-Abenteuer im C64-Pixelstil.
+Nach einer wilden Partynacht wachst du an einem Samstag auf und willst eigentlich nur eines: eine richtig starke Tasse Kaffee - doch dann stellst du fest, dass etwas, das du mutmaßlich mit nach Hause gebracht hast, etwas mit legendärem Ruf, verschwunden ist.
+Was als ruhiges Wochenende beginnt, entwickelt sich zu einem Wettlauf gegen einen olfaktorischen Fallout Raumstation E-17.
+Durchquere 8-Bit-Korridore, entschlüssele retro-futuristische Rätsel und versuche, die Krise einzudämmen, bevor die Crew am Montag zurückkehrt. Viel Glück!
+
+= Steuerung =
+- Das Spiel nutzt eine einfache Ein-Klick-Steuerung.
+- Es gibt keine klassischen Inventar-Kombinationsrätsel.
+- Die Steuerungen von Minispielen können abweichen und werden bei Bedarf erläutert.
+
+Im Allgemeinen gilt: Klicke oder tippe auf ein Objekt, um dich darauf zuzubewegen. Sobald du es erreicht hast, wird es zum aktiven Objekt.
+Klicke oder tippe dann auf eines deiner Aktionssymbole (anschauen, benutzen) oder ein Inventarobjekt, um diese Aktion auf das aktive Objekt anzuwenden.
+
+Hinweis: In manchen Situationen braucht dein Charakter ein wenig Überredungskunst, bevor er einer Aktion zustimmt.
+
+= Lizenzen und verwendete Software =
+Godot Engine - godotengine.org
+Aseprite - www.aseprite.org
+Schrift Cozette - Ines und Mitwirkende, MIT
+Schrift Cyber Time - VEXED, CC BY 4.0
+Jerrick-Sprites - bluecarrot16 und AntumDeluge, CC BY 3.0
+1541-Diskettenlaufwerk - Oliver Dorn, CC BY 4.0
+Alle Quellen und Lizenzhinweise stehen in THIRD_PARTY_NOTICES.md im Quellcode-Repository.
+
+= Entwickler =
+René Ruppert
+
+= Inspiration =
+Es war 1986 und ich war etwa zehn Jahre alt, als mich mein erster Computer fand: Ein Commodore C64!
+Dieses Spiel ist meine Hommage an die wunderbare "Brotkiste", die mir unzählige Stunden Freude bereitet hat.
+Programmieren habe ich darauf allerdings nie gelernt - rückblickend wirklich schade.
+Als die ersten PCs aufkamen, schenkte mir mein Großvater zu Weihnachten einen langsamen XT mit CGA-Grafik, aber er hatte "BASIC". Damit begann meine Karriere im Softwarebusiness.
+Später lernten wir in der Schule Turbo Pascal und wurden ziemlich schnell bessere Programmierer als unsere Lehrer.
+Dann kamen die VGA/MCGA-Grafikkarten und plötzlich: 256 Farben! FOTOREALISMUS bei 320x200 Pixeln Auflösung! :-)
+Mit Pascal schrieb ich kleine Spiele und hatte viel Spaß dabei. Das war Anfang der 1990er.
+Im Laufe der Jahre verlor ich nie das Interesse an Spielen, besonders Pixelgrafik inspirierte mich immer wieder.
+Lange Zeit habe ich mit Godot-Engine herumgespielt und mich schließlich entschlossen, ein isometrisches Spiel zu entwickeln, wie es auf dem C64 hätte existieren können.
+Die Arbeit begann etwa 2020 und fünf Jahre später kannst du nun das Ergebnis spielen. Vielen Dank und viel Freude!

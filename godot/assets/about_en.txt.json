@@ -1,0 +1,38 @@
+= Story =
+"Cosmo-Blue - A Space Odor Mystery" is an isometric, C64-style pixel retro adventure.
+After a wild party night, you wake up on Saturday craving nothing more than a strong cup of coffee - only to discover that something you brought home, something with a legendary reputation, has gone missing. What begins as a quiet weekend spirals into a race against an escalating olfactory biohazard aboard Orbital Station E-17.
+Navigate 8-bit corridors, decipher retro-futuristic mishaps, and try to contain the crisis before the crew returns on Monday. Good luck!
+
+= Controls =
+- The game uses a simple one-click control interface.
+- There are no direct inventory-combination puzzles.
+- Mini-games within the game may require dedicated on-screen controls, which will be explained when needed.
+
+In general, click or tap an object to walk toward it. Any object you reach becomes the one you are currently interacting with.
+Click or tap one of your action icons (look, use) or an inventory item to apply that action or item to the active object in the scene.
+
+Note: In some situations, your character may require a bit of persuasion before agreeing to perform an action.
+
+= Licenses & Software Used =
+Godot Engine - godotengine.org
+Aseprite - www.aseprite.org
+Cozette font - Ines and contributors, MIT
+Cyber Time font - VEXED, CC BY 4.0
+Jerrick sprites - bluecarrot16 and AntumDeluge, CC BY 3.0
+1541 floppy sound - Oliver Dorn, CC BY 4.0
+See THIRD_PARTY_NOTICES.md in the source repository for full credits and links.
+
+= Developer =
+René Ruppert
+
+= Inspiration =
+The year was 1986 and I was around 10 years old when my first computer found me.
+It was a Commodore C64 and this game is my homage to the wonderful "breadbox" which gave me endless hours of joy.
+However, I never learned to code on the C64 - in retrospective that's a real bummer. But not all was lost.
+When the first PCs hit the market my grandfather gave me one for Xmas. It was a slow XT with CGA graphics but it had "BASIC". This is when I started coding.
+Later, at school we learned Turbo Pascal and pretty soon were more proficient programmers than our teachers. Then, the VGA/MCGA graphics card was introduced and suddenly: 256 colors!
+Using Pascal I coded small games and enjoyed it quite a bit. That was back in the early 1990s.
+Over the years I never lost interest in games, particularly anything "retro" with blocky pixels would inspire me.
+For a long while I've been playing around with GodotEngine and eventually decided to program an isometric game like it could have existed on the C64.
+It started around the year 2020 and now, five years later, you are able to play the result. Thank You and enjoy playing the game!
+

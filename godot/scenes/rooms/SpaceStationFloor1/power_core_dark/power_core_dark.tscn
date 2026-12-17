@@ -1,0 +1,150 @@
+[gd_scene load_steps=11 format=4 uid="uid://dcu151q7ym7yb"]
+
+[ext_resource type="Script" uid="uid://uv6kdfwr0ic" path="res://scenes/rooms/SpaceStationFloor1/power_core_dark/power_core_dark.gd" id="1_mvyxm"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_pus6t"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_3fr4a"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_tasx6"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_nkdps"]
+[ext_resource type="Texture2D" uid="uid://d2iadpdwwdrsg" path="res://assets/objects/object_power_core_terminal_wires.png" id="11_hi5pa"]
+[ext_resource type="Texture2D" uid="uid://tkj33806ad05" path="res://assets/objects/object_power_core_terminal_issue.png" id="12_s2lox"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+outlines = Array[PackedVector2Array]([PackedVector2Array(-9.39861, 68.172, 127.606, 134.918, 239.016, 134.667, 309.777, 99.0356, 118.322, 3.9354)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_lubhd"]
+radius = 13.5213
+height = 50.3703
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rd7qv"]
+radius = 13.5213
+height = 50.3703
+
+[node name="PowerCoreDark" type="Node2D"]
+script = ExtResource("1_mvyxm")
+display_name = "power core of doom"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(9.00806, 39.5079)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_pus6t")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(5.69005, -12.8749)
+tile_map_data = PackedByteArray("AAD9/w0ACQAGAAAAAAD8/wwACQAGAAAAAAD9/wwACQAGAAAAAAD+/wkACQAGAAAAAAD9/wkACQAGAAAAAAD8/wkACQAGAAAAAAD7/wkACQAGAAAAAAD9/wsACQAGAAAAAAD+/wsACQAGAAAAAAD+/woACQAGAAAAAAD9/woACQAGAAAAAAD7/wwACQAGAAAAAAD7/w0ACQAGAAAAAAD8/w0ACQAGAAAAAAD+/w0ACQAGAAAAAAD8/wsACQAGAAAAAAD8/woACQAGAAAAAAD7/woACQAGAAAAAAD7/wgACQAGAAAAAAD8/wgACQAGAAAAAAD9/wgACQAGAAAAAAD+/wgACQAGAAAAAAD+/wwACQAGAAAAAAD7/wcACQAGAAAAAAD8/wcACQAGAAAAAAD9/wcACQAGAAAAAAD+/wcACQAGAAAAAAD//wcACQAGAAAAAAD//wgACQAGAAAAAAD//woACQAGAAAAAAD//wsACQAGAAAAAAD//w0ACQAGAAAAAAD//wwACQAGAAAAAAAAAAoACQAGAAAAAAAAAAsACQAGAAAAAAD8/wYACQAGAAAAAAD9/wYACQAGAAAAAAD+/wYACQAGAAAAAAD7/wYACQAGAAAAAAD//wYACQAGAAAAAAAAAAYACQAGAAAAAAAAAAcACQAGAAAAAAAAAAgACQAGAAAAAAAAAAkACQAGAAAAAAAAAAwACQAGAAAAAAAAAA0ACQAGAAAAAAD//wkACQAGAAAAAAD7/wUACQAGAAAAAAD8/wQACQAGAAAAAAD9/wQACQAGAAAAAAD+/wQACQAGAAAAAAD//wQACQAGAAAAAAD//wUACQAGAAAAAAAAAAUACQAGAAAAAAD+/wUACQAGAAAAAAD9/wUACQAGAAAAAAD8/wUACQAGAAAAAAD7/wQACQAGAAAAAAAAAAQACQAGAAAAAAABAAQACQAGAAAAAAABAAUACQAGAAAAAAABAAYACQAGAAAAAAABAAcACQAGAAAAAAABAAgACQAGAAAAAAABAAkACQAGAAAAAAABAAoACQAGAAAAAAABAAsACQAGAAAAAAABAAwACQAGAAAAAAABAA0ACQAGAAAAAAACAA0ACQAGAAAAAAACAAwACQAGAAAAAAACAAsACQAGAAAAAAACAAoACQAGAAAAAAACAAkACQAGAAAAAAACAAgACQAGAAAAAAACAAcACQAGAAAAAAACAAYACQAGAAAAAAACAAUACQAGAAAAAAACAAQACQAGAAAAAAD7/wsACQAGAAAAAAACAA4ACQAGAAAAAAABAA4ACQAGAAAAAAAAAA4ACQAGAAAAAAD//w4ACQAGAAAAAAD+/w4ACQAGAAAAAAD9/w4ACQAGAAAAAAD9/w8ACQAGAAAAAAD8/w4ACQAGAAAAAAD+/w8ACQAGAAAAAAD//w8ACQAGAAAAAAAAAA8ACQAGAAAAAAADAA4ACQAGAAAAAAACAA8ACQAGAAAAAAABAA8ACQAGAAAAAAD7/w4ACQAGAAAAAAD8/w8ACQAGAAAAAAD7/w8ACQAGAAAAAAA=")
+tile_set = ExtResource("3_3fr4a")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(4.62749, -12.3124)
+tile_map_data = PackedByteArray("AAD7/wMACgAAAAIAAAD8/wMACgAAAAIAAAD9/wMACgACAAAAAAD+/wMACgAAAAIAAAD//wMACgACAAAAAAAAAAMACgAAAAIAAAABAAMACgACAAAAAAACAAMACgAAAAIAAAADAAQACgABAAIAAAADAAUACgADAAAAAAADAAYACgABAAIAAAADAAcACgADAAAAAAADAAgACgABAAIAAAADAAkACgADAAAAAAADAAoACgABAAIAAAADAAsACgABAAIAAAADAAwACgABAAIAAAADAA0ACgABAAIAAAADAA4ACgABAAIAAAADAA8ACgABAAIAAAADAAMACgAEAAIAAAA=")
+tile_set = ExtResource("3_3fr4a")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_3fr4a")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(116.599, 2.42986, -10.1175, 66.6664, 128.393, 135.169, 238.297, 134.918, 307.803, 99.7884)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_tasx6")]
+position = Vector2(83.833, 79.8455)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="BioReactor1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(52.077, 55.3215)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_nkdps")
+display_name = "?"
+inspect_message = "I cannot see anything. I must have cut off the power."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactor1"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="BioReactor2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(113.318, 27.6553)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_nkdps")
+display_name = "??"
+inspect_message = "It's too dark to see. And I'm feeling nauseated."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactor2"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="BioReactor3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(171.331, 56.1974)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_nkdps")
+display_name = "bio reactor"
+inspect_message = "No light is left. It's getting harder to breath."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactor3"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="ObjectPowerCoreTerminalWires" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(282.928, 77.3372)
+texture = ExtResource("11_hi5pa")
+
+[node name="ControlPanel" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(228.913, 69.6615)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_nkdps")
+display_name = "dying control panel"
+inspect_message = "The control panel's lights are blinking slowly and fading. The screen reads: WARNING - LIFE SUPPORT CRITICAL. SYSTEMS FAILURE IMMINENT."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanel"]
+position = Vector2(15.16, -11.5267)
+texture = ExtResource("12_s2lox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanel"]
+position = Vector2(15.1256, -1.12996)
+rotation = 1.99462
+shape = SubResource("CapsuleShape2D_rd7qv")
+
+[node name="DefaultMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(83.5482, 82.8726)
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

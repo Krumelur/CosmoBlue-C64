@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3 uid="uid://cvp65fipu5y1q"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_jm6l8"]
+[ext_resource type="Texture2D" uid="uid://jw5b2e3h5svs" path="res://assets/objects/object_cabinet_full_height_rotated.png" id="2_mre0q"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_qqu64"]
+radius = 5.9355
+height = 23.9723
+
+[node name="Cabinet" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_jm6l8")
+
+[node name="FullHeightCabinetRotated" type="Sprite2D" parent="."]
+position = Vector2(11.3789, -16.0766)
+texture = ExtResource("2_mre0q")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(11.194, -1.35247)
+rotation = 2.04763
+shape = SubResource("CapsuleShape2D_qqu64")

@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3 uid="uid://ci04leanpatbn"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_o1nel"]
+[ext_resource type="Texture2D" uid="uid://o73qkwgxs0vo" path="res://assets/objects/object_passage_1_north.png" id="2_bcibg"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6e0oh"]
+radius = 4.42601
+height = 25.2137
+
+[node name="PassageSouth" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_o1nel")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("2_bcibg")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(12.8351, 2.7458)
+rotation = 1.13311
+shape = SubResource("CapsuleShape2D_6e0oh")

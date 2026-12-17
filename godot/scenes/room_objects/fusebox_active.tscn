@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3 uid="uid://b1anjpcn0n6xt"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_lgbcd"]
+[ext_resource type="Texture2D" uid="uid://c8226fk38a3nc" path="res://assets/objects/object_fusebox_active.png" id="2_y33xl"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rp7tw"]
+radius = 3.17377
+height = 12.4042
+
+[node name="Fusebox" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_lgbcd")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(7.24462, -0.974125)
+texture = ExtResource("2_y33xl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(6.66619, 12.8171)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_rp7tw")

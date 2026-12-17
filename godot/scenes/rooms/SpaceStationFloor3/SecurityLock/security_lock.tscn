@@ -1,0 +1,227 @@
+[gd_scene load_steps=17 format=4 uid="uid://b6aee0ug5dr2b"]
+
+[ext_resource type="Script" uid="uid://cxvys2txfin2t" path="res://scenes/rooms/SpaceStationFloor3/SecurityLock/security_lock.gd" id="1_p0pn5"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_dio16"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_te4ms"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_0cqs5"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_m7oe5"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="6_v3e65"]
+[ext_resource type="Texture2D" uid="uid://n5en5o7nju5f" path="res://assets/objects/object_iris_door_rotated.png" id="7_e08mh"]
+[ext_resource type="Texture2D" uid="uid://8yclp8amnw42" path="res://assets/objects/object_security_console.png" id="8_64ltq"]
+[ext_resource type="Texture2D" uid="uid://b5pvvwk5y6h5u" path="res://assets/objects/object_iris_door_open_rotated.png" id="8_aahv5"]
+[ext_resource type="Texture2D" uid="uid://dmatg3cbvhl7f" path="res://assets/objects/object_security_console_one_of_three.png" id="9_2pv07"]
+[ext_resource type="Texture2D" uid="uid://bm60xvf35dw2d" path="res://assets/objects/object_security_console_two_of_three.png" id="10_b5p3j"]
+[ext_resource type="Texture2D" uid="uid://dw3pa3qeurmgf" path="res://assets/objects/object_security_console_three_of_three.png" id="11_xhaak"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(84.3906, 39.0391, 103.023, 48.9062, -32.1328, 115.633, -29.3828, 98.5938, -28.2109, 93.3672, 83.2109, 39.4219, -32.9766, 102.539, 78.5078, 38.3828, 66.2109, 31.9766, -29.8281, 88.25, 62.6719, 28.7422, -33.3828, 85.0078, -38.0938, 104.156, 48.1016, 19.8438, 62.2109, 27.2969, -45.6719, 78.6172, -42.7891, 103.109, -88.2422, 88.3594, -55.0938, 96.7109, -58.6328, 93.4531, -60.25, 88.3594, -59.0781, 83.1328, -50.3672, 77.5703, -55.4766, 79.1797)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4, 5), PackedInt32Array(6, 3, 2), PackedInt32Array(7, 5, 4), PackedInt32Array(8, 7, 4, 9), PackedInt32Array(10, 8, 9, 11), PackedInt32Array(12, 6, 2), PackedInt32Array(13, 14, 10, 11, 15), PackedInt32Array(16, 12, 2), PackedInt32Array(16, 2, 17, 18), PackedInt32Array(19, 18, 17), PackedInt32Array(20, 19, 17), PackedInt32Array(21, 20, 17), PackedInt32Array(13, 15, 22), PackedInt32Array(17, 13, 22, 23), PackedInt32Array(17, 23, 21)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-97.2729, 88.4277, -32.1177, 120.085, 111.813, 49.0401, 48.1584, 15.3333)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_b4sgd"]
+radius = 6.20044
+height = 25.2137
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wy4nh"]
+radius = 4.55492
+height = 45.384
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ehpil"]
+radius = 9.90486
+height = 42.6619
+
+[node name="SecurityLock" type="Node2D"]
+script = ExtResource("1_p0pn5")
+display_name = "aisle"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(155.589, 47.3596)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_dio16")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAAAAIACQAAAAAAAAAAAAMACQAAAAAAAAAAAAQACQAAAAAAAAAAAAUACQAAAAAAAAD//wUACQAAAAAAAAD//wQACQAAAAAAAAD//wMACQAAAAAAAAD//wIACQAAAAAAAAD+/wIACQAAAAAAAAD+/wMACQAAAAAAAAD+/wQACQAAAAAAAAD+/wUACQAAAAAAAAD9/wIACQAAAAAAAAD9/wMACQAAAAAAAAD9/wQACQAAAAAAAAD9/wUACQAAAAAAAAD8/wIACQAAAAAAAAD8/wMACQAAAAAAAAD8/wQACQAAAAAAAAD8/wUACQAAAAAAAAD7/wUACQAAAAAAAAD6/wUACQAAAAAAAAD6/wQACQAAAAAAAAD6/wMACQAAAAAAAAD7/wMACQAAAAAAAAD7/wIACQAAAAAAAAD7/wQACQAAAAAAAAD6/wIACQAAAAAAAAD5/wIACQAAAAAAAAD5/wMACQAAAAAAAAD5/wQACQAAAAAAAAD5/wUACQAAAAAAAAD4/wIACQAAAAAAAAD4/wMACQAAAAAAAAD4/wQACQAAAAAAAAD4/wUACQAAAAAAAAA=")
+tile_set = ExtResource("3_te4ms")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD+/wEACgAAAAAAAAD//wEACgAFAAIAAAAAAAEACgACAAIAAAABAAIACgADAAIAAAABAAMACgABAAAAAAABAAQACgABAAAAAAABAAUACgABAAAAAAD5/wEACgAFAAIAAAD6/wEACgAAAAAAAAD7/wEACgAAAAAAAAD8/wEACgAAAAAAAAD9/wEACgAAAAAAAAD4/wEACgAAAAAAAAABAAEACgAEAAIAAAA=")
+tile_set = ExtResource("3_te4ms")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_te4ms")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-95.9004, 88.6117, -33.3219, 119.901, 110.793, 47.9357, 47.5643, 15.2072)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_0cqs5")]
+position = Vector2(-45.262, 92.865)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DoorToReception" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-74.9543, 98.247)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_m7oe5")
+display_name = "reception"
+
+[node name="MarkerDoorToReception" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToReception"]
+position = Vector2(30.0562, -5.71901)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToReception"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("6_v3e65")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToReception"]
+position = Vector2(13.2391, 0.343837)
+rotation = 2.05051
+shape = SubResource("CapsuleShape2D_b4sgd")
+
+[node name="DoorToMainAisleFloor3Locked" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(62.2495, 15.5241)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_m7oe5")
+display_name = "really cool - but locked - door"
+
+[node name="MarkerDoorToMainAisleFloor3Locked" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3Locked"]
+position = Vector2(0.525547, 22.8431)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3Locked"]
+texture = ExtResource("7_e08mh")
+offset = Vector2(17.52, -2.33)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3Locked"]
+position = Vector2(18.2293, 12.6411)
+rotation = 2.05051
+shape = SubResource("CapsuleShape2D_wy4nh")
+
+[node name="DoorToMainAisleFloor3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(62.2495, 15.5241)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_m7oe5")
+display_name = "scientific research section"
+is_in_scene = false
+
+[node name="MarkerDoorToMainAisleFloor3" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(1.14362, 23.2552)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+texture = ExtResource("8_aahv5")
+offset = Vector2(17.52, -2.33)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(18.2293, 12.6411)
+rotation = 2.05051
+shape = SubResource("CapsuleShape2D_wy4nh")
+
+[node name="SecurityConsoleLocked" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-30.7683, 46.8665)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m7oe5")
+display_name = "security console"
+inspect_message = "It's a KINAMO TripleSec security console. It’s here to thwart miscreants who would dare fake form A38 to increase their access level. I mean, who would sink that low?! A button labeled 'START' is waiting to be pressed."
+
+[node name="MainSprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleLocked"]
+texture = ExtResource("8_64ltq")
+offset = Vector2(18.89, -12.4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleLocked"]
+position = Vector2(19.3123, 0.361374)
+rotation = 1.09039
+shape = SubResource("CapsuleShape2D_ehpil")
+
+[node name="SecurityConsoleOneOfThree" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-30.7683, 46.8665)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m7oe5")
+display_name = "security console"
+inspect_message = "I have already provided 'something I know'. Now it wants 'something I am'."
+is_in_scene = false
+
+[node name="MainSprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleOneOfThree"]
+texture = ExtResource("9_2pv07")
+offset = Vector2(18.89, -12.4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleOneOfThree"]
+position = Vector2(19.3123, 0.361374)
+rotation = 1.09039
+shape = SubResource("CapsuleShape2D_ehpil")
+
+[node name="SecurityConsoleTwoOfThree" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-30.7683, 46.8665)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m7oe5")
+display_name = "security console"
+inspect_message = "I gave it something I know and something I am. Now, it asks  for 'something I own'."
+is_in_scene = false
+
+[node name="MainSprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleTwoOfThree"]
+texture = ExtResource("10_b5p3j")
+offset = Vector2(18.89, -12.4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleTwoOfThree"]
+position = Vector2(19.3123, 0.361374)
+rotation = 1.09039
+shape = SubResource("CapsuleShape2D_ehpil")
+
+[node name="SecurityConsoleThreeOfThree" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-30.7683, 46.8665)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_m7oe5")
+display_name = "security console"
+inspect_message = "I provided all three security ingredients. It's unlocked."
+is_in_scene = false
+
+[node name="MainSprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleThreeOfThree"]
+texture = ExtResource("11_xhaak")
+offset = Vector2(18.89, -12.4)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleThreeOfThree"]
+position = Vector2(19.3123, 0.361374)
+rotation = 1.09039
+shape = SubResource("CapsuleShape2D_ehpil")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

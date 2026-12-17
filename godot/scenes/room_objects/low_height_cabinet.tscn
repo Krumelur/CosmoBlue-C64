@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3 uid="uid://c1pb0btidfp7w"]
+
+[ext_resource type="Texture2D" uid="uid://caelrhp60qers" path="res://assets/objects/object_cabinet_low_height.png" id="2_80ebq"]
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="2_fsmer"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_vecfb"]
+radius = 5.65997
+height = 22.9379
+
+[node name="LowHeightCabinet" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("2_fsmer")
+
+[node name="LowHeightCabinet" type="Sprite2D" parent="."]
+position = Vector2(11.2365, -6.4957)
+texture = ExtResource("2_80ebq")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(12.2866, -0.591975)
+rotation = 1.0993
+shape = SubResource("CapsuleShape2D_vecfb")

@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3 uid="uid://nhwvbvqfswq7"]
+
+[ext_resource type="Texture2D" uid="uid://c16psbxnk4v2" path="res://assets/objects/object_water_jet.png" id="2_ipd75"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_atf2n"]
+radius = 1.78503
+height = 22.2651
+
+[node name="Sprite" type="Sprite2D"]
+texture = ExtResource("2_ipd75")
+centered = false
+offset = Vector2(0, -16)
+
+[node name="Waterjet" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Waterjet"]
+position = Vector2(10.8201, -9.52604)
+rotation = 2.049
+shape = SubResource("CapsuleShape2D_atf2n")

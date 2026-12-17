@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3 uid="uid://b7wakvsh1elgv"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_16nur"]
+[ext_resource type="Texture2D" uid="uid://byn20byytc2ys" path="res://assets/icons/icon_coffee_mug.png" id="2_oohyw"]
+[ext_resource type="Texture2D" uid="uid://bxf7bessjdwkm" path="res://assets/objects/object_coffee_mug.png" id="3_ojtoq"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_gho51"]
+radius = 2.56913
+height = 10.6277
+
+[node name="CoffeeMug" type="StaticBody2D"]
+position = Vector2(347.271, -7.03049)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_16nur")
+display_name = "huge mug'o'coffee"
+inventory_item_texture = ExtResource("2_oohyw")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0.626664, -4.32519)
+texture = ExtResource("3_ojtoq")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0.5719, -0.25493)
+rotation = 1.34244
+shape = SubResource("CapsuleShape2D_gho51")

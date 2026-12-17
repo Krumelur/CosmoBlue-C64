@@ -1,0 +1,59 @@
+[gd_scene load_steps=8 format=3 uid="uid://bojn3fst7oqi2"]
+
+[ext_resource type="Script" uid="uid://dqq8amkh8i77u" path="res://scenes/ingame_main/hud.gd" id="1_oc86c"]
+[ext_resource type="PackedScene" uid="uid://cn6wlbedid5pu" path="res://scenes/context_menu/context_menu.tscn" id="3_gdx5s"]
+[ext_resource type="PackedScene" uid="uid://y8bl0qgdnu4h" path="res://scenes/ingame_main/status_text.tscn" id="3_pck4g"]
+[ext_resource type="PackedScene" uid="uid://cnljwbncgk25l" path="res://scenes/dialogs/dialog_yes_no/dialog_yes_no.tscn" id="4_j2e04"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="5_t3tgv"]
+[ext_resource type="PackedScene" uid="uid://cpr2mu4ej7oh0" path="res://scenes/dialogs/dialog_dead/dialog_dead.tscn" id="6_2x5ag"]
+[ext_resource type="PackedScene" uid="uid://5q6p2s13ig2v" path="res://scenes/dialogs/dialog_info/dialog_info.tscn" id="7_us2tt"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_oc86c")
+
+[node name="MenuBackgroundColor" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="ContextMenu" parent="." instance=ExtResource("3_gdx5s")]
+position = Vector2(3, 178)
+
+[node name="StatusTextDefaultPosition" type="Marker2D" parent="."]
+position = Vector2(30, 174)
+
+[node name="StatusTextRoot" parent="." instance=ExtResource("3_pck4g")]
+position = Vector2(30, 174)
+
+[node name="DialogYesNo" parent="." instance=ExtResource("4_j2e04")]
+position = Vector2(-168.75, 179)
+
+[node name="DialogDead" parent="." instance=ExtResource("6_2x5ag")]
+position = Vector2(-167.75, 70.75)
+
+[node name="SpaceFlightHud" type="Node2D" parent="."]
+position = Vector2(7, 6)
+
+[node name="DistanceLabel" type="Label" parent="SpaceFlightHud"]
+custom_minimum_size = Vector2(260, 0)
+offset_right = 260.0
+offset_bottom = 15.0
+theme = ExtResource("5_t3tgv")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_constants/outline_size = 5
+text = "Distance: 408km"
+autowrap_mode = 3
+
+[node name="DamageLabel" type="Label" parent="SpaceFlightHud"]
+custom_minimum_size = Vector2(260, 0)
+offset_top = 16.0
+offset_right = 260.0
+offset_bottom = 32.0
+theme = ExtResource("5_t3tgv")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_constants/outline_size = 5
+text = "Damage: 0%"
+autowrap_mode = 3
+
+[node name="DialogInfo" parent="." instance=ExtResource("7_us2tt")]

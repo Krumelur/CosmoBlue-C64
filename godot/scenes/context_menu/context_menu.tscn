@@ -1,0 +1,78 @@
+[gd_scene load_steps=8 format=3 uid="uid://cn6wlbedid5pu"]
+
+[ext_resource type="Script" path="res://scenes/context_menu/context_menu.gd" id="1_b4t43"]
+[ext_resource type="Texture2D" uid="uid://5tc0fcme4ejw" path="res://assets/icons/icon_background.png" id="2_e41vr"]
+[ext_resource type="Texture2D" uid="uid://cqewg7f1cv7bv" path="res://assets/icons/icon_inspect.png" id="3_empg4"]
+[ext_resource type="Texture2D" uid="uid://65bbf3dqp4nq" path="res://assets/icons/icon_quit.png" id="4_rdlau"]
+[ext_resource type="Texture2D" uid="uid://5e7vslolh67b" path="res://assets/icons/icon_interact.png" id="4_un7sq"]
+[ext_resource type="Texture2D" uid="uid://cj2thhsdpsn34" path="res://assets/icons/icon_push.png" id="5_5uyl0"]
+[ext_resource type="Texture2D" uid="uid://ba4jx6f7vdru1" path="res://assets/icons/icon_key.png" id="6_fj3g0"]
+
+[node name="ContextMenu" type="Node2D"]
+position = Vector2(5.06131, 6.98681)
+script = ExtResource("1_b4t43")
+
+[node name="ButtonInspect" type="TextureButton" parent="."]
+offset_left = -25.0
+offset_right = -5.0
+offset_bottom = 20.0
+texture_normal = ExtResource("2_e41vr")
+
+[node name="icon_inspect" type="Sprite2D" parent="ButtonInspect"]
+position = Vector2(9.72851, 9.70744)
+texture = ExtResource("3_empg4")
+
+[node name="ButtonQuit" type="TextureButton" parent="."]
+offset_left = 294.0
+offset_right = 314.0
+offset_bottom = 20.0
+texture_normal = ExtResource("2_e41vr")
+
+[node name="icon_quit" type="Sprite2D" parent="ButtonQuit"]
+position = Vector2(9.72851, 9.70744)
+texture = ExtResource("4_rdlau")
+
+[node name="ButtonInteract" type="TextureButton" parent="."]
+offset_right = 20.0
+offset_bottom = 20.0
+texture_normal = ExtResource("2_e41vr")
+
+[node name="icon_interact" type="Sprite2D" parent="ButtonInteract"]
+position = Vector2(9.90086, 9.54254)
+texture = ExtResource("4_un7sq")
+
+[node name="ButtonPush" type="TextureButton" parent="."]
+visible = false
+offset_left = 23.0
+offset_right = 43.0
+offset_bottom = 20.0
+texture_normal = ExtResource("2_e41vr")
+
+[node name="icon_push" type="Sprite2D" parent="ButtonPush"]
+position = Vector2(10.3832, 10.399)
+texture = ExtResource("5_5uyl0")
+
+[node name="InventoryRoot" type="Node2D" parent="."]
+position = Vector2(46, 0)
+
+[node name="InventoryTemplateButton" type="TextureButton" parent="InventoryRoot"]
+offset_right = 20.0
+offset_bottom = 20.0
+texture_normal = ExtResource("2_e41vr")
+
+[node name="Icon" type="Sprite2D" parent="InventoryRoot/InventoryTemplateButton"]
+position = Vector2(9.5954, 9.69464)
+texture = ExtResource("6_fj3g0")
+
+[connection signal="button_down" from="ButtonInspect" to="." method="_on_button_inspect_down"]
+[connection signal="button_up" from="ButtonInspect" to="." method="_on_button_inspect_up"]
+[connection signal="pressed" from="ButtonInspect" to="." method="_on_button_inspect_pressed"]
+[connection signal="button_down" from="ButtonQuit" to="." method="_on_button_quit_down"]
+[connection signal="button_up" from="ButtonQuit" to="." method="_on_button_quit_up"]
+[connection signal="pressed" from="ButtonQuit" to="." method="_on_button_quit_pressed"]
+[connection signal="button_down" from="ButtonInteract" to="." method="_on_button_interact_down"]
+[connection signal="button_up" from="ButtonInteract" to="." method="_on_button_interact_up"]
+[connection signal="pressed" from="ButtonInteract" to="." method="_on_button_interact_pressed"]
+[connection signal="button_down" from="ButtonPush" to="." method="_on_button_push_down"]
+[connection signal="button_up" from="ButtonPush" to="." method="_on_button_push_up"]
+[connection signal="pressed" from="ButtonPush" to="." method="_on_button_push_pressed"]

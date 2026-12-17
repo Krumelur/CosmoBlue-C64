@@ -1,0 +1,197 @@
+[gd_scene load_steps=17 format=4 uid="uid://bd45pp4ythang"]
+
+[ext_resource type="Script" uid="uid://dhqerujb68qwq" path="res://scenes/rooms/SpaceStationFloor3/VRDeck/vrdeck.gd" id="1_r2275"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_hilm2"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_ldpr6"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_rttct"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_5jqyt"]
+[ext_resource type="Texture2D" uid="uid://dr03pm5nmungv" path="res://assets/objects/object_slidingdoor_3.png" id="6_f4sql"]
+[ext_resource type="Texture2D" uid="uid://dbea5x2d34k24" path="res://assets/objects/object_vr_device.png" id="7_mdbwa"]
+[ext_resource type="Texture2D" uid="uid://d2iadpdwwdrsg" path="res://assets/objects/object_power_core_terminal_wires.png" id="8_nmjl2"]
+[ext_resource type="Texture2D" uid="uid://tkj33806ad05" path="res://assets/objects/object_power_core_terminal_issue.png" id="9_ra0pv"]
+[ext_resource type="Texture2D" uid="uid://b51ei3krik8o4" path="res://assets/objects/object_power_core_terminal_fixed.png" id="10_qnhth"]
+[ext_resource type="Texture2D" uid="uid://bk7xsns2ektn7" path="res://assets/icons/icon_gummibear_torn_open.png" id="11_3lcd1"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(29.8984, 37.75, 17.8203, 34.9531, 48.1406, 19.8203, 116.273, 54.3828, 134.781, 63.7812, 97.3984, 82.3828, 114.422, 56.6562, 106.641, 59.6016, 97.2266, 81.6562, 94.3516, 78.6797, 98.9766, 58.3516, 40.5312, 43.4062, 75.6094, 33.7578, 74.7969, 38.7891, 47.1875, 54.0938, 77.7422, 46.5703, 90.4062, 77.5234, 83.7578, 51.4766, 86.9297, 78.3672, -70.3828, 79.0078, -36.2734, 61.9766, -31.2266, 70.0469, 15.0781, 123.328, -20.6016, 75.7031, 19, 84.8594, 67.6875, 97.1484, 31.0391, 84.4375, 41.7109, 77.7734, 66.8828, 93.7578, 68.0312, 89.8203, 47.6172, 66.6562, 70.6094, 87.3438)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5, 6), PackedInt32Array(7, 6, 5, 8), PackedInt32Array(7, 8, 9, 10), PackedInt32Array(11, 0, 2, 12, 13), PackedInt32Array(14, 11, 13, 15), PackedInt32Array(10, 9, 16, 17), PackedInt32Array(17, 16, 18, 15), PackedInt32Array(19, 20, 21), PackedInt32Array(22, 19, 21, 23), PackedInt32Array(22, 23, 24, 25), PackedInt32Array(25, 24, 26), PackedInt32Array(25, 26, 27, 28), PackedInt32Array(29, 28, 27, 30), PackedInt32Array(15, 31, 29, 30, 14), PackedInt32Array(18, 31, 15)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-79.2, 78.9433, 15.05, 127.818, 143.7, 63.8183, 48.1584, 15.3333)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_b4sgd"]
+radius = 3.82674
+height = 25.2137
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_f7q65"]
+radius = 20.1737
+height = 79.9424
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_83enh"]
+radius = 11.9192
+height = 39.4851
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_udrq3"]
+radius = 5.34329
+height = 15.1481
+
+[node name="VRDeck" type="Node2D"]
+script = ExtResource("1_r2275")
+display_name = "VR deck"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(129.45, 41.9318)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_hilm2")]
+z_as_relative = false
+position = Vector2(204.118, -26.1539)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAAAAIACQAGAAAAAAAAAAMACQAGAAAAAAAAAAQACQAGAAAAAAAAAAUACQAGAAAAAAD//wUACQAGAAAAAAD//wQACQAGAAAAAAD//wMACQAGAAAAAAD//wIACQAGAAAAAAD+/wIACQAGAAAAAAD+/wMACQAGAAAAAAD+/wQACQAGAAAAAAD+/wUACQAGAAAAAAD9/wIACQAGAAAAAAD9/wMACQAGAAAAAAD9/wQACQAGAAAAAAD9/wUACQAGAAAAAAD8/wIACQAGAAAAAAD8/wMACQAGAAAAAAD8/wQACQAGAAAAAAD8/wUACQAGAAAAAAD7/wUACQAGAAAAAAD6/wUACQAGAAAAAAD6/wQACQAGAAAAAAD6/wMACQAGAAAAAAD7/wMACQAGAAAAAAD7/wIACQAGAAAAAAD7/wQACQAGAAAAAAD6/wIACQAGAAAAAAD5/wIACQAGAAAAAAD5/wMACQAGAAAAAAD5/wQACQAGAAAAAAD5/wUACQAGAAAAAAD5/wYACQAGAAAAAAD6/wYACQAGAAAAAAD7/wYACQAGAAAAAAD8/wYACQAGAAAAAAD9/wYACQAGAAAAAAD+/wYACQAGAAAAAAD//wYACQAGAAAAAAAAAAYACQAGAAAAAAAAAAcACQAGAAAAAAD//wcACQAGAAAAAAD+/wcACQAGAAAAAAD9/wcACQAGAAAAAAD8/wcACQAGAAAAAAD7/wcACQAGAAAAAAD6/wcACQAGAAAAAAD5/wcACQAGAAAAAAA=")
+tile_set = ExtResource("3_ldpr6")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD+/wEACgAAAAAAAAD//wEACgAHAAEAAAAAAAEACgACAAIAAAABAAIACgADAAIAAAABAAMACgAIAAEAAAABAAQACgABAAAAAAABAAUACgAIAAEAAAD5/wEACgAHAAEAAAD6/wEACgAAAAAAAAD7/wEACgAHAAEAAAD8/wEACgAAAAAAAAD9/wEACgAHAAEAAAABAAcACgAIAAEAAAABAAYACgABAAAAAAA=")
+tile_set = ExtResource("3_ldpr6")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_ldpr6")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-78.793, 79.1933, 15.957, 128.068, 142.207, 63.1933, 47.5643, 15.2072)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_rttct")]
+position = Vector2(31.988, 87.99)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="PlayerDefaultMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(31.375, 87.75)
+
+[node name="DoorToMainAisleFloor3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(69.5457, 91.622)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_5jqyt")
+display_name = "door to previous aisle"
+
+[node name="MarkerDoorToMainAisleFloor3" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(-2.5688, -9.094)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(13.2513, -20.6093)
+texture = ExtResource("6_f4sql")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(12.9891, -1.90616)
+rotation = 1.06843
+shape = SubResource("CapsuleShape2D_b4sgd")
+
+[node name="VRDevice" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-36.3348, 50.9876)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_5jqyt")
+display_name = "PixelBridge™"
+inspect_message = "The device immerses users in a VR ('Very Retro') space to study the effect of glitches in pixel-based retro games under low-gravity. Scientific premise: If glitches can break game rules, could they also break the rules of reality?"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/VRDevice"]
+texture = ExtResource("7_mdbwa")
+offset = Vector2(40.16, -10.47)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/VRDevice"]
+position = Vector2(40.9789, 5.7373)
+rotation = 1.79803
+shape = SubResource("CapsuleShape2D_f7q65")
+
+[node name="ObjectPowerCoreTerminalWires" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-44.05, 50.3682)
+scale = Vector2(-1, 1)
+texture = ExtResource("8_nmjl2")
+
+[node name="Terminal" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(79.163, 42.1615)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_5jqyt")
+display_name = "control terminal"
+inspect_message = "The terminal is playing retro games using an AI. If a glitch occurs, the game is paused and loaded into the VR PixelBridge where the user can then immerse themselves into the game. It's showing that a glitch was fround in the game `Chomp Champ`."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Terminal"]
+texture = ExtResource("9_ra0pv")
+offset = Vector2(18.31, -12.02)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Terminal"]
+position = Vector2(18.7506, -1.75496)
+rotation = 1.99462
+shape = SubResource("CapsuleShape2D_83enh")
+
+[node name="TerminalFixed" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(79.163, 42.1615)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_5jqyt")
+display_name = "control terminal"
+inspect_message = "Now that I fixed the glitching pixel, there is currently nothing else to explore."
+is_in_scene = false
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TerminalFixed"]
+texture = ExtResource("10_qnhth")
+offset = Vector2(18.31, -12.02)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TerminalFixed"]
+position = Vector2(18.7506, -1.75496)
+rotation = 1.99462
+shape = SubResource("CapsuleShape2D_83enh")
+
+[node name="Zero-GummiesBag" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-177.238, 160.271)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_5jqyt")
+display_name = "empty Zero-Gummies bag"
+inspect_message = "The empty bag from the Zero-Gummies. It's made from layers of plastic and thin aluminium."
+inventory_item_texture = ExtResource("11_3lcd1")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Zero-GummiesBag"]
+position = Vector2(5.75169, -2.7002)
+texture = ExtResource("11_3lcd1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Zero-GummiesBag"]
+position = Vector2(5.6969, -1.50493)
+rotation = 1.66923
+shape = SubResource("CapsuleShape2D_udrq3")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

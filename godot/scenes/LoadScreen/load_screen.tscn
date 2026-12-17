@@ -1,0 +1,85 @@
+[gd_scene load_steps=4 format=3 uid="uid://du4x7gm2abtw8"]
+
+[ext_resource type="Script" uid="uid://b1c7rf85vqj3g" path="res://scenes/LoadScreen/load_screen.gd" id="1_4cgtw"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="2_seufo"]
+[ext_resource type="AudioStream" uid="uid://cdukitb8nwsb5" path="res://assets/fx/1541.ogg" id="3_seufo"]
+
+[node name="C64BasicScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_4cgtw")
+
+[node name="Border" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.533333, 0.494118, 0.796078, 1)
+
+[node name="ScreenMargin" type="MarginContainer" parent="Border"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
+
+[node name="Screen" type="ColorRect" parent="Border/ScreenMargin"]
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.313726, 0.270588, 0.607843, 1)
+
+[node name="TextMargin" type="MarginContainer" parent="Border/ScreenMargin/Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 5
+
+[node name="TextStack" type="VBoxContainer" parent="Border/ScreenMargin/Screen/TextMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 13
+
+[node name="BootHeader" type="Label" parent="Border/ScreenMargin/Screen/TextMargin/TextStack"]
+layout_mode = 2
+theme = ExtResource("2_seufo")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_constants/line_spacing = 0
+text = "*** CHILDHOOD MEMORIES 1986 ****
+64K RAM SYSTEM  38911 BASIC BYTES FREE"
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="Border/ScreenMargin/Screen/TextMargin/TextStack"]
+layout_mode = 2
+theme = ExtResource("2_seufo")
+theme_override_colors/font_color = Color(0.533333, 0.494118, 0.796078, 1)
+theme_override_constants/line_spacing = 0
+text = "READY.
+###ANI###LOAD \"COSMO BLUE\",8,1
+###IMM;1.0###SEARCHING FOR COSMO BLUE
+###IMM;2.5###LOADING
+###IMM###READY.
+###ANI;1.5###RUN"
+
+[node name="FX_1541" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_seufo")

@@ -1,0 +1,121 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Cosmo-Blue - A Space Odor Mystery"
+config/description="\"Cosmo-Blue - A Space Odor Mystery\" is an isometric, C64-style pixel retro adventure.
+After a wild party night, you wake up on Saturday craving nothing more than a strong cup of coffee - only to discover that something you brought home, something with a legendary reputation, has gone missing. What begins as a quiet weekend spirals into a race against an escalating olfactory biohazard aboard Orbital Station E-17.
+Navigate 8-bit corridors, decipher retro-futuristic mishaps, and try to contain the crisis before the crew returns on Monday. Good luck!"
+config/version="1.1.4"
+run/main_scene="res://scenes/HtmlForceClick/html_force_click.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Cosmo Blue Source Edition"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/use_filter=false
+boot_splash/image="res://assets/splashscreen.png"
+config/icon="res://assets/appicons/ios/AppIcon-83.5@2x~ipad.png"
+
+[autoload]
+
+GodotLogger="*uid://cr4kqhbl2vlrl"
+Global="*res://scripts/global.gd"
+Transition="*res://scenes/transition.tscn"
+
+[display]
+
+window/size/viewport_width=320
+window/size/viewport_height=200
+window/size/window_width_override=960
+window/size/window_height_override=600
+window/stretch/mode="viewport"
+window/dpi/allow_hidpi=false
+window/handheld/orientation=4
+window/vsync/vsync_mode=0
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/logger/plugin.cfg")
+
+[importer_defaults]
+
+texture={
+"compress/channel_pack": 0,
+"compress/hdr_compression": 1,
+"compress/high_quality": false,
+"compress/lossy_quality": 0.7,
+"compress/mode": 0,
+"compress/normal_map": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": false,
+"mipmaps/limit": -1,
+"process/fix_alpha_border": true,
+"process/hdr_as_srgb": false,
+"process/hdr_clamp_exposure": false,
+"process/normal_map_invert_y": false,
+"process/premult_alpha": false,
+"process/size_limit": 0,
+"roughness/mode": 0,
+"roughness/src_normal": ""
+}
+font_data_dynamic={
+"Compress": null,
+"Fallbacks": null,
+"Rendering": null,
+"allow_system_fallback": false,
+"antialiasing": 0,
+"compress": true,
+"disable_embedded_bitmaps": false,
+"fallbacks": [],
+"force_autohinter": false,
+"generate_mipmaps": false,
+"hinting": 1,
+"language_support": {},
+"msdf_pixel_range": 8,
+"msdf_size": 48,
+"multichannel_signed_distance_field": false,
+"opentype_features": {},
+"oversampling": 0.0,
+"preload": [],
+"script_support": {},
+"subpixel_positioning": 0
+}
+
+[input]
+
+mouse_click={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":1,"canceled":false,"pressed":false,"double_click":false,"script":null)
+]
+}
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://translations.de.translation", "res://translations.en.translation")
+
+[layer_names]
+
+2d_physics/layer_1="Player"
+2d_physics/layer_2="Room Objects"
+2d_physics/layer_3="Room Objects Not In Scene"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.0784314, 0.0784314, 0.0784314, 1)
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true

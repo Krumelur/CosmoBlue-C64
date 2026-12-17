@@ -1,0 +1,106 @@
+[gd_scene load_steps=6 format=3 uid="uid://5q6p2s13ig2v"]
+
+[ext_resource type="Script" uid="uid://c4hubi82nodsh" path="res://scenes/dialogs/dialog_info/dialog_info.gd" id="1_mlbhe"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="2_rsnvo"]
+[ext_resource type="Texture2D" uid="uid://5tc0fcme4ejw" path="res://assets/icons/icon_background.png" id="3_2q3s8"]
+[ext_resource type="Texture2D" uid="uid://bce2cuwda0eni" path="res://assets/icons/icon_yes.png" id="4_r57lf"]
+[ext_resource type="Texture2D" uid="uid://b6rie62smnk0g" path="res://assets/icons/icon_dialog_ninepatch.png" id="6_egdls"]
+
+[node name="DialogInfo" type="Node2D"]
+script = ExtResource("1_mlbhe")
+
+[node name="ColorRect" type="ColorRect" parent="."]
+custom_minimum_size = Vector2(320, 200)
+offset_left = -160.0
+offset_top = -100.0
+offset_right = 160.0
+offset_bottom = 100.0
+color = Color(0.894118, 0.894118, 0.894118, 0.552941)
+metadata/_edit_use_anchors_ = true
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -135.0
+offset_top = -48.0
+offset_right = 135.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="ColorRect" type="ColorRect" parent="MarginContainer"]
+layout_mode = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 5
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/MarginContainer"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme = ExtResource("2_rsnvo")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_constants/outline_size = 5
+text = "Title Label"
+autowrap_mode = 3
+
+[node name="TitleSeparatorLine" type="ColorRect" parent="MarginContainer/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(20, 1)
+layout_mode = 2
+color = Color(0.776471, 0.776471, 0.768627, 1)
+
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(260, 120)
+layout_mode = 2
+
+[node name="MessageLabel" type="Label" parent="MarginContainer/MarginContainer/VBoxContainer/ScrollContainer"]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+theme = ExtResource("2_rsnvo")
+theme_override_colors/font_color = Color(0.776471, 0.776471, 0.768627, 1)
+theme_override_constants/outline_size = 5
+text = "Message Label. The dialog width is fixed.
+Supports Multiline.
+Auto-expands dialog height."
+autowrap_mode = 3
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="ButtonYes" type="TextureButton" parent="MarginContainer/MarginContainer/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 8
+texture_normal = ExtResource("3_2q3s8")
+
+[node name="IconYes" type="Sprite2D" parent="MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/ButtonYes"]
+position = Vector2(9.6347, 9.92567)
+texture = ExtResource("4_r57lf")
+
+[node name="NinePatchRect" type="NinePatchRect" parent="MarginContainer"]
+layout_mode = 2
+texture = ExtResource("6_egdls")
+draw_center = false
+region_rect = Rect2(0, 0, 20, 20)
+patch_margin_left = 3
+patch_margin_top = 3
+patch_margin_right = 3
+patch_margin_bottom = 3
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[connection signal="button_down" from="MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/ButtonYes" to="." method="_on_button_yes_down"]
+[connection signal="pressed" from="MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/ButtonYes" to="." method="_on_button_yes_pressed"]

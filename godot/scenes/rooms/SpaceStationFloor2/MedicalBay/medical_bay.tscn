@@ -1,0 +1,308 @@
+[gd_scene load_steps=28 format=4 uid="uid://brbxol0ro1cwu"]
+
+[ext_resource type="Script" uid="uid://c5q4bn2qw543g" path="res://scenes/rooms/SpaceStationFloor2/MedicalBay/medical_bay.gd" id="1_hnvrc"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_4vqse"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_t6wu3"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_ue3au"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_dfaem"]
+[ext_resource type="Texture2D" uid="uid://dr03pm5nmungv" path="res://assets/objects/object_slidingdoor_3.png" id="6_wc7lj"]
+[ext_resource type="Texture2D" uid="uid://6ovfkle3n5xu" path="res://assets/objects/object_examination_table2.png" id="7_u8vxd"]
+[ext_resource type="Texture2D" uid="uid://dm3kevfnlwa06" path="res://assets/objects/object_workbench_tools.png" id="8_grvwd"]
+[ext_resource type="Texture2D" uid="uid://b07m4ivjp0144" path="res://assets/objects/object_books_for_bookshelf.png" id="9_n7dpx"]
+[ext_resource type="Texture2D" uid="uid://bs0n72bx6grx8" path="res://assets/objects/object_full_height_bookshelf_metal.png" id="9_u8vxd"]
+[ext_resource type="Texture2D" uid="uid://vyju3gbbhbo6" path="res://assets/objects/object_monitor_medical.png" id="10_1ptnq"]
+[ext_resource type="Texture2D" uid="uid://y7c1bbhklh6d" path="res://assets/objects/object_cabinet_first_aid.png" id="11_ivdsa"]
+[ext_resource type="Texture2D" uid="uid://c8y8ugslm0uvv" path="res://assets/objects/object_office_chair.png" id="12_w0ytf"]
+[ext_resource type="Texture2D" uid="uid://b0yvr4mgnq2jn" path="res://assets/objects/object_lever_broken.png" id="13_d73op"]
+[ext_resource type="Texture2D" uid="uid://dektx5rsg4wvw" path="res://assets/objects/object_lever_off.png" id="14_ixdi5"]
+[ext_resource type="Texture2D" uid="uid://b2e2wf2dy35dv" path="res://assets/icons/icon_lever_arm.png" id="15_hohek"]
+[ext_resource type="Texture2D" uid="uid://ccq2rqcwu45n1" path="res://assets/objects/object_glass.png" id="16_41ha1"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(197.656, 74.3203, 195.703, 72.5781, 200.062, 73.3516, 184.062, 59.3906, 184.844, 58.5078, 184.391, 61.1797, 152.188, 46.75, 158.281, 43.5703, 157.789, 45.8281, 152.617, 47.3281, 140.18, 90.2266, 147.25, 80.1484, 150.562, 90.1172, 139.656, 95.3438, 149.344, 69.8516, 138.047, 85.5391, 136.328, 64.8516, 147.383, 60.3906, 179.078, 60.9688, 153.273, 52.6172, 159.391, 50.7891, 156.312, 61.9922, 200.969, 84.2891, 205.93, 71.2188, 262.672, 95.0469, 73.6562, 87.7734, 110.344, 68.6016, 111.57, 70.2266, 119.32, 88.6094, 118.797, 93.7188, 213.461, 116.273, 214.328, 119.641, 175.992, 139.148, 172.18, 103.789, 181.953, 105.781, 208.859, 67.7109, 198.883, 94.5781, 237.477, 98.3125, 246.25, 103.398, 242.641, 99.7266, 185.992, 65.6094, 176.039, 60.6484, 174.523, 59.9609, 166.273, 58.6562, 162.844, 53.9297, 151.188, 57.5078, 135.281, 64.9688, 133.883, 82.5312, 132.25, 67.2578, 121.211, 71.7266, 129.289, 82.0703, 126.508, 82.5312, 122.312, 84.4297, 116.469, 72.2969, 136.672, 99.5391, 158.031, 96.7188, 120.922, 98.4219, 125.094, 101.422, 129.68, 101.883, 132.469, 101.422, 191.922, 102.453, 214.891, 111.102, 218.32, 107.727, 232.828, 99.5078)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 8, 9), PackedInt32Array(10, 11, 12, 13), PackedInt32Array(14, 11, 10, 15, 16, 17), PackedInt32Array(18, 3, 5), PackedInt32Array(19, 9, 8, 20, 21), PackedInt32Array(22, 0, 2, 23, 24), PackedInt32Array(25, 26, 27, 28, 29), PackedInt32Array(30, 31, 32, 33, 34), PackedInt32Array(23, 35, 24), PackedInt32Array(36, 22, 24, 37), PackedInt32Array(24, 38, 39), PackedInt32Array(18, 5, 40), PackedInt32Array(18, 40, 41), PackedInt32Array(42, 18, 41, 43), PackedInt32Array(44, 42, 43), PackedInt32Array(44, 43, 21, 20), PackedInt32Array(45, 19, 21, 14), PackedInt32Array(17, 45, 14), PackedInt32Array(46, 16, 15, 47, 48), PackedInt32Array(49, 48, 47, 50), PackedInt32Array(49, 50, 51), PackedInt32Array(49, 51, 52, 53), PackedInt32Array(54, 13, 12, 55, 32), PackedInt32Array(53, 52, 28, 27), PackedInt32Array(25, 29, 56), PackedInt32Array(32, 25, 56, 57), PackedInt32Array(32, 57, 58), PackedInt32Array(32, 58, 59), PackedInt32Array(32, 59, 54), PackedInt32Array(32, 55, 33), PackedInt32Array(30, 34, 60, 61), PackedInt32Array(61, 60, 36, 62), PackedInt32Array(63, 62, 36), PackedInt32Array(24, 39, 37), PackedInt32Array(63, 36, 37)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(64.8905, 87.8409, 176.006, 143.625, 271.507, 95.0565, 159.767, 38.2893)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hl3dw"]
+radius = 6.20044
+height = 28.0194
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_bpfh3"]
+radius = 15.556
+height = 59.7273
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3ic1a"]
+radius = 6.1409
+height = 23.1324
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7bdaq"]
+radius = 7.92445
+height = 31.0645
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4lb3"]
+radius = 5.9355
+height = 23.9723
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7f6h0"]
+radius = 5.80594
+height = 13.378
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_0kgxu"]
+radius = 5.09047
+height = 11.2726
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_netvb"]
+radius = 2.56913
+height = 10.6277
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_w8f00"]
+radius = 5.16924
+height = 11.9579
+
+[node name="MedicalBay" type="Node2D"]
+script = ExtResource("1_hnvrc")
+display_name = "medical bay"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-10.6897, 22.9928)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_4vqse")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(0, 0.136673)
+tile_map_data = PackedByteArray("AAD//w0ACQAAAAAAAAD+/w0ACQAAAAAAAAD9/w0ACQAAAAAAAAD9/wwACQAAAAAAAAD9/wsACQAAAAAAAAD9/woACQAAAAAAAAD9/wkACQAAAAAAAAD+/woACQAAAAAAAAD+/wsACQAAAAAAAAD+/wwACQAAAAAAAAD+/wkACQAAAAAAAAD//wkACQAAAAAAAAAAAAkACQAAAAAAAAAAAAoACQAAAAAAAAAAAAsACQAAAAAAAAAAAAwACQAAAAAAAAD//wwACQAAAAAAAAD//wsACQAAAAAAAAD//woACQAAAAAAAAD9/wgACQAAAAAAAAD+/wgACQAAAAAAAAD//wgACQAAAAAAAAAAAAgACQAAAAAAAAD9/wcACQAAAAAAAAD+/wcACQAAAAAAAAD//wcACQAAAAAAAAAAAAcACQAAAAAAAAABAAcACQAAAAAAAAABAAgACQAAAAAAAAABAAkACQAAAAAAAAABAAoACQAAAAAAAAABAAsACQAAAAAAAAABAAwACQAAAAAAAAACAAcACQAAAAAAAAACAAgACQAAAAAAAAACAAkACQAAAAAAAAACAAoACQAAAAAAAAACAAsACQAAAAAAAAACAAwACQAAAAAAAAAAAA0ACQAAAAAAAAABAA0ACQAAAAAAAAACAA0ACQAAAAAAAAA=")
+tile_set = ExtResource("3_t6wu3")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD9/wYACgAHAAIAAAD+/wYACgAHAAIAAAAAAAYACgAHAAIAAAD//wYACgAHAAIAAAABAAYACgAHAAIAAAACAAYACgAHAAIAAAADAAcACgAIAAIAAAADAAgACgAIAAIAAAADAAkACgAIAAIAAAADAAoACgAIAAIAAAADAAsACgAIAAIAAAADAAwACgAIAAIAAAADAA0ACgAIAAIAAAADAAYACgAEAAIAAAA=")
+tile_set = ExtResource("3_t6wu3")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_t6wu3")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(64.1486, 87.4879, 174.834, 143.384, 271.365, 95.0892, 158.973, 38.3219)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_ue3au")]
+position = Vector2(218.621, 98.2093)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DoorToMainAisleFloor2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(221.847, 105.031)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_dfaem")
+display_name = "door to aisle"
+
+[node name="MarkerDoorToMainAisleFloor2" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor2"]
+position = Vector2(-3.23538, -5.74973)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor2"]
+position = Vector2(7.64766, -11.5256)
+texture = ExtResource("6_wc7lj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor2"]
+position = Vector2(8.75322, 7.46562)
+rotation = 1.05541
+shape = SubResource("CapsuleShape2D_hl3dw")
+
+[node name="ExaminationTable" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(137.527, 101.415)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "examination table"
+inspect_message = "The examination table...why does this have a blood drain? What kind of medical education does the doctor have?"
+
+[node name="MainSprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ExaminationTable"]
+texture = ExtResource("7_u8vxd")
+offset = Vector2(32, -10)
+
+[node name="ObjectWorkbenchTools" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ExaminationTable"]
+position = Vector2(30.7555, -17.4585)
+texture = ExtResource("8_grvwd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ExaminationTable"]
+position = Vector2(32.0668, -4.74218)
+rotation = -1.10781
+shape = SubResource("CapsuleShape2D_bpfh3")
+
+[node name="MedicalEquipment" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(126.242, 53.3167)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "medical stuff"
+inspect_message = "This is full of medical stuff I've never heard of. And there are some empty glasses in it, too."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/MedicalEquipment"]
+position = Vector2(11.437, -13.6375)
+texture = ExtResource("9_u8vxd")
+
+[node name="BooksSprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/MedicalEquipment"]
+position = Vector2(14.1873, -11.069)
+texture = ExtResource("9_n7dpx")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/MedicalEquipment"]
+position = Vector2(11.815, -0.102736)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_3ic1a")
+
+[node name="Screen" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(219.067, 40.9708)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "display"
+inspect_message = "The display still shows the last patient’s stats. According to this graph, their pulse hit 'overcaffeinated hummingbird' levels."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Screen"]
+position = Vector2(-4.26866, 1.60075)
+texture = ExtResource("10_1ptnq")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Screen"]
+position = Vector2(-11.2053, 24.278)
+rotation = -1.13515
+shape = SubResource("CapsuleShape2D_7bdaq")
+
+[node name="FirstAidSupplies" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(162.043, 49.4764)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "first aid supplies"
+inspect_message = "It contains all the usual first aid stuff required on a space station: cryo-gel packs, biohazrds containment bags, Zero-G trauma kits."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/FirstAidSupplies"]
+position = Vector2(11.3789, -16.0766)
+texture = ExtResource("11_ivdsa")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/FirstAidSupplies"]
+position = Vector2(11.194, -1.35247)
+rotation = 2.04763
+shape = SubResource("CapsuleShape2D_g4lb3")
+
+[node name="Chair" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(103.27, 98.9952)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "chair"
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("12_w0ytf")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(9.05384, -5.4381)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_7f6h0")
+
+[node name="LeverBroken" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(106.541, 46.7681)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "broken lever"
+inspect_message = "It's what is left of the lever switch."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/LeverBroken"]
+position = Vector2(-2.38038, 2.90088)
+texture = ExtResource("13_d73op")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/LeverBroken"]
+position = Vector2(-0.255811, 19.9526)
+rotation = 1.41699
+shape = SubResource("CapsuleShape2D_0kgxu")
+
+[node name="Lever" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(106.541, 46.7681)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "lever"
+inspect_message = "A lever switch for the overhead eximination lights."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Lever"]
+position = Vector2(-2.38038, 2.90088)
+texture = ExtResource("14_ixdi5")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Lever"]
+position = Vector2(-0.255811, 19.9526)
+rotation = 1.41699
+shape = SubResource("CapsuleShape2D_0kgxu")
+
+[node name="LeverArm" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(20.3679, 193.989)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "lever arm"
+inventory_item_texture = ExtResource("15_hohek")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/LeverArm"]
+position = Vector2(0.626664, -4.32519)
+texture = ExtResource("15_hohek")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/LeverArm"]
+position = Vector2(0.5719, -0.25493)
+rotation = 1.34244
+shape = SubResource("CapsuleShape2D_netvb")
+
+[node name="EmptyGlass" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(45.9267, 189.45)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_dfaem")
+display_name = "glass"
+inspect_message = "A glass, used for...tests...you know..."
+inventory_item_texture = ExtResource("16_41ha1")
+
+[node name="Glass" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/EmptyGlass"]
+texture = ExtResource("16_41ha1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/EmptyGlass"]
+position = Vector2(-0.777584, 0.329432)
+rotation = 1.01084
+shape = SubResource("CapsuleShape2D_w8f00")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

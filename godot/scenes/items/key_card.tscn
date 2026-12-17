@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3 uid="uid://b5nmp8wc2sb25"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_po3nx"]
+[ext_resource type="Texture2D" uid="uid://cavxkqhtx7nfs" path="res://assets/icons/icon_keycard.png" id="2_jxj10"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6wxgb"]
+radius = 8.74479
+height = 18.0608
+
+[node name="KeyCard" type="StaticBody2D"]
+position = Vector2(143.362, 131.611)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_po3nx")
+display_name = "key card"
+can_interact = true
+inventory_item_texture = ExtResource("2_jxj10")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(3.40175, -2.27239)
+texture = ExtResource("2_jxj10")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(2.56239, -1.68886)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_6wxgb")

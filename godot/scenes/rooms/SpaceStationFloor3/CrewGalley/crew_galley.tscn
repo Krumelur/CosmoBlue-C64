@@ -1,0 +1,608 @@
+[gd_scene load_steps=44 format=4 uid="uid://qtff3hejboe1"]
+
+[ext_resource type="Script" uid="uid://dfjcbu16gwntk" path="res://scenes/rooms/SpaceStationFloor3/CrewGalley/crew_galley.gd" id="1_xifek"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_d2vpx"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="5_xc312"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="6_n4sjv"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="7_gl2ad"]
+[ext_resource type="Texture2D" uid="uid://dr03pm5nmungv" path="res://assets/objects/object_slidingdoor_3.png" id="8_l01m2"]
+[ext_resource type="Texture2D" uid="uid://y2jllhrn6n6n" path="res://assets/objects/object_cpu.png" id="9_46huh"]
+[ext_resource type="Texture2D" uid="uid://ger5ke22t6r1" path="res://assets/objects/object_cpu_power.png" id="10_85g8c"]
+[ext_resource type="Texture2D" uid="uid://cahy61406srl4" path="res://assets/objects/object_beans_installed.png" id="10_vwo3f"]
+[ext_resource type="Texture2D" uid="uid://0ewa3jygaj7e" path="res://assets/objects/object_cpu lid_open.png" id="10_w7t82"]
+[ext_resource type="Texture2D" uid="uid://remi4pireji4" path="res://assets/objects/object_cpu lid_open_dark.png" id="11_mh7u2"]
+[ext_resource type="Texture2D" uid="uid://b3lidf8ndcuhp" path="res://assets/objects/object_cpu lid_open_grinder_disabled.png" id="11_scgtj"]
+[ext_resource type="Texture2D" uid="uid://bf35hb85leltf" path="res://assets/icons/icon_sandwich.png" id="13_42d6f"]
+[ext_resource type="Texture2D" uid="uid://deo6erxk4108j" path="res://assets/icons/icon_book.png" id="13_60yug"]
+[ext_resource type="Texture2D" uid="uid://crqhjymg4vsne" path="res://assets/objects/object_cpu_power 2.png" id="13_scgtj"]
+[ext_resource type="Texture2D" uid="uid://cxl6etbieq80b" path="res://assets/objects/object_radioactive_waste_installed.png" id="13_wj5wb"]
+[ext_resource type="Texture2D" uid="uid://sh4il2xck0r0" path="res://assets/icons/icon_phone.png" id="14_06pws"]
+[ext_resource type="Texture2D" uid="uid://b2ktd0y2b8ade" path="res://assets/objects/object_steam_1.png" id="14_uo7ol"]
+[ext_resource type="Texture2D" uid="uid://b7kka1riwxjee" path="res://assets/objects/object_steam_2.png" id="15_06pws"]
+[ext_resource type="Texture2D" uid="uid://brjdgsed6wxqd" path="res://assets/objects/object_storage_furniture.png" id="15_42d6f"]
+[ext_resource type="Texture2D" uid="uid://dflc2g0whvw23" path="res://assets/objects/object_cabinet_full_height_metal.png" id="16_wj5wb"]
+[ext_resource type="Texture2D" uid="uid://bdvsaiqj6l5q6" path="res://assets/objects/object_cpu_power_damaged.png" id="17_v7dqm"]
+[ext_resource type="Texture2D" uid="uid://u3ugpsrwfnjd" path="res://assets/objects/object_radioactive_waste.png" id="18_06pws"]
+[ext_resource type="Texture2D" uid="uid://k88pv24jego3" path="res://assets/objects/object_big_table_solid.png" id="18_wj5wb"]
+[ext_resource type="Texture2D" uid="uid://c6cfbgdkxu6uu" path="res://assets/objects/object_chair_1_rotated_metal.png" id="19_4febd"]
+[ext_resource type="Texture2D" uid="uid://dpt7xh74wkurr" path="res://assets/objects/object_chair_1_metal.png" id="20_v7dqm"]
+[ext_resource type="Texture2D" uid="uid://dn2fiv3uktn7p" path="res://assets/objects/object_beans_full.png" id="21_v7o04"]
+[ext_resource type="Texture2D" uid="uid://b8ipio1kvfi45" path="res://assets/icons/icon_radioactive_waste.png" id="27_wh0wx"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_ylvwm"]
+vertices = PackedVector2Array(106.75, -0.257812, 77.3828, 14.4609, 78.9922, 10.75, 80.1719, -9.74219, 80.9219, -13.0625, 77.8516, 1.13281, 74.3906, -3.5, -42.25, 9.92969, 32.8203, 5.78125, 39.5703, 7.3125, 40.6016, 15.9609, 9.9375, 48.2891, 9.92969, 48.2891, -2.28906, -12.7266, -42.7109, 6.11719, 46.3828, 23.7109, 53.1328, 26.6172, -59.3594, -40.3906, -59.7578, -40.5781, -40.3281, -50.3594, -37.8516, -44.1406, -81.6719, -20.6562, -80.25, -24.2891, -80.1719, -24.1719, -170.562, 15.1562, -164.773, 12.25, -164.742, 12.7734, -14.2188, -23.7812, -45, 3.03906, -83.3906, 19.6797, -81.9688, 19.1172, -81.1328, 22.3984, -123.75, -4.39062, -125.742, -7.38281, -121.227, -9.64844, -119.547, -7.39844, -56.8828, -36.6406, -19.2422, -36.1875, -18.1797, -36.6016, -76.1328, -22.1797, -71.2734, 5.22656, -97.9609, -12.8828, -96.5078, -16.25, -93.9219, -15.2422, -88.8281, 6.03906, 7.40625, 48.7422, -11.9297, 57.8125, -43.7812, 13.4688, -46.6406, 15.5938, -13.8984, 59.4531, -48.5391, 16.8672, -48.6562, 16.3828, -50.1172, 22.6328, -54.3906, 26.8203, -14.2422, 60.4297, -46.1562, 76.4375, -162.25, 16.5078, -158.219, 18.5078, -154, 18.2422, -144.18, 14.9219, -140.656, 12.5625, -139.297, 9.82031, -138.797, 9.78906, -128.969, 6.46875, -125.461, 4.13281, -123.461, 0.101562, -115.633, -5.74219, -111.68, -6.22656, -90.4688, 18.5781, -48.5234, 1.53125, -56.5781, -32.1484, -32.2812, -39.7734, -26.2422, -37.2031, -58.5781, -28.1094, -62.0938, -25.7812, -52.0625, 1.9375, -71.9062, -22.4531, -58.0312, 4.32031, -59.4609, 5.36719, -59.75, 5.29688, -84.9609, -18.0078, -74.7578, 6.13281, -75.7812, 4.78125, -79.2969, 3.25, -89.7266, -15.9062, -82.8438, 3.67969, -101.141, -10.4766, -91.6719, 8.17969, -93.2031, 11.7031, -59.9062, 28.2578, -71.4375, 28.1797, -86.9375, 20.1094, -76.9297, 26.6719, -92.75, 15.5)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 0, 2, 5), PackedInt32Array(3, 5, 6), PackedInt32Array(7, 8, 9, 10, 11, 12), PackedInt32Array(13, 8, 7, 14), PackedInt32Array(15, 16, 11), PackedInt32Array(17, 18, 19, 20), PackedInt32Array(21, 22, 23), PackedInt32Array(24, 25, 26), PackedInt32Array(27, 13, 14, 28), PackedInt32Array(29, 30, 31), PackedInt32Array(32, 33, 34, 35), PackedInt32Array(36, 17, 20), PackedInt32Array(37, 38, 27, 28), PackedInt32Array(21, 23, 39, 40), PackedInt32Array(10, 15, 11), PackedInt32Array(41, 42, 43, 44), PackedInt32Array(7, 12, 45), PackedInt32Array(7, 45, 46, 47), PackedInt32Array(48, 47, 46, 49), PackedInt32Array(50, 51, 48, 49), PackedInt32Array(52, 50, 49), PackedInt32Array(53, 52, 49, 54, 55), PackedInt32Array(24, 26, 56), PackedInt32Array(55, 24, 56, 57), PackedInt32Array(55, 57, 58), PackedInt32Array(55, 58, 59), PackedInt32Array(55, 59, 60), PackedInt32Array(55, 60, 61, 62), PackedInt32Array(55, 62, 63), PackedInt32Array(55, 63, 64), PackedInt32Array(55, 64, 65, 66, 67, 68), PackedInt32Array(69, 70, 36, 20, 71, 28), PackedInt32Array(72, 37, 28), PackedInt32Array(71, 72, 28), PackedInt32Array(73, 70, 69), PackedInt32Array(74, 73, 69, 75), PackedInt32Array(76, 74, 75, 77), PackedInt32Array(76, 77, 78, 79), PackedInt32Array(76, 79, 40, 39), PackedInt32Array(80, 21, 40, 81, 82), PackedInt32Array(80, 82, 83, 84), PackedInt32Array(84, 83, 85), PackedInt32Array(84, 85, 44, 43), PackedInt32Array(86, 41, 44, 87), PackedInt32Array(67, 86, 87, 88), PackedInt32Array(89, 53, 55), PackedInt32Array(90, 89, 55), PackedInt32Array(32, 35, 66, 65), PackedInt32Array(91, 29, 31), PackedInt32Array(92, 90, 55), PackedInt32Array(67, 88, 93), PackedInt32Array(91, 31, 92, 55), PackedInt32Array(68, 91, 55), PackedInt32Array(67, 93, 68)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-17.4865, -64.1206, 111.242, -0.271324, -46.15, 78.6821, -175.05, 15.1761)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 2.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wj5wb"]
+radius = 3.39879
+height = 27.6383
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_k6vhy"]
+radius = 29.8771
+height = 98.9151
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_uvauy"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_85g8c")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_scgtj")
+}],
+"loop": true,
+"name": &"default",
+"speed": 20.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_km20y"]
+radius = 12.1265
+height = 30.2863
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7urmu"]
+radius = 6.1409
+height = 23.1324
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_mh7u2"]
+radius = 5.34329
+height = 13.8918
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_06pws"]
+radius = 9.47617
+height = 29.953
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_42d6f"]
+radius = 5.34329
+height = 16.5908
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_pvgo5"]
+radius = 5.34329
+height = 16.5908
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_w7t82"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("14_uo7ol")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_06pws")
+}],
+"loop": true,
+"name": &"default",
+"speed": 1.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_w7t82"]
+radius = 6.61887
+height = 23.0796
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_v7o04"]
+radius = 6.63463
+height = 17.9605
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_60yug"]
+radius = 5.34329
+height = 13.8918
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_4febd"]
+radius = 11.7298
+height = 28.4289
+
+[node name="CrewGalleyRoom" type="Node2D"]
+script = ExtResource("1_xifek")
+display_name = "coffee kitchen"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(192.814, 107.59)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_d2vpx")]
+z_as_relative = false
+position = Vector2(174.263, -14.4202)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(0.142578, -0.427872)
+tile_map_data = PackedByteArray("AAADAPv/CQAAAAAAAAD6//z/CQAAAAAAAAD6//3/CQAAAAAAAAD6//7/CQAAAAAAAAD6////CQAAAAAAAAD6/wAACQAAAAAAAAD6/wEACQAAAAAAAAD6/wIACQAAAAAAAAD8/wIACQAAAAAAAAD9/wIACQAAAAAAAAD+/wIACQAAAAAAAAD//wIACQAAAAAAAAAAAAIACQAAAAAAAAACAAIACQAAAAAAAAADAAIACQAAAAAAAAADAAEACQAAAAAAAAADAAAACQAAAAAAAAADAP//CQAAAAAAAAADAP7/CQAAAAAAAAADAP3/CQAAAAAAAAADAPz/CQAAAAAAAAACAPz/CQAAAAAAAAACAPv/CQAAAAAAAAABAPv/CQAAAAAAAAAAAPv/CQAAAAAAAAD7//v/CQAAAAAAAAD6//v/CQAAAAAAAAD7//z/CQAAAAAAAAD7//3/CQAAAAAAAAD8//3/CQAAAAAAAAD9//3/CQAAAAAAAAD9//z/CQAAAAAAAAD8//z/CQAAAAAAAAD8//v/CQAAAAAAAAD9//v/CQAAAAAAAAD+//v/CQAAAAAAAAD///v/CQAAAAAAAAD+//z/CQAAAAAAAAD///z/CQAAAAAAAAAAAPz/CQAAAAAAAAAAAP3/CQAAAAAAAAABAP3/CQAAAAAAAAABAP7/CQAAAAAAAAACAP7/CQAAAAAAAAACAP//CQAAAAAAAAACAP3/CQAAAAAAAAABAPz/CQAAAAAAAAABAP//CQAAAAAAAAABAAAACQAAAAAAAAABAAEACQAAAAAAAAACAAEACQAAAAAAAAACAAAACQAAAAAAAAABAAIACQAAAAAAAAD8/wEACQAAAAAAAAD7/wEACQAAAAAAAAD7/wAACQAAAAAAAAD7////CQAAAAAAAAD7//7/CQAAAAAAAAD7/wIACQAAAAAAAAD//wEACQAAAAAAAAAAAAEACQAAAAAAAAAAAAAACQAAAAAAAAD//wAACQAAAAAAAAD+/wAACQAAAAAAAAD9/wEACQAAAAAAAAD9/wAACQAAAAAAAAD+/wEACQAAAAAAAAD/////CQAAAAAAAAD+////CQAAAAAAAAD9////CQAAAAAAAAD8////CQAAAAAAAAD+//7/CQAAAAAAAAD///3/CQAAAAAAAAD9//7/CQAAAAAAAAD+//3/CQAAAAAAAAD8//7/CQAAAAAAAAD8/wAACQAAAAAAAAD///7/CQAAAAAAAAAAAP7/CQAAAAAAAAAAAP//CQAAAAAAAAA=")
+tile_set = ExtResource("5_xc312")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAADAPr/CgACAAIAAAAEAPv/CgADAAIAAAAEAPr/CgAEAAIAAAAEAPz/CgABAAAAAAAEAP3/CgABAAAAAAAEAP7/CgABAAAAAAAEAP//CgABAAAAAAAEAAAACgABAAAAAAAEAAEACgABAAAAAAAEAAIACgABAAAAAAACAPr/CgAAAAAAAAABAPr/CgAFAAIAAAAAAPr/CgAAAAAAAAD///r/CgAAAAAAAAD+//r/CgAAAAAAAAD9//r/CgAAAAAAAAD8//r/CgAAAAAAAAD7//r/CgAAAAAAAAD6//r/CgAAAAAAAAA=")
+tile_set = ExtResource("5_xc312")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("5_xc312")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(-174.87, 15.5194, -47.5146, 80.0552, 111.079, -0.271324, -15.7616, -63.4341)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+position = Vector2(-0.210083, 0)
+navigation_polygon = SubResource("NavigationPolygon_ylvwm")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("6_n4sjv")]
+position = Vector2(-20.0185, -1.85407)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DefaultMarker" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-19.5265, -0.735542)
+
+[node name="DoorToMainAisleFloor3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-12.671, 57.9882)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "door to aisle"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+texture = ExtResource("8_l01m2")
+offset = Vector2(12.31, -23.11)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(5.31627, -8.06641)
+rotation = 4.27379
+shape = SubResource("CapsuleShape2D_wj5wb")
+
+[node name="MarkerDoorToMainAisleFloor3" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3"]
+position = Vector2(-6.13919, -17.7528)
+
+[node name="CoffeeMachine" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(25.701, -33.9753)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Olivitto CPU"
+inspect_message = "A legendary Olivitto 7000 CPU (Coffee Production Unit). A traditional Italian brand renowned for absurdly over-engineered machines that brew flawless coffee under any gravity. It draws an unreasonable amount of power and inspires an almost religious devotion among the station's crew."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachine"]
+position = Vector2(11.4232, -10.3639)
+texture = ExtResource("9_46huh")
+
+[node name="BeansInstalled" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachine"]
+position = Vector2(23, -33)
+texture = ExtResource("10_vwo3f")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachine"]
+position = Vector2(4.67845, 1.17595)
+rotation = 2.05606
+shape = SubResource("CapsuleShape2D_k6vhy")
+
+[node name="CoffeeMachineLidOpen" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(25.701, -33.9753)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Olivitto CPU"
+inspect_message = "The Olivitto CPU with its inspection lid opened. A tiny bank of DIP switches is now exposed, along with more circuitry than any coffee machine should reasonably contain."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpen"]
+position = Vector2(11.4232, -10.3639)
+texture = ExtResource("10_w7t82")
+
+[node name="BeansInstalled" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpen"]
+position = Vector2(23, -33)
+texture = ExtResource("10_vwo3f")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpen"]
+position = Vector2(8.88386, 0.205463)
+rotation = 2.05606
+shape = SubResource("CapsuleShape2D_k6vhy")
+
+[node name="CoffeeMachineLidOpenGrinderDisabled" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(25.701, -33.9753)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Olivitto CPU"
+inspect_message = "The Olivitto is now in maintenance configuration with its grinder disabled. A warning icon is being displayed and a button 'Purge Bean Intake'."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenGrinderDisabled"]
+position = Vector2(11.4232, -10.3639)
+texture = ExtResource("11_scgtj")
+
+[node name="BeansInstalled" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenGrinderDisabled"]
+position = Vector2(23, -33)
+texture = ExtResource("10_vwo3f")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenGrinderDisabled"]
+position = Vector2(4.43583, 2.30817)
+rotation = 2.05606
+shape = SubResource("CapsuleShape2D_k6vhy")
+
+[node name="CoffeeMachineLidOpenGrinderDisabledHazMat" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(25.701, -33.9753)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Olivitto CPU"
+inspect_message = "The Olivitto is in maintenance configuration with its grinder disabled and the sandwich container installed."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenGrinderDisabledHazMat"]
+position = Vector2(11.4232, -10.3639)
+texture = ExtResource("11_scgtj")
+
+[node name="RadioactiveWasteInstalled" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenGrinderDisabledHazMat"]
+position = Vector2(23, -33)
+texture = ExtResource("13_wj5wb")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenGrinderDisabledHazMat"]
+position = Vector2(4.43583, 2.30817)
+rotation = 2.05606
+shape = SubResource("CapsuleShape2D_k6vhy")
+
+[node name="CoffeeMachineLidOpenDark" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(25.701, -33.9753)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Olivitto CPU"
+inspect_message = "The machine went dark the moment I jammed the crank into the power supply's fan. Wasn't me."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenDark"]
+position = Vector2(11.4232, -10.3639)
+texture = ExtResource("11_mh7u2")
+
+[node name="BeansInstalled" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenDark"]
+position = Vector2(23, -33)
+texture = ExtResource("13_wj5wb")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeMachineLidOpenDark"]
+position = Vector2(4.43583, 2.30817)
+rotation = 2.05606
+shape = SubResource("CapsuleShape2D_k6vhy")
+
+[node name="PowerSupply" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-37.9208, -50.9865)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "power supply"
+inspect_message = "The humongous power supply for the Olivitto CPU. The cooling fan is whirring like it's trying to escape  into orbit."
+
+[node name="Fan" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/PowerSupply"]
+y_sort_enabled = true
+position = Vector2(-3.79218, -4.69041)
+sprite_frames = SubResource("SpriteFrames_uvauy")
+autoplay = "default"
+frame_progress = 0.772001
+centered = false
+offset = Vector2(3, -33)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/PowerSupply"]
+position = Vector2(14.2087, -0.487587)
+rotation = 1.97455
+shape = SubResource("CapsuleShape2D_km20y")
+
+[node name="PowerSupplyDisabled" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-37.9208, -50.9865)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "power supply"
+inspect_message = "The power supply is clearly broken. The crank is wedged in the fan, and the Olivitto has shut down in dramatic silence."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/PowerSupplyDisabled"]
+position = Vector2(-8.64102, 2.24417)
+texture = ExtResource("17_v7dqm")
+centered = false
+offset = Vector2(8, -40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/PowerSupplyDisabled"]
+position = Vector2(14.2087, -0.487587)
+rotation = 1.97455
+shape = SubResource("CapsuleShape2D_km20y")
+
+[node name="Cabinet" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-121.274, -15.8013)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "cabinet"
+inspect_message = "A storage cabinet containing kitchen supplies."
+
+[node name="FullHeightCabinet" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Cabinet"]
+position = Vector2(11.437, -13.6375)
+texture = ExtResource("16_wj5wb")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Cabinet"]
+position = Vector2(11.815, -0.102736)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_7urmu")
+
+[node name="Manual" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-178.007, 110.297)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Olivitto maintenance manual"
+inventory_description = "Olivitto maintenance manual"
+inspect_message = "It's a maintenance and configuration manual for the Olivitto 7000 CPU."
+inventory_item_texture = ExtResource("13_60yug")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Manual"]
+position = Vector2(10.0017, -13.3252)
+texture = ExtResource("13_60yug")
+centered = false
+offset = Vector2(-18.14, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Manual"]
+position = Vector2(2.36929, 0.983519)
+rotation = 1.19237
+shape = SubResource("CapsuleShape2D_mh7u2")
+
+[node name="KitchenTable" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-76.2232, 18.1043)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "table"
+inspect_message = "Usually the coffee addicts will gather here."
+
+[node name="Table" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/KitchenTable"]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("18_wj5wb")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/KitchenTable"]
+position = Vector2(10.6353, -1.36332)
+rotation = 1.57805
+shape = SubResource("CapsuleShape2D_06pws")
+
+[node name="Chair" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-62.1592, 12.4585)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "chair"
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(10.0017, -13.3252)
+texture = ExtResource("19_4febd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair"]
+position = Vector2(9.8219, -2.50493)
+rotation = 1.19237
+shape = SubResource("CapsuleShape2D_42d6f")
+
+[node name="Chair2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-92.9433, 14.1861)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "chair"
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair2"]
+position = Vector2(10.0017, -13.3252)
+texture = ExtResource("20_v7dqm")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Chair2"]
+position = Vector2(9.8219, -2.50493)
+rotation = 1.19237
+shape = SubResource("CapsuleShape2D_pvgo5")
+
+[node name="RadioactiveWaste" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-73.2061, -32.2863)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "sealed container"
+inspect_message = "A sealed transport barrel for hazardous materials. The event crew must've dropped my sandwich in here after the smell set them off. Jean-Claude would scream 'sacre Cosmo-Bleu!' if he saw his precious cheese treated like this. But even through the seals, the aroma refuses to be ignored."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RadioactiveWaste"]
+texture = ExtResource("18_06pws")
+centered = false
+offset = Vector2(-9.37, -22.96)
+
+[node name="Steam2" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RadioactiveWaste"]
+y_sort_enabled = true
+position = Vector2(-3.79218, -4.69041)
+sprite_frames = SubResource("SpriteFrames_w7t82")
+autoplay = "default"
+centered = false
+offset = Vector2(0, -26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/RadioactiveWaste"]
+position = Vector2(3.44243, 0.00782633)
+rotation = 1.2445
+shape = SubResource("CapsuleShape2D_w7t82")
+
+[node name="CoffeeBeans1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-155.293, 8.40557)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "coffee beans"
+inspect_message = "A low-gravity approved spare bean container for the Olivitto: Airtight, and proudly labeled 'Authentic Italian Blend - Edizione Gravitazione Leggera'."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeBeans1"]
+texture = ExtResource("21_v7o04")
+centered = false
+offset = Vector2(-9.37, -22.96)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeBeans1"]
+position = Vector2(3.44243, 0.00782633)
+rotation = 1.2445
+shape = SubResource("CapsuleShape2D_w7t82")
+
+[node name="CoffeeBeans2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-140.087, -0.0426331)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "coffee beans"
+inspect_message = "A low-gravity approved spare bean container for the Olivitto: Airtight, and proudly labeled 'Authentic Italian Blend - Edizione Gravitazione Leggera'."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeBeans2"]
+texture = ExtResource("21_v7o04")
+centered = false
+offset = Vector2(-9.37, -22.96)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CoffeeBeans2"]
+position = Vector2(3.44243, 0.00782633)
+rotation = 1.2445
+shape = SubResource("CapsuleShape2D_w7t82")
+
+[node name="StorageShelfWithPhone" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-93.18, -22.9714)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "cupboard"
+inspect_message = "This must be where the event crew dumped the stuff they collected at the party. There's a 'KINAMO CoreFlip' smartphone and...radioactive waste!? But more important: Where's my sandwich?"
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelfWithPhone"]
+position = Vector2(0.701649, -6.06465)
+texture = ExtResource("15_42d6f")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelfWithPhone"]
+position = Vector2(2.34429, -1.8814)
+rotation = 1.15477
+shape = SubResource("CapsuleShape2D_v7o04")
+
+[node name="Sprite2" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelfWithPhone"]
+position = Vector2(10.2833, -27.8278)
+texture = ExtResource("14_06pws")
+centered = false
+offset = Vector2(-18.14, 0)
+
+[node name="FlipPhone" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-156.474, 110.434)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "KINAMO CoreFlip smartphone"
+inventory_description = "A KINAMO CoreFlip phone, aka CoreFlop. Commercially a failure but loved by nerds."
+inventory_item_texture = ExtResource("14_06pws")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/FlipPhone"]
+position = Vector2(10.0017, -13.3252)
+texture = ExtResource("14_06pws")
+centered = false
+offset = Vector2(-18.14, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/FlipPhone"]
+position = Vector2(2.36929, 0.983519)
+rotation = 1.19237
+shape = SubResource("CapsuleShape2D_60yug")
+
+[node name="IconRadioactiveWaste" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-132.12, 109.854)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "sandwich in HazMat container"
+inventory_description = "My Cosmo-Blue sandwich, safely stored away for eternity."
+inventory_item_texture = ExtResource("27_wh0wx")
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/IconRadioactiveWaste"]
+position = Vector2(10.0017, -13.3252)
+texture = ExtResource("27_wh0wx")
+centered = false
+offset = Vector2(-18.14, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/IconRadioactiveWaste"]
+position = Vector2(2.36929, 0.983519)
+rotation = 1.19237
+shape = SubResource("CapsuleShape2D_60yug")
+
+[node name="Sandwich" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(75.39, 4.29707)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "Cosmo-Blue sandwich"
+inventory_description = "long lost and finally found Cosmo-Blue sandwich"
+inventory_item_texture = ExtResource("13_42d6f")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sandwich"]
+position = Vector2(10.0017, -13.3252)
+texture = ExtResource("13_42d6f")
+centered = false
+offset = Vector2(-18.14, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Sandwich"]
+position = Vector2(-10.8468, 4.58792)
+rotation = 1.19237
+shape = SubResource("CapsuleShape2D_4febd")
+
+[node name="StorageShelf" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(-93.18, -22.9714)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("7_gl2ad")
+display_name = "cupboard"
+inspect_message = "An empty cupboad. The party leftovers were dumped here."
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelf"]
+position = Vector2(0.701649, -6.06465)
+texture = ExtResource("15_42d6f")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/StorageShelf"]
+position = Vector2(2.34429, -1.8814)
+rotation = 1.15477
+shape = SubResource("CapsuleShape2D_v7o04")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

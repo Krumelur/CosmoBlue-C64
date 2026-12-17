@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://dk5307qgg0nbq"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_gdy83"]
+[ext_resource type="Texture2D" uid="uid://cvc83ecguu4o1" path="res://assets/objects/object_couch_table.png" id="2_5f460"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_72wf7"]
+radius = 3.83719
+height = 15.7324
+
+[node name="CouchTable" type="StaticBody2D"]
+position = Vector2(137.57, 123.766)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_gdy83")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(9.82396, -5.68423)
+texture = ExtResource("2_5f460")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(10.0578, -2.50492)
+rotation = 1.57805
+shape = SubResource("CapsuleShape2D_72wf7")

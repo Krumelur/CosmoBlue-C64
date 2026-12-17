@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3 uid="uid://bkhe2ucaegdsp"]
+
+[ext_resource type="Script" path="res://scenes/ingame_main/room_object.gd" id="1_8y0w2"]
+[ext_resource type="Texture2D" uid="uid://dngpop0e6rnys" path="res://assets/icons/icon_wire.png" id="2_ht4t5"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_o1nrj"]
+radius = 8.74479
+height = 18.0608
+
+[node name="Wire" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_8y0w2")
+display_name = "electric wire"
+can_interact = true
+inventory_item_texture = ExtResource("2_ht4t5")
+
+[node name="Wire" type="Sprite2D" parent="."]
+position = Vector2(3.40175, -2.27239)
+texture = ExtResource("2_ht4t5")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(2.56239, -1.68886)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_o1nrj")

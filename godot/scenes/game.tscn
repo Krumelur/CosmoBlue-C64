@@ -1,0 +1,40 @@
+[gd_scene load_steps=3 format=3 uid="uid://b1od3qmyj0lkn"]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="1_eskat"]
+[ext_resource type="PackedScene" uid="uid://y8bl0qgdnu4h" path="res://scenes/ingame_main/status_text.tscn" id="3_yywk3"]
+
+[node name="Game" type="Node2D"]
+position = Vector2(2.08165e-12, 2.08165e-12)
+script = ExtResource("1_eskat")
+
+[node name="RoomsRoot" type="Node2D" parent="."]
+
+[node name="TestRoom" parent="RoomsRoot"]
+_import_path = NodePath("")
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+position = Vector2(137.516, 56.74)
+script = null
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+
+[node name="StatusTextRoot" parent="HudLayer" instance=ExtResource("3_yywk3")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(2.08165e-12, 2.08165e-12)
+limit_left = 0
+limit_top = 0
+limit_right = 0
+limit_bottom = 0
+drag_horizontal_enabled = true
+drag_vertical_enabled = true
+drag_left_margin = 0.4
+drag_top_margin = 0.4
+drag_right_margin = 0.4
+drag_bottom_margin = 0.4

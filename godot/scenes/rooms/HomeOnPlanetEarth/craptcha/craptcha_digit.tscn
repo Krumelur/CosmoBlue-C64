@@ -1,0 +1,48 @@
+[gd_scene load_steps=10 format=3 uid="uid://ctovkyfu6ioji"]
+
+[ext_resource type="Texture2D" uid="uid://c2vrsbjk7yqor" path="res://assets/craptcha/segment_all_off.png" id="1_c6mqf"]
+[ext_resource type="Script" uid="uid://c50ipdgnhepq1" path="res://scenes/rooms/HomeOnPlanetEarth/craptcha/craptcha_digit.gd" id="1_jy66s"]
+[ext_resource type="Texture2D" uid="uid://dd3ckp3ym52s5" path="res://assets/craptcha/segment_bottom.png" id="2_stjyh"]
+[ext_resource type="Texture2D" uid="uid://pc6ovly7mr2g" path="res://assets/craptcha/segment_bottom_left.png" id="3_4lp5o"]
+[ext_resource type="Texture2D" uid="uid://b0hdd2nqs5yls" path="res://assets/craptcha/segment_bottom_right.png" id="4_4pin5"]
+[ext_resource type="Texture2D" uid="uid://c40m3ayrmb5gs" path="res://assets/craptcha/segment_center.png" id="5_pnyiq"]
+[ext_resource type="Texture2D" uid="uid://dr8rs5c27jijw" path="res://assets/craptcha/segment_top.png" id="6_dywct"]
+[ext_resource type="Texture2D" uid="uid://bqrnkicwbu4wf" path="res://assets/craptcha/segment_top_left.png" id="7_dga4f"]
+[ext_resource type="Texture2D" uid="uid://bowwt5gf06jyn" path="res://assets/craptcha/segment_top_right.png" id="8_av05n"]
+
+[node name="CraptchaDigit" type="Node2D"]
+script = ExtResource("1_jy66s")
+
+[node name="SegmentAllOff" type="Sprite2D" parent="."]
+modulate = Color(0, 0, 0, 0.14902)
+texture = ExtResource("1_c6mqf")
+
+[node name="SegmentsRoot" type="Node2D" parent="."]
+
+[node name="SegmentBottom" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(-5.52374, 39.1153)
+texture = ExtResource("2_stjyh")
+
+[node name="SegmentBottomLeft" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(-22.1516, 19.4142)
+texture = ExtResource("3_4lp5o")
+
+[node name="SegmentBottomRight" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(17.3257, 19.0434)
+texture = ExtResource("4_4pin5")
+
+[node name="SegmentCenter" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(-0.485367, -1.37617)
+texture = ExtResource("5_pnyiq")
+
+[node name="SegmentTop" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(5.39791, -38.7648)
+texture = ExtResource("6_dywct")
+
+[node name="SegmentTopLeft" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(-18.103, -19.8638)
+texture = ExtResource("7_dga4f")
+
+[node name="SegmentTopRight" type="Sprite2D" parent="SegmentsRoot"]
+position = Vector2(22.4379, -19.7368)
+texture = ExtResource("8_av05n")

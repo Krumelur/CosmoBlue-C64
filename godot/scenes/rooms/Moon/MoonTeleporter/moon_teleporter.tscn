@@ -1,0 +1,255 @@
+[gd_scene load_steps=21 format=4 uid="uid://dn2sawjx1ydx1"]
+
+[ext_resource type="Script" uid="uid://ctx66no8a24r2" path="res://scenes/rooms/Moon/MoonTeleporter/moon_teleporter.gd" id="1_2uv0j"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="2_whg3x"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="3_834pe"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="4_4w82o"]
+[ext_resource type="Texture2D" uid="uid://c7npnrgsyctw5" path="res://assets/objects/object_rock.png" id="5_umhhd"]
+[ext_resource type="Texture2D" uid="uid://ob8oy8ocs6b3" path="res://assets/objects/object_toolbox.png" id="6_aikt2"]
+[ext_resource type="Texture2D" uid="uid://cg345gwbw4coo" path="res://assets/objects/object_rock2.png" id="6_eic4y"]
+[ext_resource type="Texture2D" uid="uid://cu6xbymjd12dq" path="res://assets/objects/object_crank.png" id="7_ix8eu"]
+[ext_resource type="Texture2D" uid="uid://ddo8rqeorgjnb" path="res://assets/objects/teleporter_off.png" id="10_hlw2y"]
+[ext_resource type="Texture2D" uid="uid://b0hno7er12guo" path="res://assets/objects/object_lever_on.png" id="12_ix8eu"]
+[ext_resource type="AudioStream" uid="uid://buoan7g7jcfm3" path="res://assets/fx/hum.ogg" id="13_2uv0j"]
+[ext_resource type="Texture2D" uid="uid://d1851yedksj5" path="res://assets/objects/object_passage_moon_1.png" id="14_xvgl3"]
+[ext_resource type="PackedScene" uid="uid://i3co5il824kx" path="res://scenes/room_objects/teleporter.tscn" id="16_2tsge"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(352.453, 25.1797, 364.078, 31.1484, 358.438, 31.0781, 345.461, 99.0781, 350.359, 99.1406, 320.156, 114.172, 384.523, 41.7812, 384.477, 41.6328, 424.578, 62.2188, 341.961, 98.1016, 274.602, 90.9375, 247.93, 77.3438, 251.328, 75.6328, 252.547, 75.4297, 353.711, 32.2734, 262.352, 70.8281, 276.773, 88.8203, 291.531, 99.5703, 292.594, 98.5625, 264.328, 69.1484, 349.82, 36.0625, 348.352, 41.2891, 383.047, 47, 367.68, 90.5312, 366.891, 87.4062, 379.156, 50.7812, 374.43, 51.9688, 363.977, 84.4219, 358.156, 51.75, 360.492, 83.4219, 293.547, 95.0625, 339.039, 95.1016, 345.672, 83.2188, 353.469, 50.4297, 349.688, 46.5391, 279.758, 88.0625, 287.203, 88.1719, 290.148, 88.9922, 292.656, 91.5781, 342.148, 84.1172, 339.148, 87.0312, 338.023, 91.0391)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 8), PackedInt32Array(9, 3, 5), PackedInt32Array(10, 11, 12, 13), PackedInt32Array(0, 2, 14), PackedInt32Array(10, 13, 15, 16), PackedInt32Array(5, 17, 18), PackedInt32Array(19, 0, 14, 20), PackedInt32Array(19, 20, 21), PackedInt32Array(22, 8, 23, 24, 25), PackedInt32Array(22, 6, 8), PackedInt32Array(26, 25, 24, 27), PackedInt32Array(28, 26, 27, 29), PackedInt32Array(30, 31, 9, 5, 18), PackedInt32Array(28, 29, 32, 33), PackedInt32Array(19, 21, 34, 35, 16, 15), PackedInt32Array(36, 35, 34), PackedInt32Array(37, 36, 34), PackedInt32Array(38, 37, 34, 33, 32, 39), PackedInt32Array(38, 39, 40), PackedInt32Array(38, 40, 41, 30), PackedInt32Array(30, 41, 31)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(239.055, 77.2941, 320.141, 118.646, 433.453, 62.2782, 352.482, 20.6958)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_fup51"]
+radius = 2.83049
+height = 12.0579
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rjl0l"]
+radius = 2.83049
+height = 12.0579
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_v31r5"]
+radius = 3.93095
+height = 21.6208
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_xvgl3"]
+radius = 3.39879
+height = 16.57
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3g3b4"]
+radius = 6.33515
+height = 41.2199
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hlw2y"]
+radius = 5.09047
+height = 11.2726
+
+[node name="MoonTeleporter" type="Node2D"]
+script = ExtResource("1_2uv0j")
+display_name = "teleporter cave"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-172.865, 46.737)
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAADAA8ACQABAAEAAAADAA4ACQACAAEAAAAEAA4ACQACAAEAAAAFAA4ACQABAAEAAAAGAA4ACQABAAEAAAAHAA4ACQABAAEAAAAIAA4ACQAAAAIAAAADAA0ACQABAAEAAAAEAA0ACQABAAEAAAAFAA0ACQABAAEAAAAGAA0ACQABAAEAAAAHAA0ACQABAAEAAAAIAA0ACQAAAAIAAAAIAA8ACQAAAAIAAAAGAA8ACQABAAEAAAAFAA8ACQABAAEAAAAEAA8ACQABAAEAAAAIAAwACQAAAAIAAAAGAAwACQABAAEAAAAFAAwACQABAAEAAAAEAAwACQABAAEAAAADAAwACQABAAEAAAAJAAwACQAAAAIAAAAJAA0ACQAAAAIAAAAJAA4ACQAAAAIAAAADABAACQACAAEAAAAEABAACQABAAEAAAAFABAACQACAAEAAAAHABAACQACAAEAAAAIABAACQACAAEAAAAGABAACQABAAEAAAAJABAACQABAAEAAAAJAA8ACQAAAAIAAAAHAAwACQACAAEAAAAHAA8ACQACAAEAAAAKAAsACgAEAAMAAAA=")
+tile_set = ExtResource("2_whg3x")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAADAAsACgAAAAMAAAAEAAsACgAAAAMAAAAFAAsACgACAAMAAAAGAAsACgAAAAMAAAAHAAsACgAAAAMAAAAIAAsACgACAAMAAAAJAAsACgAAAAMAAAAKAAwACgADAAMAAAAKAA0ACgABAAMAAAAKAA4ACgABAAMAAAAKAA8ACgADAAMAAAAKABAACgABAAMAAAA=")
+tile_set = ExtResource("2_whg3x")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("2_whg3x")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+position = Vector2(26.7255, -8.08362)
+build_mode = 1
+polygon = PackedVector2Array(213.219, 87.3414, 293.842, 127.307, 406.346, 71.1704, 325.678, 29.9779)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+position = Vector2(-0.144272, 0)
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("3_834pe")]
+position = Vector2(339.423, 60.5157)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="MarkerInitialPosition" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(339.148, 61.7396)
+
+[node name="Rock" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(293.154, 74.6283)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "small rock"
+inventory_description = "rock"
+inspect_message = "A small rock."
+can_move = true
+inventory_item_texture = ExtResource("5_umhhd")
+
+[node name="Rock" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("5_umhhd")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock"]
+position = Vector2(5.13124, 2.75645)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_fup51")
+
+[node name="Toolbox" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(383.134, 53.4905)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "toolbox"
+inspect_message = "A BeamRite 2000 maintenance kit. Contains spare parts, half a manual, and a note that says 'Avoid repeated activations without a full cooldown cycle to prevent overheating the device'."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Toolbox"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("6_aikt2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Toolbox"]
+position = Vector2(5.13124, 2.75645)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_rjl0l")
+
+[node name="Crank" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(206.401, 177.821)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "crank"
+inventory_description = "A sturdy piece of bent metal."
+inventory_item_texture = ExtResource("7_ix8eu")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Crank"]
+position = Vector2(5.10355, -1.48122)
+texture = ExtResource("7_ix8eu")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Crank"]
+position = Vector2(5.13124, 2.75645)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_rjl0l")
+
+[node name="Rock2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(347.924, 85.699)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "big rock"
+inventory_description = "rock"
+inspect_message = "A big rock."
+can_move = true
+inventory_item_texture = ExtResource("5_umhhd")
+
+[node name="Rock" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock2"]
+position = Vector2(5.16121, -1.51006)
+texture = ExtResource("6_eic4y")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Rock2"]
+position = Vector2(5.04473, 5.5528)
+rotation = -1.55718
+shape = SubResource("CapsuleShape2D_v31r5")
+
+[node name="DoorToMoonPartyArea" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(248.005, 62.5016)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("4_4w82o")
+display_name = "door to party area"
+
+[node name="Door" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonPartyArea"]
+position = Vector2(9.45129, -15.1971)
+texture = ExtResource("14_xvgl3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonPartyArea"]
+position = Vector2(6.30032, 3.92274)
+rotation = 4.27379
+shape = SubResource("CapsuleShape2D_xvgl3")
+
+[node name="MarkerDoorToMoonPartyArea" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMoonPartyArea"]
+position = Vector2(14.4582, 13.4578)
+
+[node name="TeleporterFunctional" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(360, 47)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "teleporter"
+inspect_message = "A BeamRite 2000 super conductive teleportation array. What a cool device."
+
+[node name="Teleporter" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterFunctional" instance=ExtResource("16_2tsge")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterFunctional"]
+position = Vector2(-2, -9)
+rotation = -1.2124
+shape = SubResource("CapsuleShape2D_3g3b4")
+
+[node name="TeleporterBroken" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(360, 47)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "broken teleporter"
+inspect_message = "The teleporter is no longer working. It must have overheated."
+is_in_scene = false
+
+[node name="TeleporterOff" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterBroken"]
+texture = ExtResource("10_hlw2y")
+offset = Vector2(0, -28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/TeleporterBroken"]
+position = Vector2(-3.05172, -9.4278)
+rotation = -1.20884
+shape = SubResource("CapsuleShape2D_3g3b4")
+
+[node name="MainSwitch" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(304.289, 28.6335)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("4_4w82o")
+display_name = "teleporter main switch"
+inspect_message = "A chunky main switch."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/MainSwitch"]
+position = Vector2(-2.38038, 2.90088)
+texture = ExtResource("12_ix8eu")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/MainSwitch"]
+position = Vector2(-0.255811, 19.9526)
+rotation = 1.41699
+shape = SubResource("CapsuleShape2D_hlw2y")
+
+[node name="Hum" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("13_2uv0j")
+autoplay = true
+parameters/looping = true
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

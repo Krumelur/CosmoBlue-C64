@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://65lr38o6a3df"]
+
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="1_vrthd"]
+[ext_resource type="Texture2D" uid="uid://bwnhyfsyyeyen" path="res://assets/objects/object_arrow_down.png" id="2_d3f2v"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_glanc"]
+radius = 4.09745
+height = 13.378
+
+[node name="ElevatorButtonDown" type="StaticBody2D"]
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_vrthd")
+display_name = "down button"
+inspect_message = "This makes the elevator go one floor down."
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_d3f2v")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(-1, 18)
+rotation = 1.70416
+shape = SubResource("CapsuleShape2D_glanc")

@@ -1,0 +1,385 @@
+[gd_scene load_steps=26 format=4 uid="uid://dwfvan5rlafcw"]
+
+[ext_resource type="Script" uid="uid://bb8ru6qo1sell" path="res://scenes/rooms/SpaceStationFloor1/power_core/power_core.gd" id="1_on8y6"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_at7pd"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_r4dhv"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_ksnhc"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_svgfr"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="6_mm3fl"]
+[ext_resource type="Texture2D" uid="uid://wrd8146nhb2d" path="res://assets/objects/object_bioreactor_filled.png" id="7_ecqng"]
+[ext_resource type="Texture2D" uid="uid://ddgn34j62vtgi" path="res://assets/objects/object_bioreactor_empty.png" id="8_u5ll4"]
+[ext_resource type="Texture2D" uid="uid://c3fdarvjx16ur" path="res://assets/objects/object_bioreactor_filled_active1.png" id="8_uewah"]
+[ext_resource type="Texture2D" uid="uid://ccx3o1fduh5h8" path="res://assets/objects/object_bioreactor_filled_active2.png" id="9_4ekwt"]
+[ext_resource type="Texture2D" uid="uid://d2iadpdwwdrsg" path="res://assets/objects/object_power_core_terminal_wires.png" id="9_px7tc"]
+[ext_resource type="Texture2D" uid="uid://tkj33806ad05" path="res://assets/objects/object_power_core_terminal_issue.png" id="10_jhmjb"]
+[ext_resource type="Texture2D" uid="uid://b51ei3krik8o4" path="res://assets/objects/object_power_core_terminal_fixed.png" id="13_hni4r"]
+[ext_resource type="PackedScene" uid="uid://bwnf0qhfb4ksn" path="res://scenes/items/chuck_the_plant.tscn" id="13_tcu6s"]
+[ext_resource type="Texture2D" uid="uid://dj18cd35swhr" path="res://assets/icons/icon_plant_in_pot.png" id="14_rugvv"]
+[ext_resource type="Texture2D" uid="uid://dhpp8676svph0" path="res://assets/objects/object_plant_in_pot.png" id="15_3dfs3"]
+[ext_resource type="Texture2D" uid="uid://dwxrjvn7uglk4" path="res://assets/objects/object_plant_in_pot_broken.png" id="15_gs4o2"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+outlines = Array[PackedVector2Array]([PackedVector2Array(-9.39861, 68.172, 127.606, 134.918, 239.016, 134.667, 309.777, 99.0356, 118.322, 3.9354)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1mewa"]
+radius = 6.20044
+height = 25.2137
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_heu13"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_uewah")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_4ekwt")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_lubhd"]
+radius = 13.5213
+height = 50.3703
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rd7qv"]
+radius = 13.5213
+height = 50.3703
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_f86ga"]
+radius = 3.52206
+height = 25.0317
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_166mj"]
+radius = 3.52206
+height = 22.9597
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_dst7q"]
+radius = 3.52206
+height = 12.3312
+
+[node name="PowerCore" type="Node2D"]
+script = ExtResource("1_on8y6")
+display_name = "power core"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(10.3189, 32.5171)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_at7pd")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(5.69005, -12.8749)
+tile_map_data = PackedByteArray("AAD9/w0ACQAAAAAAAAD8/wwACQAAAAAAAAD9/wwACQAAAAAAAAD+/wkACQAAAAAAAAD9/wkACQAAAAAAAAD8/wkACQAAAAAAAAD7/wkACQAAAAAAAAD9/wsACQAAAAAAAAD+/wsACQAAAAAAAAD+/woACQAAAAAAAAD9/woACQAAAAAAAAD7/wwACQAAAAAAAAD7/w0ACQAAAAAAAAD8/w0ACQAAAAAAAAD+/w0ACQAAAAAAAAD8/wsACQAAAAAAAAD8/woACQAAAAAAAAD7/woACQAAAAAAAAD7/wgACQAAAAAAAAD8/wgACQAAAAAAAAD9/wgACQAAAAAAAAD+/wgACQAAAAAAAAD+/wwACQAAAAAAAAD7/wcACQAAAAAAAAD8/wcACQAAAAAAAAD9/wcACQAAAAAAAAD+/wcACQAAAAAAAAD//wcACQAAAAAAAAD//wgACQAAAAAAAAD//woACQAAAAAAAAD//wsACQAAAAAAAAD//w0ACQAAAAAAAAD//wwACQAAAAAAAAAAAAoACQAGAAAAAAAAAAsACQAGAAAAAAD8/wYACQAAAAAAAAD9/wYACQAGAAAAAAD+/wYACQAGAAAAAAD7/wYACQAAAAAAAAD//wYACQAGAAAAAAAAAAYACQAGAAAAAAAAAAcACQAGAAAAAAAAAAgACQAGAAAAAAAAAAkACQAGAAAAAAAAAAwACQAGAAAAAAAAAA0ACQAAAAAAAAD//wkACQAAAAAAAAD7/wUACQAAAAAAAAD8/wQACQAAAAAAAAD9/wQACQAGAAAAAAD+/wQACQAAAAAAAAD//wQACQAAAAAAAAD//wUACQAAAAAAAAAAAAUACQAAAAAAAAD+/wUACQAAAAAAAAD9/wUACQAGAAAAAAD8/wUACQAAAAAAAAD7/wQACQAAAAAAAAAAAAQACQAAAAAAAAABAAQACQAGAAAAAAABAAUACQAGAAAAAAABAAYACQAGAAAAAAABAAcACQAAAAAAAAABAAgACQAAAAAAAAABAAkACQAGAAAAAAABAAoACQAAAAAAAAABAAsACQAAAAAAAAABAAwACQAGAAAAAAABAA0ACQAAAAAAAAACAA0ACQAAAAAAAAACAAwACQAAAAAAAAACAAsACQAAAAAAAAACAAoACQAAAAAAAAACAAkACQAGAAAAAAACAAgACQAAAAAAAAACAAcACQAAAAAAAAACAAYACQAAAAAAAAACAAUACQAAAAAAAAACAAQACQAAAAAAAAD7/wsACQAAAAAAAAACAA4ACQAAAAAAAAABAA4ACQAAAAAAAAAAAA4ACQAAAAAAAAD//w4ACQAAAAAAAAD+/w4ACQAAAAAAAAD9/w4ACQAAAAAAAAD9/w8ACQAAAAAAAAD8/w4ACQAAAAAAAAD+/w8ACQAAAAAAAAD//w8ACQAAAAAAAAAAAA8ACQAAAAAAAAADAA4ACQAAAAAAAAACAA8ACQAAAAAAAAABAA8ACQAAAAAAAAD7/w4ACQAAAAAAAAD8/w8ACQAAAAAAAAD7/w8ACQAAAAAAAAA=")
+tile_set = ExtResource("3_r4dhv")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(4.62749, -12.3124)
+tile_map_data = PackedByteArray("AAD7/wMACgAAAAAAAAD8/wMACgAAAAAAAAD9/wMACgACAAAAAAD+/wMACgAAAAAAAAD//wMACgACAAAAAAAAAAMACgAAAAAAAAABAAMACgACAAAAAAACAAMACgAAAAAAAAADAAQACgABAAAAAAADAAUACgADAAAAAAADAAYACgABAAAAAAADAAcACgADAAAAAAADAAgACgABAAAAAAADAAkACgADAAAAAAADAAoACgABAAAAAAADAAsACgABAAAAAAADAAwACgABAAAAAAADAA0ACgABAAAAAAADAA4ACgABAAAAAAADAA8ACgABAAAAAAA=")
+tile_set = ExtResource("3_r4dhv")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+visible = false
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_r4dhv")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(116.599, 2.42986, -10.1175, 66.6664, 128.393, 135.169, 238.297, 134.918, 307.803, 99.7884)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_ksnhc")]
+position = Vector2(116.937, 104.392)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DoorToMainAisleFloor1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(83.3928, 114.391)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_svgfr")
+display_name = "door to aisle"
+
+[node name="MarkerDoorToMainAisleFloor1" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor1"]
+position = Vector2(33.0707, -10.104)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor1"]
+position = Vector2(13.2513, -18.3593)
+texture = ExtResource("6_mm3fl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor1"]
+position = Vector2(14, 0.298626)
+rotation = 1.99486
+shape = SubResource("CapsuleShape2D_1mewa")
+
+[node name="BioReactorActive1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(52.077, 55.3215)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "bio reactor"
+inspect_message = "I refueled this reactor and it's producing enegery."
+is_in_scene = false
+
+[node name="PlaceholderSpriteForTouchInput" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive1"]
+position = Vector2(4, -20)
+texture = ExtResource("7_ecqng")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive1"]
+position = Vector2(4, -20)
+sprite_frames = SubResource("SpriteFrames_heu13")
+autoplay = "default"
+frame_progress = 0.272625
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive1"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="BioReactorInactive1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(52.0961, 55.0135)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "bio reactor"
+inspect_message = "A bio reactor. This one’s empty. Without enough energy the elevator won't work."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorInactive1"]
+position = Vector2(4.36703, -19.6814)
+texture = ExtResource("8_u5ll4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorInactive1"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="BioReactorActive2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(113.318, 27.6553)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "bio reactor"
+inspect_message = "A bio reactor - aka a mini power plant. It uses photosynthesis to generate energy. This one’s fueled and active. It delivers just enough energy to keep the station's most important systems alive."
+
+[node name="PlaceholderSpriteForTouch" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive2"]
+position = Vector2(4.36703, -19.6814)
+texture = ExtResource("8_u5ll4")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive2"]
+position = Vector2(4, -20)
+sprite_frames = SubResource("SpriteFrames_heu13")
+autoplay = "default"
+frame_progress = 0.272625
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive2"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="BioReactorInactive2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(113.318, 27.6553)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "bio reactor"
+inspect_message = "This bio reactor was active when I first entered the power core."
+is_in_scene = false
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorInactive2"]
+position = Vector2(4.36703, -19.6814)
+texture = ExtResource("8_u5ll4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorInactive2"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="BioReactorActive3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(171.331, 56.1974)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "bio reactor"
+inspect_message = "Reactor number three is up and running."
+is_in_scene = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive3"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="PlaceholderSpriteForTouch" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive3"]
+position = Vector2(4.36703, -19.6814)
+texture = ExtResource("8_u5ll4")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive3"]
+position = Vector2(4, -20)
+sprite_frames = SubResource("SpriteFrames_heu13")
+autoplay = "default"
+frame_progress = 0.272625
+
+[node name="BioReactorInactive3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(171.331, 56.1974)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "bio reactor"
+inspect_message = "This is the third bio reactor. It is also empty! Without enough power, big parts of the station will be affected."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorInactive3"]
+position = Vector2(4.36703, -19.6814)
+texture = ExtResource("8_u5ll4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorInactive3"]
+position = Vector2(4.33269, -0.410433)
+rotation = 1.58454
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="ObjectPowerCoreTerminalWires" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(282.928, 77.3372)
+texture = ExtResource("9_px7tc")
+
+[node name="ControlPanelWarning" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(228.913, 69.6615)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "reactor control panel"
+inspect_message = "The control panel’s flashing a big warning: ‘Insufficient power.’ Two reactors offline."
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanelWarning"]
+position = Vector2(15.16, -11.5267)
+texture = ExtResource("10_jhmjb")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanelWarning"]
+position = Vector2(15.1256, -1.12996)
+rotation = 1.99462
+shape = SubResource("CapsuleShape2D_rd7qv")
+
+[node name="ControlPanelOk" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(228.913, 69.6615)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "reactor control panel"
+inspect_message = "The screen is showing no errors. Everyhing is under control. Chuck and his friends are doing a great job."
+is_in_scene = false
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanelOk"]
+position = Vector2(15.16, -11.5267)
+texture = ExtResource("13_hni4r")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanelOk"]
+position = Vector2(15.1256, -1.12996)
+rotation = 1.99462
+shape = SubResource("CapsuleShape2D_rd7qv")
+
+[node name="ChuckThePlant1" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("13_tcu6s")]
+position = Vector2(-2.34328, 189.341)
+is_in_scene = false
+
+[node name="BrokenPlant1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(165.873, 113.097)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "dead plant"
+inspect_message = "It's a power plant in a broken pot. It's completely dried out. Did I knock these over on my way out yesterday? Wouldn’t be the strangest thing I’ve done after a Moon party."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BrokenPlant1"]
+position = Vector2(0, -8.47)
+texture = ExtResource("15_gs4o2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BrokenPlant1"]
+position = Vector2(-0.491799, -2.87451)
+rotation = 1.52857
+shape = SubResource("CapsuleShape2D_f86ga")
+
+[node name="BrokenPlant2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(212.624, 134.507)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "dead plant"
+inspect_message = "A dead power plant in a broken pot. It should not be here on the floor but installed in a bio reactor."
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BrokenPlant2"]
+position = Vector2(0, -8.45)
+texture = ExtResource("15_gs4o2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BrokenPlant2"]
+position = Vector2(-0.491799, -3.31143)
+rotation = 1.52857
+shape = SubResource("CapsuleShape2D_166mj")
+
+[node name="ChuckThePlant2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(26.1884, 187.601)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "Chuck, the second"
+inspect_message = "The plant from one of the reactors. A cousin of Chuck's!"
+inventory_item_texture = ExtResource("14_rugvv")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ChuckThePlant2"]
+position = Vector2(6.3767, -11.3252)
+texture = ExtResource("15_3dfs3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ChuckThePlant2"]
+position = Vector2(6.49903, 1.49475)
+rotation = 1.52857
+shape = SubResource("CapsuleShape2D_dst7q")
+
+[node name="ChuckThePlant3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(54.9438, 190.001)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_svgfr")
+display_name = "Chuck clone"
+inspect_message = "This is Chuck's clone."
+inventory_item_texture = ExtResource("14_rugvv")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ChuckThePlant3"]
+position = Vector2(6.3767, -11.3252)
+texture = ExtResource("15_3dfs3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ChuckThePlant3"]
+position = Vector2(6.49903, 1.49475)
+rotation = 1.52857
+shape = SubResource("CapsuleShape2D_dst7q")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

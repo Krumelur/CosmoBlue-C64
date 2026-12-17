@@ -1,0 +1,78 @@
+[gd_scene load_steps=8 format=3 uid="uid://bcl0b8u1lb8f7"]
+
+[ext_resource type="Script" uid="uid://2hxwy41fq10u" path="res://scenes/Intro/intro.gd" id="1_182bs"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_mhxpg"]
+[ext_resource type="Texture2D" uid="uid://dmuly16jl8kwl" path="res://assets/title.png" id="2_q3wq3"]
+[ext_resource type="FontFile" uid="uid://ex1wfovsg068" path="res://assets/fonts/Cyber-Time/Cyber_Time.ttf" id="3_aieg5"]
+[ext_resource type="AudioStream" path="res://assets/fx/intro_timing.ogg" id="4_mhxpg"]
+[ext_resource type="Texture2D" uid="uid://bl51amvrrweh6" path="res://assets/objects/object_shuttle_top_view.png" id="6_5tvp7"]
+[ext_resource type="Texture2D" uid="uid://djbi2jm0afst0" path="res://assets/rasterbar.png" id="7_5tvp7"]
+
+[node name="Intro" type="Node2D"]
+script = ExtResource("1_182bs")
+shuttle_bob_speed = 0.4
+scroll_speed = 100.0
+
+[node name="ColorRect" type="ColorRect" parent="."]
+custom_minimum_size = Vector2(320, 200)
+offset_right = 320.0
+offset_bottom = 200.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="StarField" parent="." instance=ExtResource("2_mhxpg")]
+z_as_relative = false
+position = Vector2(171.381, -22.8054)
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+speed_scale = 0.51
+
+[node name="ObjectShuttleTopView" type="Sprite2D" parent="."]
+position = Vector2(51.4318, 249.347)
+texture = ExtResource("6_5tvp7")
+
+[node name="Exhausts" parent="ObjectShuttleTopView" instance=ExtResource("2_mhxpg")]
+z_as_relative = false
+position = Vector2(2.92568, 12.8952)
+amount = 15
+lifetime = 0.75
+preprocess = 0.6
+explosiveness = 0.24
+randomness = 0.56
+lifetime_randomness = 0.24
+fract_delta = false
+emission_shape = 1
+emission_sphere_radius = 4.0
+radial_accel_min = 23.66
+radial_accel_max = 77.86
+
+[node name="Title" type="Sprite2D" parent="."]
+texture = ExtResource("2_q3wq3")
+centered = false
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_mhxpg")
+autoplay = true
+
+[node name="Scroller" type="Label" parent="."]
+z_index = 10
+offset_left = 276.282
+offset_top = 162.0
+offset_right = 4729.28
+offset_bottom = 194.0
+theme_override_colors/font_outline_color = Color(0, 0.0666667, 1, 1)
+theme_override_fonts/font = ExtResource("3_aieg5")
+theme_override_font_sizes/font_size = 11
+text = "*** It's time to press play on tape *** Respect to all retro game lovers *** COSMO BLUE - A SPACE ODOR MYSTERY *** Another fine release by Krumelur in the year 2025 *** This game has been almost five years in the making *** Enjoy pure retro feeling and teleport yourself back to the 1980s *** Experience unfair puzzles and die unexpected deaths -  but all with a smile on your face. *** Special greetz to the crew: HK, L!A, R@pHi *** Tap screen to continue or stay around until the beat stops! ***"
+
+[node name="ShuttleTarget" type="Marker2D" parent="."]
+position = Vector2(46.1922, 82.981)
+
+[node name="Rasterbar1" type="Sprite2D" parent="."]
+z_index = 1
+position = Vector2(0, 166)
+texture = ExtResource("7_5tvp7")
+centered = false
+
+[connection signal="finished" from="Music" to="." method="on_music_finished"]

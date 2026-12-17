@@ -1,0 +1,49 @@
+[gd_scene load_steps=6 format=3 uid="uid://dus660tfjb4ds"]
+
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="1_duvbc"]
+[ext_resource type="Texture2D" uid="uid://c3d0uusnf330f" path="res://assets/tiles/tile_flooded_1.png" id="2_ysan8"]
+[ext_resource type="Texture2D" uid="uid://6f6nebgyco6s" path="res://assets/tiles/tile_flooded_2.png" id="3_pphqi"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ljnim"]
+radius = 3.84271
+height = 19.2328
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_5ct24"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_ysan8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_pphqi")
+}],
+"loop": true,
+"name": &"default",
+"speed": 2.0
+}]
+
+[node name="FloodedTile1" type="StaticBody2D"]
+y_sort_enabled = true
+position = Vector2(165.203, 78.5943)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("1_duvbc")
+display_name = "flooded floor"
+
+[node name="Sprite" type="Sprite2D" parent="."]
+y_sort_enabled = true
+texture = ExtResource("2_ysan8")
+offset = Vector2(0, 10)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0.411017, 8.24454)
+rotation = 1.40848
+shape = SubResource("CapsuleShape2D_ljnim")
+disabled = true
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+y_sort_enabled = true
+sprite_frames = SubResource("SpriteFrames_5ct24")
+autoplay = "default"
+frame_progress = 0.14471
+offset = Vector2(0, 10.1)

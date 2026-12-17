@@ -1,0 +1,183 @@
+[gd_scene load_steps=13 format=4 uid="uid://cqa07k3slufqw"]
+
+[ext_resource type="Script" uid="uid://cx1sh5wd4l1gj" path="res://scenes/rooms/SpaceStationFloor2/Closet/closet.gd" id="1_kfa68"]
+[ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_uuq38"]
+[ext_resource type="TileSet" uid="uid://crr8eh12bod5x" path="res://resources/tileset.tres" id="3_cn6br"]
+[ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="4_tanca"]
+[ext_resource type="Script" uid="uid://de6ms1j5016x7" path="res://scenes/ingame_main/room_object.gd" id="5_oaec8"]
+[ext_resource type="Texture2D" uid="uid://cuto8bkhpxq8s" path="res://assets/objects/object_slidingdoor_4.png" id="6_tpkww"]
+[ext_resource type="Texture2D" uid="uid://hljvn71e8cj" path="res://assets/objects/object_cabinet_full_height.png" id="7_qvop3"]
+[ext_resource type="Texture2D" uid="uid://cd3bj0hbmno5c" path="res://assets/objects/object_cardboard_box.png" id="13_0uc7v"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
+vertices = PackedVector2Array(110.117, 72.4062, 109.719, 69.2188, 113.25, 71.7969, 161.992, 115.883, 96.6172, 83.2422, 104.211, 80.1797, 211.07, 69.3906, 231.188, 79.8203, 207.938, 70.0781, 203.359, 68.6094, 123.453, 70.2188, 186.789, 56.7891, 189.344, 59.6016, 108.031, 77.3125, 119.594, 71.9219, 126.789, 61.6016, 126.039, 59.9297, 159.75, 42.7812, 126.273, 66.3672, 117.469, 72.25)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 3, 8), PackedInt32Array(9, 8, 3), PackedInt32Array(10, 11, 12, 3, 5, 13, 14), PackedInt32Array(12, 9, 3), PackedInt32Array(15, 16, 17, 11), PackedInt32Array(18, 15, 11), PackedInt32Array(13, 0, 2, 19), PackedInt32Array(10, 18, 11), PackedInt32Array(14, 13, 19)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(79.4708, 79.1663, 162.032, 120.381, 239.867, 79.8226, 159.767, 38.2893)])
+parsed_geometry_type = 1
+parsed_collision_mask = 4294967294
+agent_radius = 4.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_kkvys"]
+radius = 6.20044
+height = 28.0194
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_chon0"]
+radius = 6.1409
+height = 23.1324
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_5xq8e"]
+radius = 3.98503
+height = 13.557
+
+[node name="Closet" type="Node2D"]
+script = ExtResource("1_kfa68")
+display_name = "closet"
+
+[node name="MenuArea" type="ColorRect" parent="."]
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 200.0
+color = Color(0, 0, 0, 1)
+
+[node name="PositioningNode" type="Node2D" parent="."]
+position = Vector2(-4.81708, 33.3985)
+
+[node name="StarField" parent="PositioningNode" instance=ExtResource("2_uuq38")]
+z_as_relative = false
+position = Vector2(316.289, 28.4398)
+rotation = 1.11701
+amount = 25
+lifetime = 13.0
+preprocess = 13.0
+
+[node name="TileMaps" type="Node2D" parent="PositioningNode"]
+
+[node name="TileMapFloor" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(0, 0.136673)
+tile_map_data = PackedByteArray("AAD+/woACQADAAAAAAD+/wsACQADAAAAAAD+/wkACQADAAAAAAD//wkACQADAAAAAAAAAAkACQADAAAAAAAAAAoACQADAAAAAAAAAAsACQADAAAAAAD//wsACQADAAAAAAD//woACQADAAAAAAD+/wgACQADAAAAAAD//wgACQADAAAAAAAAAAgACQADAAAAAAD+/wcACQADAAAAAAD//wcACQADAAAAAAAAAAcACQADAAAAAAABAAcACQADAAAAAAABAAgACQADAAAAAAABAAkACQADAAAAAAABAAoACQADAAAAAAABAAsACQADAAAAAAACAAcACQADAAAAAAACAAgACQADAAAAAAACAAkACQADAAAAAAACAAoACQADAAAAAAACAAsACQADAAAAAAA=")
+tile_set = ExtResource("3_cn6br")
+
+[node name="TileMapWalls" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD+/wYACgAFAAEAAAAAAAYACgAFAAEAAAD//wYACgAFAAEAAAABAAYACgAFAAEAAAACAAYACgAFAAEAAAADAAcACgAGAAEAAAADAAgACgAGAAEAAAADAAkACgAGAAEAAAADAAoACgAGAAEAAAADAAsACgAGAAEAAAA=")
+tile_set = ExtResource("3_cn6br")
+
+[node name="TileMapWallDecorations" type="TileMapLayer" parent="PositioningNode/TileMaps"]
+y_sort_enabled = true
+position = Vector2(-1.37251, -10.3124)
+tile_set = ExtResource("3_cn6br")
+
+[node name="RoomBoundaries" type="StaticBody2D" parent="PositioningNode"]
+position = Vector2(0.468, 0)
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="PositioningNode/RoomBoundaries"]
+build_mode = 1
+polygon = PackedVector2Array(79.5279, 79.1663, 159.463, 120.119, 240.055, 79.0351, 158.973, 38.3219)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="PositioningNode"]
+navigation_polygon = SubResource("NavigationPolygon_wgca3")
+use_edge_connections = false
+
+[node name="RoomElements" type="Node2D" parent="PositioningNode/NavigationRegion2D"]
+y_sort_enabled = true
+
+[node name="Player" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("4_tanca")]
+position = Vector2(187.512, 65.0728)
+collision_mask = 2
+safe_margin = 0.1
+
+[node name="DoorToRecreationRoom" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(193.115, 48.0576)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_oaec8")
+display_name = "recreation room"
+
+[node name="MarkerDoorToRecreationRoom" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToRecreationRoom"]
+position = Vector2(-5.33841, 16.8301)
+gizmo_extents = 20.4
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToRecreationRoom"]
+position = Vector2(7.64766, -11.5256)
+texture = ExtResource("6_tpkww")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToRecreationRoom"]
+position = Vector2(8.75322, 7.46562)
+rotation = 2.14239
+shape = SubResource("CapsuleShape2D_kkvys")
+
+[node name="Cabinet" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(83.0858, 73.1102)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_oaec8")
+display_name = "cabinet"
+inspect_message = "A cabinet filled with so much stuff, I'm scared to even open its doors."
+
+[node name="FullHeightCabinet" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Cabinet"]
+position = Vector2(11.437, -13.6375)
+texture = ExtResource("7_qvop3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Cabinet"]
+position = Vector2(11.815, -0.102736)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_chon0")
+
+[node name="CardboardBox" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(146.877, 98.049)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_oaec8")
+display_name = "box"
+inspect_message = "Just some old stuff. I should really clean this up one day."
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CardboardBox"]
+position = Vector2(6.86967, -3.86664)
+texture = ExtResource("13_0uc7v")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CardboardBox"]
+position = Vector2(6.95053, 0.128708)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_5xq8e")
+
+[node name="CardboardBox2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(156.59, 108.418)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_oaec8")
+display_name = "stuff"
+inspect_message = "Nothing useful."
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CardboardBox2"]
+position = Vector2(6.86967, -3.86664)
+texture = ExtResource("13_0uc7v")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CardboardBox2"]
+position = Vector2(6.95053, 0.128708)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_5xq8e")
+
+[node name="CardboardBox3" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(170.634, 96.0801)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_oaec8")
+display_name = "krumelur"
+inspect_message = "A box from Sweden full of decorative things. Nothing interesting."
+can_move = true
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CardboardBox3"]
+position = Vector2(6.86967, -3.86664)
+texture = ExtResource("13_0uc7v")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CardboardBox3"]
+position = Vector2(6.95053, 0.128708)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_5xq8e")
+
+[connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]
