@@ -65,7 +65,7 @@ The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, 
 
 **The game logic is a small script language.** [scripts/home.py](scripts/home.py) is a nearly line-by-line translation of `livingroom.gd` and `kitchen.gd`. It is a Python DSL that [tools/cbscript.py](tools/cbscript.py) compiles into bytecode for the engine's interpreter.
 
-**The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
+**The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. So the text covers less of the room, every room sits 24 pixels lower than in the original. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
 
 The engine is about 4 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype is a single 25 KB file.
 
