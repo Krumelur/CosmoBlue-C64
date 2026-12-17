@@ -34,6 +34,16 @@ Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot 
 
 The decisions for the full port are in `PLAN.md` (EasyFlash first, chapter codes, all mini-games, all rooms, one graphics pass, 1351 mouse, sound later). The work is split into GitHub milestones and issues (`gh issue list`). Pick an issue, work on it, and mention it in the commit (`Fixes #N` only when it is really done and tested on the C64 Ultimate).
 
+Every issue has a model label:
+- `model:opus`: engine, graphics quality, review, puzzle logic with deadlock risk, architecture.
+- `model:sonnet`: mechanical work, such as room logic translated from a template, conversion scripts, batch work and docs.
+
+New issues get a model label when they are created.
+
+When René says "work on issue X" (or "Arbeite an Issue X"), read the issue's model label and start a separate session with that model and a self-contained brief. If the issue has no label, ask René which model to use.
+
+A session can only start sessions with the same or a cheaper model, so the coordinating session should run on Opus.
+
 ## Layout
 
 - `src/engine/main.s`: the whole engine in one ca65 file (IRQ, cursor, walking, occlusion, script VM, text, inventory bar). `src/engine/game.cfg`: memory map.
