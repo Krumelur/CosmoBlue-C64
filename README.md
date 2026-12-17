@@ -78,17 +78,16 @@ You need macOS or Linux with:
 - [Godot 4.7](https://godotengine.org/download/)
 - Python 3
 
-Clone this repo and the original game **next to each other**:
+The rooms are rendered from [godot/](godot), a copy of the original Godot project that the C64 version changes where it needs to (see [godot/SOURCE.md](godot/SOURCE.md)). Nothing else has to be cloned:
 
 ```sh
-git clone https://github.com/Krumelur/CosmoBlue-Godot-OSS.git
 git clone https://github.com/Krumelur/CosmoBlue-C64.git
 cd CosmoBlue-C64
 make setup     # Python venv with Pillow
 make game      # builds build/game.prg and build/cosmoblue.d64, starts VICE
 ```
 
-The paths to Godot, VICE and the Godot project are variables in the [Makefile](Makefile) (`GODOT`, `VICE`, `C1541`, `COSMOBLUE_GODOT`).
+The paths to Godot and VICE are variables in the [Makefile](Makefile) (`GODOT`, `VICE`, `C1541`).
 
 - `make gametest` plays through the story start automatically in VICE, using its remote monitor, and saves screenshots to `build/st_*.png`.
 - `make deploy` sends the game over the network to a **C64 Ultimate** and starts it. See [the next section](#send-it-to-a-c64-ultimate-over-the-network).
@@ -134,4 +133,4 @@ The plan for the full game is in [PLAN.md](PLAN.md) and in the [milestones](http
 
 ## License
 
-The code in this repository is available under the [MIT License](LICENSE). The graphics are derived from the original artwork by René Ruppert and are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), like the artwork of [CosmoBlue-Godot-OSS](https://github.com/Krumelur/CosmoBlue-Godot-OSS). Cosmo Blue's story and texts are mine as well. If you build something with this, I'd love a credit and a note.
+The code in this repository is available under the [MIT License](LICENSE). The graphics are derived from the original artwork by René Ruppert and are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), like the artwork of [CosmoBlue-Godot-OSS](https://github.com/Krumelur/CosmoBlue-Godot-OSS). The Godot project in [godot/](godot) keeps its own [LICENSE](godot/LICENSE) and [third-party notices](godot/THIRD_PARTY_NOTICES.md). Cosmo Blue's story and texts are mine as well. If you build something with this, I'd love a credit and a note.

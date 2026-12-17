@@ -6,13 +6,12 @@
 #   make deploy     send the game to a C64 Ultimate over the network and run it
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
-# and the Godot project cloned next to this repo (../CosmoBlue-Godot-OSS).
+# The rooms are rendered from the Godot working copy in godot/.
 
 VICE    ?= /Applications/vice-arm64-gtk3-3.9/bin/x64sc
 C1541   ?= /Applications/vice-arm64-gtk3-3.9/bin/c1541
 GODOT   ?= /Applications/Godot.app/Contents/MacOS/Godot
-COSMOBLUE_GODOT ?= $(abspath ../CosmoBlue-Godot-OSS/Godot)
-export GODOT COSMOBLUE_GODOT
+export GODOT
 
 PY = .venv/bin/python
 VICEFLAGS = -config vicerc -pal -autostartprgmode 1
@@ -27,7 +26,7 @@ setup:
 
 build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
-	$(PY) tools/playerspr.py $(COSMOBLUE_GODOT)/assets/player/player.png build
+	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
 build/game.prg: src/engine/main.s src/engine/game.cfg scripts/home.py tools/build_game.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr
 	./build.sh

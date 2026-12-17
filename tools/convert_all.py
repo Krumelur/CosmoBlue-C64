@@ -189,6 +189,7 @@ def icon_sheet(items, dest):
 def main():
     args = sys.argv[1:]
     force = "--force" in args
+    bg.ensure_project()
     only = [a.lower() for a in args if not a.startswith("--")]
     os.makedirs(ROOMS_OUT, exist_ok=True)
     rooms = read_rooms()
@@ -210,6 +211,11 @@ def main():
             skipped.append((name, "closet, skipped"))
             continue
         if only and name.lower() not in only:
+            # keep the sheets complete: reuse this room's last conversion
+            out = os.path.join(ROOMS_OUT, name)
+            if os.path.exists(os.path.join(out, "c64.png")):
+                chapters.setdefault(chap, []).append(
+                    (name, os.path.join(out, "orig.png"), os.path.join(out, "c64.png")))
             continue
         try:
             orig = render_orig(scene, name, force)

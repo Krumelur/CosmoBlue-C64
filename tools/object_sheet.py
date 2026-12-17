@@ -8,7 +8,7 @@ import os, sys
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.path.abspath(os.environ.get("COSMOBLUE_GODOT", os.path.join(ROOT, "..", "CosmoBlue-Godot-OSS", "Godot")))
+GODOT = os.path.join(ROOT, "godot")      # C64 working copy of the Godot project
 ART = os.path.join(ROOT, "art", "objects")
 OUT = os.path.join(ROOT, "build", "review")
 S, PAD, LABEL = 2, 6, 10

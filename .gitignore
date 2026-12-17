@@ -1,3 +1,7 @@
 build/
 .venv/
 .c64u
+
+# Godot editor/import cache of the working copy
+godot/.godot/
+godot/*.translation

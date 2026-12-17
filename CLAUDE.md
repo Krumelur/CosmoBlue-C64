@@ -14,7 +14,7 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 ## Repos
 
 - This repo: `/Users/rene/Develop/CosmoBlue-C64`, public, github.com/Krumelur/CosmoBlue-C64.
-- The original Godot project must be cloned next to it: `../CosmoBlue-Godot-OSS/Godot` (override with `COSMOBLUE_GODOT`). The build renders its rooms with Godot. Never change the Godot repo.
+- `godot/` is a one-time copy of the original Godot project (CosmoBlue-Godot-OSS at `efd00b9`, see `godot/SOURCE.md`). It is the source of the C64 version from now on: the build renders the rooms from it, and C64 simplifications (walls, object positions, walk area) are made directly in its scenes. The original repo `../CosmoBlue-Godot-OSS` is never changed and not needed by the build; it is only a reference.
 
 ## Commands
 
@@ -54,9 +54,21 @@ The decisions for the full port are in `PLAN.md` (EasyFlash first, chapter codes
 - **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF flag, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
 - **Visibility flags** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table.
 
+## Changing a room for the C64 (conversion workflow)
+
+The pipeline: scene in `godot/` → Godot renders it (`tools/capture_room.gd`) → `tools/mcstyle.py` converts the render to multicolor → `tools/build_game.py` (game) or `tools/convert_all.py` (review sheets).
+
+- **Content changes go into the scene in `godot/`**, never into the pipeline: tiles (walls, floor), object positions, the walk area. The scene stays a normal Godot scene, so René can open `godot/` in the Godot editor and see or change the same thing.
+- `tools/tscn.py` edits scenes from Python and only touches the changed lines: `tscn.py show <scene> [Layer]` prints a tile layer as a grid; in Python `Scene(path)` has `tiles/set_tiles`, `position/set_position/move` (in floor tiles), `cell_point` (map point to pixel) and `bake_nav(outline)`.
+- **The walk area must fit the picture.** After moving objects or changing the floor, rebake it: `scene.bake_nav(outline)` (or `tscn.py bake <scene>` with the scene's own outline). It runs `tools/bake_nav.gd`, which does what the editor's "Bake NavigationPolygon" does: the outline minus the room objects' colliders. Check it with an overlay of the polygons on the C64 render (see `build/review/control_room_nav.png`).
+- Markers (walk targets, `Marker…`) must stay inside the walk area.
+- Colour-only options per room (flat or two-tone walls, no shading) are in `tools/room_style.py`.
+- After a change: `tools/convert_all.py <room>` re-renders one room (`--force` ignores the render cache), look at `build/review/rooms/<room>/c64.png`; for rooms in the game also `make` and `make gametest`. Delete `build/gen/<Room>` to force a re-render in the game build.
+- Record every change of a scene in `godot/C64_CHANGES.md` (room, what, why), so it stays clear what differs from the original.
+
 ## Adding a room
 
-1. Read the room's `.tscn` and `.gd` in the Godot project.
+1. Read the room's `.tscn` and `.gd` in `godot/`.
 2. Add `room("Name", "res://...tscn")` and translate its logic into the DSL, as in `scripts/home.py`. Doors are objects named `DoorTo<Room>`, the target marker `MarkerDoorTo<Room>`.
 3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
 4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).

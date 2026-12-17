@@ -24,8 +24,8 @@ from c64lib import load_indexed, reduce_cells, to_index, PAL  # noqa: E402
 import lz                                                     # noqa: E402
 
 GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
-# The Godot project of Cosmo Blue (https://github.com/Krumelur/CosmoBlue-Godot-OSS), cloned next to this repo.
-GODOT_PROJECT = os.path.abspath(os.environ.get("COSMOBLUE_GODOT", os.path.join(ROOT, "..", "CosmoBlue-Godot-OSS", "Godot")))
+# The C64 working copy of the Godot project (godot/, see godot/SOURCE.md). The rooms are rendered from it.
+GODOT_PROJECT = os.path.join(ROOT, "godot")
 PY = sys.executable
 GEN = os.path.join(ROOT, "build", "gen")
 ROOM_H = 176
@@ -76,7 +76,6 @@ def capture(room, tag, hide, show, objects=False):
         if objects:
             cmd.append("objects")
         cmd.append(f"shift={room.shift}")
-        cmd += room_style.capture_args(room.name)
         run(cmd)
     kla = prefix + ".kla"
     if not os.path.exists(kla) or os.path.getmtime(kla) < os.path.getmtime(prefix + "_bg.png"):
@@ -201,15 +200,17 @@ def icon_tile(name):
 
 
 # ------------------------------------------------------------------ main -----------------
-def main():
+def ensure_project():
     if not os.path.exists(os.path.join(GODOT_PROJECT, "project.godot")):
-        raise SystemExit(f"Godot project not found at {GODOT_PROJECT}\n"
-                         "Clone https://github.com/Krumelur/CosmoBlue-Godot-OSS next to this repo "
-                         "or set COSMOBLUE_GODOT=/path/to/CosmoBlue-Godot-OSS/Godot")
+        raise SystemExit(f"Godot project not found at {GODOT_PROJECT}")
     if not os.path.isdir(os.path.join(GODOT_PROJECT, ".godot", "imported")):
         print("importing the Godot project once (textures for the room renders)...")
         subprocess.run([GODOT, "--headless", "--path", GODOT_PROJECT, "--import"],
                        capture_output=True, text=True)
+
+
+def main():
+    ensure_project()
     for path in sys.argv[1:]:
         spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
         mod = importlib.util.module_from_spec(spec)

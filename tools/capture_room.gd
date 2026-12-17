@@ -109,6 +109,9 @@ func _export_objects(scene: Node, prefix: String) -> void:
 	RenderingServer.set_default_clear_color(Color(1, 0, 1))
 	if tilemaps: tilemaps.visible = false
 	if menu: menu.visible = false
+	var stars := scene.find_child("StarField", true, false) as CanvasItem
+	var stars_vis := stars.visible if stars else false
+	if stars: stars.visible = false
 	for o in objs:
 		var info: Dictionary = objinfo[o.name].duplicate()
 		info["name"] = String(o.name)
@@ -141,6 +144,7 @@ func _export_objects(scene: Node, prefix: String) -> void:
 		c.visible = saved[c]
 	if tilemaps: tilemaps.visible = true
 	if menu: menu.visible = true
+	if stars: stars.visible = stars_vis
 	RenderingServer.set_default_clear_color(Color(0, 0, 0))
 	var f := FileAccess.open(prefix + "_room.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "  "))
@@ -178,18 +182,6 @@ func capture() -> void:
 		var player_node := scene.find_child("Player", true, false)
 		for child in scene.get_children():
 			_walk_replace(child, player_node)
-	# retile=Layer:ax,ay>bx,by;...  replace atlas tiles (fixes wrong tiles in the scene data)
-	var rt := str(opts.get("retile", ""))
-	if rt != "":
-		var rparts: PackedStringArray = rt.split(":")
-		var layer := scene.find_child(rparts[0], true, false) as TileMapLayer
-		for rule in rparts[1].split(";", false):
-			var ab: PackedStringArray = rule.split(">")
-			var a: PackedStringArray = ab[0].split(",")
-			var b: PackedStringArray = ab[1].split(",")
-			for cell in layer.get_used_cells():
-				if layer.get_cell_atlas_coords(cell) == Vector2i(int(a[0]), int(a[1])):
-					layer.set_cell(cell, layer.get_cell_source_id(cell), Vector2i(int(b[0]), int(b[1])))
 	for spec in str(opts.get("frame", "")).split(",", false):
 		var parts: PackedStringArray = spec.split(":")
 		var holder := scene.find_child(parts[0], true, false)
@@ -215,8 +207,15 @@ func capture() -> void:
 		tilemaps.visible = false
 	if menu:
 		menu.visible = false
+	# the star field is background, not an object (its stars would end up in the mask)
+	var stars := scene.find_child("StarField", true, false) as CanvasItem
+	var stars_vis := stars.visible if stars else false
+	if stars:
+		stars.visible = false
 	await _frames(4)
 	root.get_texture().get_image().save_png(args[1] + "_obj.png")
+	if stars:
+		stars.visible = stars_vis
 	if tilemaps:
 		tilemaps.visible = true
 	if menu:
@@ -240,6 +239,8 @@ func capture() -> void:
 		deco_layer.visible = false
 	if walls_layer:
 		walls_layer.visible = false
+	if stars:
+		stars.visible = false
 	await _frames(4)
 	root.get_texture().get_image().save_png(args[1] + "_floormask.png")
 	if walls_layer:
@@ -248,5 +249,7 @@ func capture() -> void:
 		floor_layer.visible = false
 	await _frames(4)
 	root.get_texture().get_image().save_png(args[1] + "_wallmask.png")
+	if stars:
+		stars.visible = stars_vis
 	print("captured ", args[1], " size=", root.get_texture().get_size())
 	quit()

@@ -73,7 +73,7 @@ def main():
             break
     corner = corner or W // 2
     wall_x = [x // 2 for y in range(H) for x in range(hw) if wallm[y][x]]
-    left_x, right_x = min(wall_x), max(wall_x)
+    left_x, right_x = (min(wall_x), max(wall_x)) if wall_x else (0, W - 1)   # VR rooms have no walls
 
     # --- 1) environment, re-shaded at 160 ---------------------------------------
     kind = [[None] * W for _ in range(H)]     # "wall", "floor", "carpet" or None
@@ -100,6 +100,13 @@ def main():
                 carpetish = c == CARPET or (c == WALL and (CARPET in (a, b) or (
                     0 < y < H - 1 and env[y - 1][2 * x] == CARPET and env[y + 1][2 * x] == CARPET)))
                 kind[y][x] = "carpet" if carpetish else "floor"
+
+    if plainwalls:    # single texture pixels left inside a wall (where floor tiles reach under it)
+        for y in range(1, H - 1):
+            for x in range(1, W - 1):
+                if kind[y][x] != "wall" and wallm[y][2 * x] and kind[y - 1][x] == kind[y + 1][x] == \
+                        kind[y][x - 1] == kind[y][x + 1] == "wall":
+                    kind[y][x], base[y][x] = "wall", WALLC
 
     pts = [(x, y) for y in range(H) for x in range(W) if kind[y][x] == "carpet"] or \
           [(x, y) for y in range(H) for x in range(W) if kind[y][x] == "floor"] or \
