@@ -45,6 +45,11 @@ gametest: build/game.prg
 deploy: build/game.prg
 	tools/c64u.sh run build/game.prg
 
+# Review pass: convert all rooms/objects/icons into build/review (previews only).
+review:
+	$(PY) tools/convert_all.py
+	$(PY) tools/object_sheet.py
+
 # Toolchain smoke test: text + a joystick-driven sprite.
 build/hello.prg: src/hello.s src/prg.cfg
 	mkdir -p build
@@ -57,4 +62,4 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all setup game gametest deploy hello clean
+.PHONY: all setup game gametest deploy review hello clean

@@ -15,6 +15,19 @@ W, H = 160, 200
 WALL, FLOOR, CARPET, VOID = 12, 11, 15, 0
 
 
+FAMILY = {}
+for fam, cols in enumerate(((0, 11, 12, 15, 1), (6, 4, 14), (3,), (9, 2, 8, 10, 7), (5, 13))):
+    for c in cols:
+        FAMILY[c] = fam
+
+
+def shade(c, d):
+    """Re-shading may only change brightness, not hue: d if it is in c's colour family
+    (black only for greys), else c. Keeps e.g. purple walls from turning cyan and
+    blue floors from turning black."""
+    return d if FAMILY.get(c) == FAMILY.get(d) else c
+
+
 def band(t, x, y, base, other):
     """Calm C64-style shading: solid base, a checkerboard transition band, solid other."""
     if t < 0.4:
@@ -65,7 +78,16 @@ def main():
     for y in range(H):
         for x in range(W):
             a, b = env[y][2 * x], env[y][2 * x + 1]
-            c = a if a == b else (0 if 0 in (a, b) else a)
+            if a == b:
+                c = a
+            elif 0 in (a, b):
+                # hires dither with black (e.g. 50 % floor stripes): keep it as an MC
+                # checkerboard instead of turning the whole area black
+                # (a checkerboard flips between rows; a vertical 1-px line does not)
+                flipped = lambda yy: 0 <= yy < H and (env[yy][2 * x], env[yy][2 * x + 1]) == (b, a)
+                c = (a or b) if (flipped(y - 1) or flipped(y + 1)) and (x + y) & 1 else 0
+            else:
+                c = a
             base[y][x] = c
             if wallm[y][2 * x] and c == WALLC:
                 kind[y][x] = "wall"
@@ -75,7 +97,8 @@ def main():
                 kind[y][x] = "carpet" if carpetish else "floor"
 
     pts = [(x, y) for y in range(H) for x in range(W) if kind[y][x] == "carpet"] or \
-          [(x, y) for y in range(H) for x in range(W) if kind[y][x] == "floor"]
+          [(x, y) for y in range(H) for x in range(W) if kind[y][x] == "floor"] or \
+          [(W // 2, H // 2)]          # no floor at all (e.g. VR rooms)
     ccx = sum(p[0] for p in pts) / len(pts)
     ccy = sum(p[1] for p in pts) / len(pts)
     dmax = max([abs(x - ccx) + abs(y - ccy) for y in range(H) for x in range(W)
@@ -88,16 +111,16 @@ def main():
             if k == "wall":
                 if x <= corner:   # left wall: in shadow, only its far end darkens
                     t = (corner - x) / max(1, corner - left_x)
-                    lo[y][x] = band((t - 0.55) / 0.45 * 0.9, x, y, c, DARKER[c])
+                    lo[y][x] = band((t - 0.55) / 0.45 * 0.9, x, y, c, shade(c, DARKER[c]))
                 else:             # right wall: lit
                     t = (x - corner) / max(1, right_x - corner)
-                    lo[y][x] = band(1 - t * 1.4 + 0.2, x, y, c, LIGHTER[c])
+                    lo[y][x] = band(1 - t * 1.4 + 0.2, x, y, c, shade(c, LIGHTER[c]))
             elif k == "floor":
                 d = abs(x - ccx) + abs(y - ccy)
                 t = (d / dmax - 0.72) / 0.28 if y > ccy - 8 else 0
                 if any(0 <= y - j and kind[y - j][x] == "wall" for j in (1, 2)):
                     t = max(t, 0.5)               # contact shadow along the walls
-                lo[y][x] = band(t, x, y, c, DARKER[c])
+                lo[y][x] = band(t, x, y, c, shade(c, DARKER[c]))
             elif k == "carpet":
                 dot = (y % 4 == 1) and ((x + (y // 4) * 2) % 4 == 0)
                 lo[y][x] = WALL if dot else CARPET
@@ -120,7 +143,7 @@ def main():
                         if kind[sy][sx] == "carpet":
                             lo[sy][sx] = WALL
                         elif kind[sy][sx] == "floor" and (sx + sy) & 1:
-                            lo[sy][sx] = DARKER[base[sy][sx]]
+                            lo[sy][sx] = shade(base[sy][sx], DARKER[base[sy][sx]])
 
     # --- 3) objects: silhouette stays black, inner lines become darker shades ----
     def is_sil(y, x):
@@ -173,9 +196,19 @@ def main():
                 c = a if ma else b
             lo[y][x] = c
 
+    before = [row[:] for row in lo]
     bitmap, screen, colram, clash = reduce_cells(lo)
-    write_koala(out + ".kla", bitmap, screen, colram)
+    # pixels the 4-colours-per-cell limit changed: where objects look different in this room
+    from PIL import Image as _I
     save_preview(lo, out + "_c64.png")
+    im = _I.open(out + "_c64.png").convert("RGB").resize((W * 2, H))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            if before[y][x] != lo[y][x]:
+                px[2 * x, y] = px[2 * x + 1, y] = (255, 0, 0)
+    im.save(out + "_clash.png")
+    write_koala(out + ".kla", bitmap, screen, colram)
     print(f"{out}: wallcolour={WALLC} corner={corner} walls={left_x}..{right_x} centre=({ccx:.0f},{ccy:.0f}) clashes={clash}")
 
 
