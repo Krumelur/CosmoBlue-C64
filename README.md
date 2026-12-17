@@ -128,12 +128,9 @@ With a network password, add `-H "X-Password: yourpassword"` to the command.
 
 ## Status
 
-This is a prototype. The engine and the pipeline work end to end for two rooms. Next:
+This is a prototype. The engine and the pipeline work end to end for two rooms.
 
-- The remaining rooms, items and puzzles of the original game
-- Decide between disk (with a fast loader) and an EasyFlash cartridge
-- Sound
-- Minigames, possibly simplified
+The plan for the full game is in [PLAN.md](PLAN.md) and in the [milestones](https://github.com/Krumelur/CosmoBlue-C64/milestones): first an analysis of all rooms and one graphics pass for the whole game, then the engine for the full game on an EasyFlash cartridge, then one chapter after the other, each as its own release. Sound comes after that, and a disk version is a bonus at the end.
 
 ## License
 

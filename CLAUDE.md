@@ -30,6 +30,10 @@ Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot 
 
 **VICE: always pass `-config vicerc` (the repo's file). Never touch `~/.config/vice/vicerc`.**
 
+## Plan and issues
+
+The decisions for the full port are in `PLAN.md` (EasyFlash first, chapter codes, all mini-games, all rooms, one graphics pass, 1351 mouse, sound later). The work is split into GitHub milestones and issues (`gh issue list`). Pick an issue, work on it, and mention it in the commit (`Fixes #N` only when it is really done and tested on the C64 Ultimate).
+
 ## Layout
 
 - `src/engine/main.s`: the whole engine in one ca65 file (IRQ, cursor, walking, occlusion, script VM, text, inventory bar). `src/engine/game.cfg`: memory map.
@@ -57,7 +61,7 @@ Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot 
 3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
 4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).
 
-**Known limit:** everything is in RAM at once. With more rooms the program will no longer fit below $8F00. The next big step is a loader that reads rooms from disk.
+**Known limit:** everything is in RAM at once. With more rooms the program will no longer fit below $8F00. The next big step is the EasyFlash cartridge, which holds the rooms in flash banks (see the issues of milestone 1).
 
 ## Rules
 
