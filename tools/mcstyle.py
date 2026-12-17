@@ -59,6 +59,15 @@ def main():
         im = Image.open(prefix + name).convert("RGB").load()
         return [[im[x, y] != (255, 0, 255) for x in range(hw)] for y in range(H)]
     wallm, floorm = layer("_wallmask.png"), layer("_floormask.png")
+    if "--thinlines" in sys.argv:
+        # Two tile outlines lying directly on top of each other (a 2 px black line between
+        # two rows of floor tiles) read as a crack on the C64: keep only the upper one.
+        for img in (env, full):
+            for y in range(2, H - 1):
+                for x in range(hw):
+                    if floorm[y][x] and not mask[y][x] and img[y][x] == 0 and img[y - 1][x] == 0 \
+                            and img[y - 2][x] != 0 and img[y + 1][x] != 0:
+                        img[y][x] = img[y + 1][x]
 
     # --- room geometry -------------------------------------------------------
     wall_cols = Counter(env[y][x] for y in range(H) for x in range(hw) if wallm[y][x] and env[y][x])
@@ -113,8 +122,6 @@ def main():
           [(W // 2, H // 2)]          # no floor at all (e.g. VR rooms)
     ccx = sum(p[0] for p in pts) / len(pts)
     ccy = sum(p[1] for p in pts) / len(pts)
-    dmax = max([abs(x - ccx) + abs(y - ccy) for y in range(H) for x in range(W)
-                if kind[y][x] == "floor"] or [1])
 
     lo = [[0] * W for _ in range(H)]
     for y in range(H):
@@ -132,10 +139,10 @@ def main():
                     t = (x - corner) / max(1, right_x - corner)
                     lo[y][x] = band(1 - t * 1.4 + 0.2, x, y, c, shade(c, LIGHTER[c]))
             elif k == "floor":
-                d = abs(x - ccx) + abs(y - ccy)
-                t = (d / dmax - 0.72) / 0.28 if y > ccy - 8 else 0
-                if any(0 <= y - j and kind[y - j][x] == "wall" for j in (1, 2)):
-                    t = max(t, 0.5)               # contact shadow along the walls
+                # flat like the original; only a thin contact shadow along the walls
+                # (no darkening towards the edges: on grey floors it went black and cut
+                # dithered notches into the corners)
+                t = 0.5 if any(0 <= y - j and kind[y - j][x] == "wall" for j in (1, 2)) else 0
                 lo[y][x] = band(t, x, y, c, shade(c, DARKER[c]))
             elif k == "carpet":
                 dot = (y % 4 == 1) and ((x + (y // 4) * 2) % 4 == 0)
@@ -143,23 +150,8 @@ def main():
             else:
                 lo[y][x] = c
 
-    # --- 2) object shadows on the floor (light from the upper left) -------------
-    omask = [[mask[y][2 * x] or mask[y][2 * x + 1] for x in range(W)] for y in range(H)]
-    for x in range(W if not noshade else 0):
-        bottom = None
-        for y in range(H - 1, -1, -1):
-            if omask[y][x]:
-                bottom = y if bottom is None else bottom
-            elif bottom is not None:
-                bottom = None
-            if bottom is not None and bottom - y < 6:   # only the lowest rows cast a shadow
-                for dy, dx in ((2, 1), (3, 2)):
-                    sx, sy = x + dx, y + dy
-                    if 0 <= sx < W and 0 <= sy < H and not omask[sy][sx]:
-                        if kind[sy][sx] == "carpet":
-                            lo[sy][sx] = WALL
-                        elif kind[sy][sx] == "floor" and (sx + sy) & 1:
-                            lo[sy][sx] = shade(base[sy][sx], DARKER[base[sy][sx]])
+    # (no drop shadows under objects: the original has none, and the shadow of a
+    #  table top stuck out as a black line at table height)
 
     # --- 3) objects: silhouette stays black, inner lines become darker shades ----
     def is_sil(y, x):

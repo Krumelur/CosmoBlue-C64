@@ -64,7 +64,7 @@ The pipeline: scene in `godot/` → Godot renders it (`tools/capture_room.gd`) �
 - Markers (walk targets, `Marker…`) must stay inside the walk area.
 - Colour-only options per room (flat or two-tone walls, no shading) are in `tools/room_style.py`.
 - After a change: `tools/convert_all.py <room>` re-renders one room (`--force` ignores the render cache), look at `build/review/rooms/<room>/c64.png`; for rooms in the game also `make` and `make gametest`. Delete `build/gen/<Room>` to force a re-render in the game build.
-- Record every change of a scene in `godot/C64_CHANGES.md` (room, what, why), so it stays clear what differs from the original.
+- Record every change of a scene or asset in `godot/C64_CHANGES.md` (room, what, why), so it stays clear what differs from the original.
 
 ## Adding a room
 

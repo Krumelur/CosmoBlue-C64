@@ -47,6 +47,48 @@ CHAIRS = {
 }
 
 
+# Water / Space Cola dispenser (Moon party area), the American office kind: an upside-down
+# water bottle (rounded end with two ridges, cyan water, neck into the box),
+# a box with a light left side, a grey right side with a door, thin black legs.
+DISPENSER = """
+..111..
+.11111.
+.fffff.
+.11111.
+.fffff.
+.33333.
+.33333.
+.33333.
+.33333.
+.33333.
+..333..
+fffffff
+fff0ccc
+fff0ccc
+fff0ccc
+fff0cbb
+fff0cbb
+fff0cbb
+fff0cbb
+fff0c1b
+fff0cbb
+fff0cbb
+fff0cbb
+fff0cbb
+fff0ccc
+fff0ccc
+fffcccc
+.ffccc.
+0..0..0
+0..0..0
+0..0..0
+0..0..0
+0..0..0
+0..0..0
+"""
+SINGLE = {"object_water_dispenser": (DISPENSER, 7)}
+
+
 def outline(rows, w):
     rows = [list(r.ljust(w, ".")) for r in rows]
     rows = [["."] * w] + rows + [["."] * w]
@@ -77,7 +119,9 @@ def main():
         if mirror:
             rows = [r[::-1] for r in rows]
         save(name, outline(rows, 9))
-    print("ok", len(CHAIRS))
+    for name, (design, w) in SINGLE.items():
+        save(name, outline(design.strip("\n").split("\n"), w))
+    print("ok", len(CHAIRS) + len(SINGLE))
 
 
 if __name__ == "__main__":
