@@ -60,7 +60,6 @@ EV_INSPECT  = 3
 EV_INTERACT = 4
 EV_USE      = 5
 
-SPLITLINE = 224
 TEXTCOL   = 1
 STATUSCOL = 15
 
@@ -117,7 +116,7 @@ pacnt = $43
 hover = $44
 active = $45
 walk_obj = $46
-barmode = $47
+topwin = $47                ; rows of the text window at the top (0, 2 or 4)
 status_cur = $48
 ev   = $49
 ev_a = $4a
@@ -174,6 +173,8 @@ oi   = $94
 anym = $95
 t9   = $96
 jv   = $97
+wincol = $99
+wend = $9a
 
 ; =====================================================================================
 .segment "LOADADDR"
@@ -296,7 +297,6 @@ start:
         sta pend_room
         sta hover
         sta active
-        sta barmode
         sta status_cur
         sta walk_obj
         lda #1
@@ -307,7 +307,9 @@ start:
         sta v_d011tx
 
         ; raster IRQ
-        lda #SPLITLINE
+        lda #1
+        sta irqstate
+        lda #251
         sta $d012
         lda #$0b
         sta $d011
@@ -338,7 +340,8 @@ mainloop:
         jmp mainloop
 
 ; =====================================================================================
-; IRQ: line 224 -> text mode for the bar (if wanted), line 251 -> bitmap + sprites
+; IRQ: line 251 -> sprites, text mode for the window at the top (if any)
+;      end of the window -> bitmap mode for the room
 ; =====================================================================================
 irq:
         pha
@@ -350,34 +353,25 @@ irq:
         sta $d019
         lda irqstate
         bne @bottom
-        lda barmode
-        cmp #1
-        bne @nosplit
-        lda v_d011tx
-        ora #$60                ; invalid mode = black for the last lines of the room
+        ; end of the text window: last (empty) window row goes black, then bitmap
+        lda v_d011bm
+        ora #$60
         sta $d011
-        lda #$12
-        sta $d018
         lda #$08
+        sta $d018
+        lda #$18
         sta $d016
-        lda #226
+        lda wend
 @w:     cmp $d012
         bne @w
-        lda v_d011tx
+        lda v_d011bm
         sta $d011
-@nosplit:
         lda #1
         sta irqstate
         lda #251
         sta $d012
         jmp @done
 @bottom:
-        lda v_d011bm
-        sta $d011
-        lda #$08
-        sta $d018
-        lda #$18
-        sta $d016
         ldx #0
         ldy #0
 @sl:    lda sx_lo,x
@@ -397,9 +391,35 @@ irq:
         lda spr_en
         sta $d015
         inc fctr
+        lda topwin
+        beq @bm
+        asl
+        asl
+        asl
+        tax
+        clc
+        adc #47                 ; IRQ in the middle of the last window row
+        sta $d012
+        txa
+        clc
+        adc #51                 ; first line below the window
+        sta wend
         lda #0
         sta irqstate
-        lda #SPLITLINE
+        lda v_d011tx
+        sta $d011
+        lda #$12
+        sta $d018
+        lda #$08
+        sta $d016
+        jmp @done
+@bm:    lda v_d011bm
+        sta $d011
+        lda #$08
+        sta $d018
+        lda #$18
+        sta $d016
+        lda #251
         sta $d012
 @done:
         pla
@@ -532,7 +552,7 @@ cursor_sprite:
         sta sx_msb
         lda cy
         clc
-        adc #43
+        adc #44
         sta sy
         sta sy+1
         rts
@@ -559,63 +579,115 @@ update_ui:
         bne @col
 @white: lda #1
 @col:   sta $d027
-        lda #1
-        jsr set_barmode
         lda hover
         cmp status_cur
         beq @r
         sta status_cur
-        jmp draw_status
+        cmp #$ff
+        beq @none
+        tax
+        lda O_NAMEL,x
+        sta ptr0
+        lda O_NAMEH,x
+        sta ptr0+1
+        jmp show_status
+@none:  lda #0
+        ldx #STATUSCOL
+        jmp set_topwin
 @r:     rts
 @bar:   lda #$ff
         sta hover
         lda #1
         sta $d027
-        lda #0
-        jmp set_barmode
+        ; slot = cx / 24
+        lda cx_lo
+        sta t0
+        lda cx_hi
+        sta t1
+        ldx #0
+@div:   lda t0
+        sec
+        sbc #24
+        tay
+        lda t1
+        sbc #0
+        bcc @slot
+        sta t1
+        sty t0
+        inx
+        jmp @div
+@slot:  txa
+        ora #$80
+        cmp status_cur
+        beq @r
+        sta status_cur
+        cpx #0
+        bne :+
+        lda #<msg_inspect
+        ldy #>msg_inspect
+        jmp @show
+:       cpx #1
+        bne :+
+        lda #<msg_interact
+        ldy #>msg_interact
+        jmp @show
+:       txa
+        sec
+        sbc #2
+        cmp ninv
+        bcs @none
+        tax
+        lda INV,x
+        asl
+        asl
+        asl
+        tax
+        lda item_table,x
+        ldy item_table+1,x
+@show:  sta ptr0
+        sty ptr0+1
+        jmp show_status
 
-; A = 0 icons, 1 text
-set_barmode:
-        cmp barmode
+; A = rows of the top text window (0 = none), X = text colour
+set_topwin:
+        cmp topwin
+        bne @chg
+        cpx wincol
         bne @chg
         rts
-@chg:   sta barmode
-        cmp #0
-        beq @icons
-        lda #$fe
-        sta status_cur
-        lda #STATUSCOL
-        jmp clear_textbar
-@icons: ldx #119
-@ic:    lda ICONCOL,x
-        sta COLRAM+880,x
-        dex
-        bpl @ic
-        rts
-
-; A = colour
-clear_textbar:
-        ldx #119
-@c:     sta COLRAM+880,x
-        dex
-        bpl @c
+@chg:   stx wincol
+        sta topwin
+        sta t0
+        ; colour RAM of the top 4 rows back to the room colours, text rows cleared
+        ldx #160
+@c:     lda COLBUF-1,x
+        sta COLRAM-1,x
         lda #32
-        ldx #119
-@s:     sta SCRTX+880,x
+        sta SCRTX-1,x
         dex
-        bpl @s
-        rts
+        bne @c
+        ; window rows get the text colour
+        lda t0
+        beq @r
+        tay
+        lda mul40,y
+        tax
+        lda wincol
+@t:     sta COLRAM-1,x
+        dex
+        bne @t
+@r:     rts
 
-draw_status:
-        lda #STATUSCOL
-        jsr clear_textbar
-        ldx status_cur
-        cpx #$fe
-        bcs @r
-        lda O_NAMEL,x
-        sta ptr0
-        lda O_NAMEH,x
-        sta ptr0+1
+; ptr0 = name -> one-line window with the text centred
+show_status:
+        lda #2
+        ldx #STATUSCOL
+        jsr set_topwin
+        lda #32
+        ldx #39
+@cl:    sta SCRTX,x
+        dex
+        bpl @cl
         ldy #0
 @len:   lda (ptr0),y
         beq @l2
@@ -627,9 +699,9 @@ draw_status:
         sbc t0
         lsr
         clc
-        adc #<(SCRTX+23*40)
+        adc #<SCRTX
         sta ptr1
-        lda #>(SCRTX+23*40)
+        lda #>SCRTX
         adc #0
         sta ptr1+1
         ldy #0
@@ -1229,7 +1301,7 @@ compose_player:
 :       sta sx_msb
         lda py
         clc
-        adc #11
+        adc #12
         sta sy+2
         sta sy+4
         adc #21
@@ -1484,6 +1556,7 @@ load_room:
         sta spr_en
         sta walking
         sta arrived
+        sta topwin
         jsr waitframe
         jsr waitframe
         lda cur_room
@@ -1658,13 +1731,10 @@ load_room:
         sta active
         sta hover
         sta walk_obj
-        sta barmode
         sta status_cur
         lda #1
         sta spr_dirty
         jsr compose_player
-        lda #1
-        jsr set_barmode
         jsr waitframe
         lda #$3b
         sta v_d011bm
@@ -1784,17 +1854,33 @@ apply_patch:
         adc t2
         sta ptr2
         lda scrrow_hi,x
+        adc #0
+        sta t0
+        clc
         adc #>SCRBM
         sta ptr2+1
         ldy #0
         lda t5x
         sta (ptr2),y
-        lda ptr2+1
+        lda ptr2
         clc
-        adc #(>COLRAM - >SCRBM)
+        adc #<COLBUF
+        sta lz_cpy
+        lda t0
+        adc #>COLBUF
+        sta lz_cpy+1
+        lda t6x
+        sta (lz_cpy),y
+        lda t1
+        cmp topwin
+        bcc :+
+        lda t0
+        clc
+        adc #>COLRAM
         sta ptr2+1
         lda t6x
         sta (ptr2),y
+:
         lda ptr1
         clc
         adc #22
@@ -1873,8 +1959,6 @@ draw_bar:
         sta ICONCOL+39,y
         dex
         bpl @c39
-        lda barmode
-        bne @r
         ldx #119
 @ic:    lda ICONCOL,x
         sta COLRAM+880,x
@@ -2075,7 +2159,9 @@ unlz:
 say:
         lda #1
         sta in_text
-        jsr set_barmode
+        lda #4
+        ldx #TEXTCOL
+        jsr set_topwin
         lda #<TEXTBUF
         sta ptr1
         lda #>TEXTBUF
@@ -2130,8 +2216,11 @@ say:
         sta ptr0+1
 @page:  jsr skip_spaces
         beq @finish
-        lda #TEXTCOL
-        jsr clear_textbar
+        lda #32
+        ldx #119
+:       sta SCRTX,x
+        dex
+        bpl :-
         lda #0
         sta t4
 @line:  jsr skip_spaces
@@ -2153,11 +2242,11 @@ say:
         jmp @out
 @eol:   sty t6
 @out:   ldx t4
-        lda scrrow_lo+22,x
+        lda scrrow_lo,x
         clc
         adc #<(SCRTX+1)
         sta ptr1
-        lda scrrow_hi+22,x
+        lda scrrow_hi,x
         adc #>(SCRTX+1)
         sta ptr1+1
         ldy #0
@@ -2184,8 +2273,9 @@ say:
         sta in_text
         lda #$fe
         sta status_cur
-        lda #STATUSCOL
-        jmp clear_textbar
+        lda #0
+        ldx #STATUSCOL
+        jmp set_topwin
 
 ; advance ptr0 over spaces; Z set if at end of text
 skip_spaces:
@@ -2525,7 +2615,7 @@ step_dy: .byte 0, 1, 1, 1, 0, 0, $ff, $ff, $ff, 0
 set_lo:  .byte <(SPRBASE+64), <(SPRBASE+5*64)
 set_hi:  .byte >(SPRBASE+64), >(SPRBASE+5*64)
 set_slot: .byte 49, 53
-mul40:   .byte 0, 40, 80
+mul40:   .byte 0, 40, 80, 120, 160
 expand:
 .repeat 16, n
         .byte ((n & 8) * 24) | ((n & 4) * 12) | ((n & 2) * 6) | ((n & 1) * 3)

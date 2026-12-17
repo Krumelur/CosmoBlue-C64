@@ -45,9 +45,9 @@ Download `cosmoblue.d64` (or `game.prg`) from the [releases](../../releases), or
 | --- | --- |
 | Move the cursor | Joystick in port 1 or 2 (in VICE also cursor keys) |
 | Walk to an object or spot / confirm / next text page | Fire (in VICE also Space) |
-| Inspect, interact, use an item | Move the cursor down into the bar, then click the magnifier, the hand or an item |
+| Inspect, interact, use an item | Click the magnifier, the hand or an item in the bar at the bottom |
 
-When you point at an object, the cursor turns yellow and its name appears at the bottom. The first time you reach an object, you inspect it automatically. An inventory item is always used with the object you are standing at.
+When you point at an object, the cursor turns yellow and its name appears at the top. Point at an icon in the bar to see what it is. The first time you reach an object, you inspect it automatically. An inventory item is always used with the object you are standing at.
 
 ## How the port works
 
@@ -65,7 +65,7 @@ The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, 
 
 **The game logic is a small script language.** [scripts/home.py](scripts/home.py) is a nearly line-by-line translation of `livingroom.gd` and `kitchen.gd`. It is a Python DSL that [tools/cbscript.py](tools/cbscript.py) compiles into bytecode for the engine's interpreter.
 
-**The screen is split.** The room is a multicolor bitmap. Below it, a raster interrupt switches to text mode for messages, or the bar stays a bitmap and shows the icons. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
+**The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
 
 The engine is about 4 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype is a single 25 KB file.
 
@@ -91,7 +91,40 @@ make game      # builds build/game.prg and build/cosmoblue.d64, starts VICE
 The paths to Godot, VICE and the Godot project are variables in the [Makefile](Makefile) (`GODOT`, `VICE`, `C1541`, `COSMOBLUE_GODOT`).
 
 - `make gametest` plays through the story start automatically in VICE, using its remote monitor, and saves screenshots to `build/st_*.png`.
-- `make deploy` sends the game over the network to a **C64 Ultimate** and starts it, using the Ultimate's REST API (firmware 3.11 or later). Put the IP address in a file named `.c64u`, or call `make deploy C64U=192.168.x.y`.
+- `make deploy` sends the game over the network to a **C64 Ultimate** and starts it. See [the next section](#send-it-to-a-c64-ultimate-over-the-network).
+
+## Send it to a C64 Ultimate over the network
+
+You don't need a USB stick. The C64 Ultimate (and the Ultimate 64 / Ultimate II+) has a small web API that takes a program, resets the machine and runs it. That's how I test new versions: one command on the computer, and a second later the game runs on the C64.
+
+**Set up the C64 Ultimate once:**
+
+1. Connect it to your network (LAN or Wi-Fi) in the Ultimate menu, under the network settings.
+2. In the same settings, turn on **Web Remote Control** (called *Network Services* or *REST API* in some firmware versions). The firmware must be 3.11 or later.
+3. Note the **IP address** the menu shows, e.g. `192.168.178.142`. It helps to give the C64 a fixed address in your router.
+4. Optional: if you set a **network password**, every request has to send it in an `X-Password` header (firmware 3.12 and later).
+
+**Check the connection.** This should answer with HTTP 200 and a version number (403 means a password is set):
+
+```sh
+curl http://192.168.178.142/v1/version
+```
+
+**Send a program and run it. On macOS or Linux:**
+
+```sh
+curl -X POST --data-binary @cosmoblue.prg http://192.168.178.142/v1/runners:run_prg
+```
+
+**On Windows**, in PowerShell or the command prompt (Windows 10 and 11 include curl, so type `curl.exe`):
+
+```powershell
+curl.exe -X POST --data-binary "@cosmoblue.prg" http://192.168.178.142/v1/runners:run_prg
+```
+
+With a network password, add `-H "X-Password: yourpassword"` to the command.
+
+**From this repo:** put the IP address in a file named `.c64u` (git ignores it), then `make deploy` builds the game and sends it. For a password, set the variable `C64U_PASSWORD` first. `tools/c64u.sh reset` resets the C64.
 
 ## Status
 

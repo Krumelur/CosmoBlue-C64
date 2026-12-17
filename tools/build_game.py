@@ -46,6 +46,8 @@ MSG = {
     "nothing_here": "I don't see anything interesting here.",
     "what_use": "What should I use?",
     "no_room": "(This room is not part of the C64 prototype yet.)",
+    "inspect": "inspect",
+    "interact": "interact",
 }
 
 
