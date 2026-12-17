@@ -1,0 +1,95 @@
+"""Automated play-through of the prototype story start (living room + kitchen)."""
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from vicetest import Vice
+
+IN_TEXT, WALKING = 0x52, 0x40
+n = 0
+
+
+def shot(v, tag):
+    global n
+    n += 1
+    v.shot(f"build/st_{n:02d}_{tag}.png")
+
+
+def finish_text(v, maxpages=40):
+    pages = 0
+    while v.peek(IN_TEXT)[0] and pages < maxpages:
+        v.fire(); v.wait(0.25); pages += 1
+    return pages
+
+
+def wait_walk(v, t=15):
+    import time
+    end = time.time() + t
+    v.wait(0.5)
+    while time.time() < end:
+        if not v.peek(WALKING)[0]:
+            break
+        v.wait(0.4)
+    v.wait(0.3)
+
+
+def bar(v, slot):
+    v.click(slot * 24 + 12, 188)
+
+
+v = Vice("build/game.prg")
+v.wait(7)
+shot(v, "intro")
+finish_text(v)
+v.click(210, 52)           # phone
+wait_walk(v)
+shot(v, "at_phone")
+finish_text(v)
+bar(v, 1)                  # interact
+v.wait(0.5)
+shot(v, "phone_msg")
+print("phone pages", finish_text(v))
+shot(v, "after_phone")
+v.click(108, 45)           # kitchen door
+wait_walk(v)
+v.wait(2.5)
+shot(v, "kitchen")
+print("room", v.peek(0x50)[0])
+finish_text(v)
+v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 60)  # fridge
+wait_walk(v)
+shot(v, "at_fridge")
+finish_text(v)
+bar(v, 1)
+v.wait(0.4)
+print("fridge pages", finish_text(v))
+shot(v, "after_fridge")
+v.click(163, 109)          # table with mug
+wait_walk(v)
+finish_text(v)
+bar(v, 1)
+v.wait(0.4)
+finish_text(v)
+shot(v, "mug_taken")
+print("inv", v.peek(0x5a)[0], v.peek(0xbf80, 2))
+bar(v, 2)                  # use mug with table
+v.wait(0.4)
+shot(v, "use_mug")
+finish_text(v)
+v.click(228, 99)           # door to living room
+wait_walk(v)
+v.wait(2.5)
+finish_text(v)
+shot(v, "back_living")
+v.click(51, 101)           # cardboard box
+wait_walk(v)
+finish_text(v)
+bar(v, 1)
+v.wait(0.4)
+finish_text(v)
+shot(v, "wire")
+v.click(196, 70)           # floor behind the couch
+wait_walk(v)
+shot(v, "behind_couch")
+v.click(140, 118)          # floor behind/near chairs
+wait_walk(v)
+shot(v, "near_chairs")
+v.quit()

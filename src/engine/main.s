@@ -1,0 +1,2564 @@
+; =====================================================================================
+; CosmoBlue C64 engine (prototype)
+;
+; Memory:  $0801-$8EFF code + data (PRG)       VIC bank 3:
+;          $8F00 mask rows                      $C000 bitmap colour screen
+;          $9000 walk map  (46 rows x 64)       $C400 text screen (bar rows 22-24)
+;          $9C00 path map  (46 rows x 64)       $C800 charset (copy of ROM set 2)
+;          $A800 BFS queue                      $CC00 sprites (slots 48..63)
+;          $B600 colour buffer, $BA00 text      $E000 bitmap
+;          $BC00 object table, flags, inventory
+; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
+; =====================================================================================
+
+; ---- hardware / layout -------------------------------------------------------------
+SCRBM    = $C000
+SCRTX    = $C400
+CHARS    = $C800
+SPRBASE  = $CC00
+BITMAP   = $E000
+COLRAM   = $D800
+DBGJOY   = $02f0            ; test hook: OR-ed into the joystick bits
+
+MASKROWS = $8F00
+WALKMAP  = $9000
+DIRMAP   = $9C00
+QUEUE    = $A800
+COLBUF   = $B600
+TEXTBUF  = $BA00
+OBJTAB   = $BC00            ; 20 fields x 32 objects
+FLAGS    = $BE80
+INSPECTED= $BEC0            ; 32 per room (2 rooms)
+ICONCOL  = $BF00            ; 3 x 40 colour RAM bytes of the icon bar
+INV      = $BF80
+
+O_NAMEL  = OBJTAB + 0*32
+O_NAMEH  = OBJTAB + 1*32
+O_INSPL  = OBJTAB + 2*32
+O_INSPH  = OBJTAB + 3*32
+O_VMODE  = OBJTAB + 4*32
+O_VFLAG  = OBJTAB + 5*32
+O_SORTY  = OBJTAB + 6*32
+O_MX     = OBJTAB + 7*32
+O_MY     = OBJTAB + 8*32
+O_MW     = OBJTAB + 9*32
+O_MH     = OBJTAB + 10*32
+O_TGX    = OBJTAB + 11*32
+O_TGY    = OBJTAB + 12*32
+O_MASKL  = OBJTAB + 13*32
+O_MASKH  = OBJTAB + 14*32
+O_DOOR   = OBJTAB + 15*32
+O_DMARK  = OBJTAB + 16*32
+O_RB     = OBJTAB + 17*32
+O_HITL   = OBJTAB + 18*32
+O_HITH   = OBJTAB + 19*32
+OBJREC   = 20
+
+EV_ENTER    = 1
+EV_ARRIVE   = 2
+EV_INSPECT  = 3
+EV_INTERACT = 4
+EV_USE      = 5
+
+SPLITLINE = 224
+TEXTCOL   = 1
+STATUSCOL = 15
+
+; ---- zero page -----------------------------------------------------------------------
+t0 = $02
+t1 = $03
+t2 = $04
+t3 = $05
+t4 = $06
+t5 = $07
+t6 = $08
+t7 = $09
+ptr0 = $0a
+ptr1 = $0c
+ptr2 = $0e
+ptr3 = $10
+sp   = $12
+lz_src = $14
+lz_dst = $16
+lz_cpy = $18
+cp   = $1a
+bp   = $1c
+qh   = $1e
+qt   = $20
+u0 = $22
+u1 = $23
+u2 = $24
+u3 = $25
+fp0  = $28
+fp1  = $2a
+mrow = $2c
+fctr = $2e
+joy  = $2f
+joyprev = $30
+fire_edge = $31
+hold = $32
+jspd = $33
+cx_lo = $34
+cx_hi = $35
+cy   = $36
+px   = $37
+pxf  = $38
+py   = $39
+pyf  = $3a
+wx   = $3b
+wy   = $3c
+pgx  = $3d
+pgy  = $3e
+yspd = $3f
+walking = $40
+pdir = $41
+pphase = $42
+pacnt = $43
+hover = $44
+active = $45
+walk_obj = $46
+barmode = $47
+status_cur = $48
+ev   = $49
+ev_a = $4a
+ev_b = $4b
+say_item = $4c
+say_obj = $4d
+pend_room = $4e
+pend_marker = $4f
+cur_room = $50
+nobj = $51
+in_text = $52
+backset = $53
+rnd  = $54
+v_d011bm = $55
+v_d011tx = $56
+spr_dirty = $57
+irqstate = $58
+arrived = $59
+ninv = $5a
+spr_en = $5b
+hx   = $5c
+hy   = $5d
+best = $5e
+besty = $5f
+sx_lo = $60                 ; 6
+sx_msb = $66
+sy   = $67                  ; 6
+sptr = $6d                  ; 6
+RD   = $73                  ; room descriptor copy (20 bytes)
+RD_BM    = RD+0
+RD_SCR   = RD+2
+RD_COL   = RD+4
+RD_NOBJ  = RD+6
+RD_OBJS  = RD+7
+RD_GRID  = RD+9
+RD_NMARK = RD+11
+RD_MARK  = RD+12
+RD_EVT   = RD+14
+RD_PATCH = RD+16
+RD_NAME  = RD+18
+stop = $88
+ys0  = $89
+ye1  = $8a
+mc_lo = $8b
+mc_hi = $8c
+mk   = $8d
+msh  = $8e
+mb0  = $8f
+mb1  = $90
+mb2  = $91
+mri  = $92
+orb  = $93
+oi   = $94
+anym = $95
+t9   = $96
+jv   = $97
+
+; =====================================================================================
+.segment "LOADADDR"
+        .word $0801
+
+.segment "CODE"
+        .word basend, 10
+        .byte $9e, "2061", 0
+basend: .word 0
+
+start:
+        sei
+        cld
+        ldx #$ff
+        txs
+        lda #$35
+        sta $01
+        lda #<nmi
+        sta $fffa
+        lda #>nmi
+        sta $fffb
+        lda #<irq
+        sta $fffe
+        lda #>irq
+        sta $ffff
+        lda #$7f
+        sta $dc0d
+        sta $dd0d
+        lda $dc0d
+        lda $dd0d
+        lda #0
+        sta $d01a
+        sta $d015
+        sta $d020
+        sta $d021
+        lda #$0b
+        sta $d011
+
+        ; charset 2 (upper/lower case) from ROM
+        lda #$33
+        sta $01
+        ldx #0
+@cc:
+.repeat 8, i
+        lda $d800 + i*256, x
+        sta CHARS + i*256, x
+.endrepeat
+        inx
+        bne @cc
+        lda #$35
+        sta $01
+
+        ; VIC bank 3
+        lda $dd02
+        ora #3
+        sta $dd02
+        lda $dd00
+        and #$fc
+        sta $dd00
+
+        ; clear zero page vars, tables
+        ldx #2
+        lda #0
+@zp:    sta $00,x
+        inx
+        bne @zp
+        ldx #0
+@cl:    sta $be00,x
+        sta $bf00,x
+        inx
+        bne @cl
+        ; text screen: spaces
+        lda #32
+        ldx #0
+@ts:    sta SCRTX,x
+        sta SCRTX+$100,x
+        sta SCRTX+$200,x
+        sta SCRTX+$2e8,x
+        inx
+        bne @ts
+
+        ; sprites
+        lda #%00110000
+        sta $d01c
+        lda #5
+        sta $d025
+        lda #8
+        sta $d026
+        lda #1
+        sta $d027
+        lda #0
+        sta $d028
+        sta $d029
+        sta $d02a
+        sta $d017
+        sta $d01d
+        sta $d01b
+        lda #10
+        sta $d02b
+        lda #11
+        sta $d02c
+        ldx #63
+@cur:   lda cursor_data,x
+        sta SPRBASE,x
+        lda cursor_outline,x
+        sta SPRBASE+9*64,x
+        dex
+        bpl @cur
+        lda #48
+        sta sptr
+        lda #57
+        sta sptr+1
+
+        ; variables
+        lda #160
+        sta cx_lo
+        lda #100
+        sta cy
+        lda #$ff
+        sta pend_room
+        sta hover
+        sta active
+        sta barmode
+        sta status_cur
+        sta walk_obj
+        lda #1
+        sta rnd
+        lda #$2b
+        sta v_d011bm
+        lda #$0b
+        sta v_d011tx
+
+        ; raster IRQ
+        lda #SPLITLINE
+        sta $d012
+        lda #$0b
+        sta $d011
+        lda #1
+        sta $d01a
+        lda #$ff
+        sta $d019
+        cli
+
+        lda #START_ROOM
+        ldx #START_MARKER
+        jsr load_room
+
+mainloop:
+        jsr frame
+        jsr update_ui
+        lda fire_edge
+        beq @nofire
+        jsr click
+@nofire:
+        lda arrived
+        beq @noarr
+        lda #0
+        sta arrived
+        jsr on_arrived
+@noarr:
+        jsr check_pending
+        jmp mainloop
+
+; =====================================================================================
+; IRQ: line 224 -> text mode for the bar (if wanted), line 251 -> bitmap + sprites
+; =====================================================================================
+irq:
+        pha
+        txa
+        pha
+        tya
+        pha
+        lda $d019
+        sta $d019
+        lda irqstate
+        bne @bottom
+        lda barmode
+        cmp #1
+        bne @nosplit
+        lda v_d011tx
+        ora #$60                ; invalid mode = black for the last lines of the room
+        sta $d011
+        lda #$12
+        sta $d018
+        lda #$08
+        sta $d016
+        lda #226
+@w:     cmp $d012
+        bne @w
+        lda v_d011tx
+        sta $d011
+@nosplit:
+        lda #1
+        sta irqstate
+        lda #251
+        sta $d012
+        jmp @done
+@bottom:
+        lda v_d011bm
+        sta $d011
+        lda #$08
+        sta $d018
+        lda #$18
+        sta $d016
+        ldx #0
+        ldy #0
+@sl:    lda sx_lo,x
+        sta $d000,y
+        lda sy,x
+        sta $d001,y
+        lda sptr,x
+        sta SCRBM+$3f8,x
+        sta SCRTX+$3f8,x
+        iny
+        iny
+        inx
+        cpx #6
+        bne @sl
+        lda sx_msb
+        sta $d010
+        lda spr_en
+        sta $d015
+        inc fctr
+        lda #0
+        sta irqstate
+        lda #SPLITLINE
+        sta $d012
+@done:
+        pla
+        tay
+        pla
+        tax
+        pla
+nmi:    rti
+
+; =====================================================================================
+; per-frame work
+; =====================================================================================
+waitframe:
+        lda fctr
+@w:     cmp fctr
+        beq @w
+        rts
+
+frame:
+        jsr waitframe
+        jsr read_joy
+        jsr walk_update
+        jsr compose_player
+        jmp cursor_sprite
+
+read_joy:
+        lda #$ff                ; no keyboard column selected -> both ports read clean
+        sta $dc00
+        lda $dc00               ; port 2
+        and $dc01               ; port 1
+        eor #$ff
+        ora DBGJOY
+        and #$1f
+        sta joy
+        and #$10
+        beq @nf
+        lda joyprev
+        and #$10
+        bne @nf
+        lda #1
+        bne @sf
+@nf:    lda #0
+@sf:    sta fire_edge
+        lda joy
+        sta joyprev
+        ; acceleration
+        and #$0f
+        bne @held
+        sta hold
+        beq @spd
+@held:  lda hold
+        cmp #$ff
+        beq @spd
+        inc hold
+@spd:   ldx #1
+        lda hold
+        cmp #5
+        bcc @s1
+        inx
+        cmp #30
+        bcc @s1
+        inx
+@s1:    stx jspd
+        ; up
+        lda joy
+        and #1
+        beq @nu
+        lda cy
+        sec
+        sbc jspd
+        bcs @u1
+        lda #0
+@u1:    sta cy
+@nu:    lda joy
+        and #2
+        beq @nd
+        lda cy
+        clc
+        adc jspd
+        cmp #200
+        bcc @d1
+        lda #199
+@d1:    sta cy
+@nd:    lda joy
+        and #4
+        beq @nl
+        lda cx_lo
+        sec
+        sbc jspd
+        sta cx_lo
+        lda cx_hi
+        sbc #0
+        sta cx_hi
+        bpl @nl
+        lda #0
+        sta cx_lo
+        sta cx_hi
+@nl:    lda joy
+        and #8
+        beq @nr
+        lda cx_lo
+        clc
+        adc jspd
+        sta cx_lo
+        lda cx_hi
+        adc #0
+        sta cx_hi
+        beq @nr
+        lda cx_lo
+        cmp #$40
+        bcc @nr
+        lda #$3f
+        sta cx_lo
+@nr:    rts
+
+cursor_sprite:
+        lda cx_lo
+        clc
+        adc #17
+        sta sx_lo
+        sta sx_lo+1
+        lda cx_hi
+        adc #0
+        beq :+
+        lda #%000011
+:       sta u0
+        lda sx_msb
+        and #%111100
+        ora u0
+        sta sx_msb
+        lda cy
+        clc
+        adc #43
+        sta sy
+        sta sy+1
+        rts
+
+; =====================================================================================
+; UI: hover, bar mode, clicks
+; =====================================================================================
+update_ui:
+        lda cy
+        cmp #176
+        bcs @bar
+        lda cx_hi
+        lsr
+        lda cx_lo
+        ror
+        sta hx
+        lda cy
+        sta hy
+        jsr object_at
+        sta hover
+        cmp #$ff
+        beq @white
+        lda #7
+        bne @col
+@white: lda #1
+@col:   sta $d027
+        lda #1
+        jsr set_barmode
+        lda hover
+        cmp status_cur
+        beq @r
+        sta status_cur
+        jmp draw_status
+@r:     rts
+@bar:   lda #$ff
+        sta hover
+        lda #1
+        sta $d027
+        lda #0
+        jmp set_barmode
+
+; A = 0 icons, 1 text
+set_barmode:
+        cmp barmode
+        bne @chg
+        rts
+@chg:   sta barmode
+        cmp #0
+        beq @icons
+        lda #$fe
+        sta status_cur
+        lda #STATUSCOL
+        jmp clear_textbar
+@icons: ldx #119
+@ic:    lda ICONCOL,x
+        sta COLRAM+880,x
+        dex
+        bpl @ic
+        rts
+
+; A = colour
+clear_textbar:
+        ldx #119
+@c:     sta COLRAM+880,x
+        dex
+        bpl @c
+        lda #32
+        ldx #119
+@s:     sta SCRTX+880,x
+        dex
+        bpl @s
+        rts
+
+draw_status:
+        lda #STATUSCOL
+        jsr clear_textbar
+        ldx status_cur
+        cpx #$fe
+        bcs @r
+        lda O_NAMEL,x
+        sta ptr0
+        lda O_NAMEH,x
+        sta ptr0+1
+        ldy #0
+@len:   lda (ptr0),y
+        beq @l2
+        iny
+        bne @len
+@l2:    sty t0
+        lda #40
+        sec
+        sbc t0
+        lsr
+        clc
+        adc #<(SCRTX+23*40)
+        sta ptr1
+        lda #>(SCRTX+23*40)
+        adc #0
+        sta ptr1+1
+        ldy #0
+@p:     lda (ptr0),y
+        beq @r
+        sta (ptr1),y
+        iny
+        bne @p
+@r:     rts
+
+click:
+        lda cy
+        cmp #176
+        bcs @bar
+        lda #$ff
+        sta active
+        lda hover
+        cmp #$ff
+        beq @floor
+        tax
+        lda O_TGX,x
+        sta t0
+        lda O_TGY,x
+        sta t1
+        txa
+        jmp walk_to
+@floor: lda cx_hi
+        lsr
+        lda cx_lo
+        ror
+        lsr
+        lsr
+        sta t0
+        lda cy
+        lsr
+        lsr
+        sta t1
+        ldx t0
+        ldy t1
+        jsr cell_addr
+        lda cp
+        sta ptr0
+        lda cp+1
+        sec
+        sbc #>(DIRMAP-WALKMAP)
+        sta ptr0+1
+        ldy #0
+        lda (ptr0),y
+        bne @r
+        lda #$ff
+        jmp walk_to
+@r:     rts
+@bar:   lda cx_lo
+        sta t0
+        lda cx_hi
+        sta t1
+        ldx #0
+@div:   lda t0
+        sec
+        sbc #24
+        tay
+        lda t1
+        sbc #0
+        bcc @slot
+        sta t1
+        sty t0
+        inx
+        jmp @div
+@slot:  cpx #0
+        beq @insp
+        cpx #1
+        beq @inter
+        cpx #13
+        bcs @r
+        txa
+        sec
+        sbc #2
+        cmp ninv
+        bcs @r
+        tax
+        lda INV,x
+        tax
+        ldy active
+        cpy #$ff
+        bne @u
+        ldy #$fe
+@u:     lda #EV_USE
+        jmp run_event
+@insp:  lda #EV_INSPECT
+        bne @withobj
+@inter: lda #EV_INTERACT
+@withobj:
+        ldx active
+        cpx #$ff
+        beq @nothing
+        ldy #$ff
+        jmp run_event
+@nothing:
+        lda #<msg_nothing_here
+        sta ptr0
+        lda #>msg_nothing_here
+        sta ptr0+1
+        jmp say
+
+on_arrived:
+        lda walk_obj
+        sta active
+        tax
+        lda #EV_ARRIVE
+        ldy #$ff
+        jmp run_event
+
+check_pending:
+        lda pend_room
+        cmp #$ff
+        beq @r
+        ldx pend_marker
+        ldy #$ff
+        sty pend_room
+        jmp load_room
+@r:     rts
+
+; X = object -> A = 1 visible / 0 hidden (uses Y)
+obj_visible:
+        lda O_VMODE,x
+        beq @yes
+        cmp #3
+        beq @no
+        ldy O_VFLAG,x
+        cmp #1
+        bne @unless
+        lda FLAGS,y
+        bne @yes
+        beq @no
+@unless:
+        lda FLAGS,y
+        beq @yes
+@no:    lda #0
+        rts
+@yes:   lda #1
+        rts
+
+; hx (MC x), hy -> A = frontmost object under the point or $ff
+object_at:
+        lda #$ff
+        sta best
+        lda #0
+        sta besty
+        ldx #0
+@l:     cpx nobj
+        beq @done
+        jsr obj_visible
+        beq @n
+        lda O_MASKH,x
+        beq @n
+        lda hx
+        sec
+        sbc O_MX,x
+        bcc @n
+        cmp O_MW,x
+        bcs @n
+        sta t0
+        lda hy
+        sec
+        sbc O_MY,x
+        bcc @n
+        cmp O_MH,x
+        bcs @n
+        sta t1
+        lda O_HITL,x
+        sta ptr2
+        lda O_HITH,x
+        sta ptr2+1
+        ldy t1
+        beq @m
+@row:   lda ptr2
+        clc
+        adc O_RB,x
+        sta ptr2
+        bcc :+
+        inc ptr2+1
+:       dey
+        bne @row
+@m:     lda t0
+        lsr
+        lsr
+        lsr
+        tay
+        lda (ptr2),y
+        sta t2
+        lda t0
+        and #7
+        tay
+        lda t2
+        and bitmask,y
+        beq @n
+        lda O_SORTY,x
+        cmp besty
+        bcc @n
+        sta besty
+        stx best
+@n:     inx
+        jmp @l
+@done:  lda best
+        rts
+
+; =====================================================================================
+; walking
+; =====================================================================================
+; X = gx, Y = gy -> cp = DIRMAP cell address
+cell_addr:
+        lda #0
+        sta cp+1
+        iny
+        tya
+        dey
+.repeat 6
+        asl
+        rol cp+1
+.endrepeat
+        sta cp
+        txa
+        clc
+        adc cp
+        sta cp
+        lda cp+1
+        adc #>DIRMAP
+        sta cp+1
+        rts
+
+; BFS from target cell (cp) over the whole walk map -> carry set if target blocked
+bfs:
+        ldx #0
+@c:
+.repeat 12, i
+        lda WALKMAP + i*256, x
+        sta DIRMAP + i*256, x
+.endrepeat
+        inx
+        bne @c
+        ldy #0
+        lda (cp),y
+        beq @ok
+        sec
+        rts
+@ok:    lda #9
+        sta (cp),y
+        lda #<QUEUE
+        sta qh
+        sta qt
+        lda #>QUEUE
+        sta qh+1
+        sta qt+1
+        lda cp
+        sta (qt),y
+        iny
+        lda cp+1
+        sta (qt),y
+        lda #2
+        sta qt
+@loop:  lda qh
+        cmp qt
+        bne @pop
+        lda qh+1
+        cmp qt+1
+        bne @pop
+        clc
+        rts
+@pop:   ldy #0
+        lda (qh),y
+        sec
+        sbc #65
+        sta bp
+        iny
+        lda (qh),y
+        sbc #0
+        sta bp+1
+        lda qh
+        clc
+        adc #2
+        sta qh
+        bcc :+
+        inc qh+1
+:       ldx #7
+@nb:    ldy nb_off,x
+        lda (bp),y
+        bne @skip
+        lda nb_code,x
+        sta (bp),y
+        tya
+        clc
+        adc bp
+        ldy #0
+        sta (qt),y
+        lda bp+1
+        adc #0
+        iny
+        sta (qt),y
+        lda qt
+        clc
+        adc #2
+        sta qt
+        bcc @skip
+        inc qt+1
+@skip:  dex
+        bpl @nb
+        jmp @loop
+
+; t0 = target gx, t1 = target gy, A = object ($ff = none)
+walk_to:
+        sta walk_obj
+        lda #0
+        sta walking
+        ldx t0
+        ldy t1
+        jsr cell_addr
+        jsr bfs
+        bcs @fail
+        lda px
+        lsr
+        lsr
+        sta pgx
+        lda py
+        lsr
+        lsr
+        sta pgy
+        ldx pgx
+        ldy pgy
+        jsr cell_addr
+        ldy #0
+        lda (cp),y
+        beq @near
+        cmp #$ff
+        bne @go
+@near:  lda cp
+        sec
+        sbc #65
+        sta bp
+        lda cp+1
+        sbc #0
+        sta bp+1
+        ldx #7
+@s:     ldy nb_off,x
+        lda (bp),y
+        beq @sn
+        cmp #$ff
+        beq @sn
+        lda pgx
+        clc
+        adc nb_dx,x
+        sta pgx
+        lda pgy
+        clc
+        adc nb_dy,x
+        sta pgy
+        jmp @go
+@sn:    dex
+        bpl @s
+@fail:  lda walk_obj
+        cmp #$ff
+        beq @r
+        lda #1
+        sta arrived
+@r:     rts
+@go:    jsr set_waypoint
+        lda #1
+        sta walking
+        sta spr_dirty
+        rts
+
+set_waypoint:
+        lda pgx
+        asl
+        asl
+        ora #2
+        sta wx
+        lda pgy
+        asl
+        asl
+        ora #2
+        sta wy
+        lda #96
+        sta yspd
+        lda wx
+        cmp px
+        beq @vert
+        bcc @west
+        lda #3
+        sta pdir
+        rts
+@west:  lda #2
+        sta pdir
+        rts
+@vert:  lda #192
+        sta yspd
+        lda wy
+        cmp py
+        beq @r
+        bcc @north
+        lda #0
+        sta pdir
+        rts
+@north: lda #1
+        sta pdir
+@r:     rts
+
+walk_update:
+        lda walking
+        bne @go
+        rts
+@go:    inc pacnt
+        lda pacnt
+        cmp #7
+        bcc @mv
+        lda #0
+        sta pacnt
+        lda pphase
+        clc
+        adc #1
+        and #3
+        sta pphase
+@mv:    lda #1
+        sta spr_dirty
+        ; x
+        lda px
+        cmp wx
+        beq @y
+        bcc @xr
+        lda pxf
+        sec
+        sbc #96
+        sta pxf
+        lda px
+        sbc #0
+        sta px
+        cmp wx
+        bcs @y
+        lda wx
+        sta px
+        lda #0
+        sta pxf
+        jmp @y
+@xr:    lda pxf
+        clc
+        adc #96
+        sta pxf
+        lda px
+        adc #0
+        sta px
+        cmp wx
+        bcc @y
+        lda wx
+        sta px
+        lda #0
+        sta pxf
+@y:     lda py
+        cmp wy
+        beq @chk
+        bcc @dn
+        lda pyf
+        sec
+        sbc yspd
+        sta pyf
+        lda py
+        sbc #0
+        sta py
+        cmp wy
+        bcs @chk
+        lda wy
+        sta py
+        lda #0
+        sta pyf
+        jmp @chk
+@dn:    lda pyf
+        clc
+        adc yspd
+        sta pyf
+        lda py
+        adc #0
+        sta py
+        cmp wy
+        bcc @chk
+        lda wy
+        sta py
+        lda #0
+        sta pyf
+@chk:   lda px
+        cmp wx
+        bne @r
+        lda py
+        cmp wy
+        bne @r
+        ldx pgx
+        ldy pgy
+        jsr cell_addr
+        ldy #0
+        lda (cp),y
+        cmp #9
+        beq @arrive
+        tax
+        lda pgx
+        clc
+        adc step_dx,x
+        sta pgx
+        lda pgy
+        clc
+        adc step_dy,x
+        sta pgy
+        jmp set_waypoint
+@r:     rts
+@arrive:
+        lda #0
+        sta walking
+        sta pphase
+        lda walk_obj
+        cmp #$ff
+        beq @r
+        lda #1
+        sta arrived
+        rts
+
+; =====================================================================================
+; player sprites (4 per frame) with occlusion
+; =====================================================================================
+compose_player:
+        lda spr_dirty
+        bne @go
+        rts
+@go:    lda #0
+        sta spr_dirty
+        lda pdir
+        asl
+        asl
+        clc
+        adc pdir
+        sta u0
+        lda walking
+        beq @st
+        lda u0
+        sec                     ; +1
+        adc pphase
+        sta u0
+@st:    lda #0
+        sta fp0
+        lda u0
+        clc
+        adc #>playerspr
+        sta fp0+1
+        ldx backset
+        lda set_lo,x
+        sta fp1
+        lda set_hi,x
+        sta fp1+1
+        ldy #0
+@cp:    lda (fp0),y
+        sta (fp1),y
+        iny
+        bne @cp
+        jsr occlude
+        ldx backset
+        lda set_slot,x
+        sta sptr+4
+        clc
+        adc #1
+        sta sptr+5
+        adc #1
+        sta sptr+2
+        adc #1
+        sta sptr+3
+        txa
+        eor #1
+        sta backset
+        ; X = 2*px + 12
+        lda px
+        asl
+        sta u0
+        lda #0
+        rol
+        sta u1
+        lda u0
+        clc
+        adc #12
+        sta u0
+        lda u1
+        adc #0
+        sta u1
+        lda u0
+        sta sx_lo+2
+        sta sx_lo+3
+        sta sx_lo+4
+        sta sx_lo+5
+        lda sx_msb
+        and #%000011
+        ldx u1
+        beq :+
+        ora #%111100
+:       sta sx_msb
+        lda py
+        clc
+        adc #11
+        sta sy+2
+        sta sy+4
+        adc #21
+        sta sy+3
+        sta sy+5
+        rts
+
+; mask the sprite set at fp1 with all objects in front of the player
+occlude:
+        ldx #125
+        lda #0
+        sta anym
+@clr:   sta MASKROWS,x
+        dex
+        bpl @clr
+        lda py
+        sec
+        sbc #39
+        sta stop
+        ldx #0
+@obj:   cpx nobj
+        bne @o1
+        jmp @apply
+@o1:    stx oi
+        jsr obj_visible
+        bne @o2
+        jmp @next
+@o2:    lda O_MASKH,x
+        bne @o3
+        jmp @next
+@o3:    lda O_SORTY,x
+        cmp py
+        beq @nx1
+        bcs @o4
+@nx1:   jmp @next
+@o4:    ; vertical overlap: ys0 = max(stop, oy), ye1 = min(stop+42, oy+h)
+        lda O_MY,x
+        cmp stop
+        bcs :+
+        lda stop
+:       sta ys0
+        lda O_MY,x
+        clc
+        adc O_MH,x
+        sta u0
+        lda stop
+        clc
+        adc #42
+        cmp u0
+        bcc :+
+        lda u0
+:       sta ye1
+        lda ys0
+        cmp ye1
+        bcc @o5
+        jmp @next
+@o5:    ; c = (px - 6) - ox
+        lda px
+        sec
+        sbc O_MX,x
+        sta mc_lo
+        lda #0
+        sbc #0
+        sta mc_hi
+        lda mc_lo
+        sec
+        sbc #6
+        sta mc_lo
+        lda mc_hi
+        sbc #0
+        sta mc_hi
+        bpl @cpos
+        cmp #$ff
+        bne @nx2
+        lda mc_lo
+        cmp #$f5
+        bcs @hok
+@nx2:   jmp @next
+@cpos:  bne @nx2
+        lda mc_lo
+        cmp O_MW,x
+        bcs @nx2
+@hok:   lda #1
+        sta anym
+        lda mc_lo
+        and #7
+        sta msh
+        lda mc_lo
+        sta u0
+        lda mc_hi
+        sta u1
+        ldy #3
+@sh:    lda u1
+        cmp #$80
+        ror u1
+        ror u0
+        dey
+        bne @sh
+        lda u0
+        sta mk
+        lda O_RB,x
+        sta orb
+        ; mrow = mask + (ys0 - oy) * rb
+        lda O_MASKL,x
+        sta mrow
+        lda O_MASKH,x
+        sta mrow+1
+        lda ys0
+        sec
+        sbc O_MY,x
+        tay
+        beq @m0
+@mul:   lda mrow
+        clc
+        adc orb
+        sta mrow
+        bcc :+
+        inc mrow+1
+:       dey
+        bne @mul
+@m0:    ; mri = (ys0 - stop) * 3
+        lda ys0
+        sec
+        sbc stop
+        sta u0
+        asl
+        adc u0
+        sta mri
+@row:   lda mk
+        sta u2
+        ldx #0
+@fb:    lda u2
+        bmi @zero
+        cmp orb
+        bcs @zero
+        tay
+        lda (mrow),y
+        jmp @st
+@zero:  lda #0
+@st:    sta mb0,x
+        inc u2
+        inx
+        cpx #3
+        bne @fb
+        ldy msh
+        beq @ns
+@shl:   asl mb2
+        rol mb1
+        rol mb0
+        dey
+        bne @shl
+@ns:    ldy mri
+        lda mb0
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        lda expand,x
+        ora MASKROWS,y
+        sta MASKROWS,y
+        lda mb0
+        and #$0f
+        tax
+        lda expand,x
+        ora MASKROWS+1,y
+        sta MASKROWS+1,y
+        lda mb1
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        lda expand,x
+        ora MASKROWS+2,y
+        sta MASKROWS+2,y
+        lda mri
+        clc
+        adc #3
+        sta mri
+        lda mrow
+        clc
+        adc orb
+        sta mrow
+        bcc :+
+        inc mrow+1
+:       inc ys0
+        lda ys0
+        cmp ye1
+        bne @row
+@next:  ldx oi
+        inx
+        jmp @obj
+@apply: lda anym
+        bne @ap
+        rts
+@ap:    ldx #0
+        ldy #0
+@a1:    lda MASKROWS,x
+        eor #$ff
+        sta u0
+        lda (fp1),y
+        and u0
+        sta (fp1),y
+        tya
+        ora #128
+        tay
+        lda (fp1),y
+        and u0
+        sta (fp1),y
+        tya
+        and #$7f
+        tay
+        iny
+        inx
+        cpx #63
+        bne @a1
+        ldy #64
+@a2:    lda MASKROWS,x
+        eor #$ff
+        sta u0
+        lda (fp1),y
+        and u0
+        sta (fp1),y
+        tya
+        ora #128
+        tay
+        lda (fp1),y
+        and u0
+        sta (fp1),y
+        tya
+        and #$7f
+        tay
+        iny
+        inx
+        cpx #126
+        bne @a2
+        rts
+
+; =====================================================================================
+; rooms
+; =====================================================================================
+; A = room, X = marker
+load_room:
+        sta cur_room
+        stx t7
+        lda #$2b
+        sta v_d011bm
+        lda #$0b
+        sta v_d011tx
+        lda #0
+        sta spr_en
+        sta walking
+        sta arrived
+        jsr waitframe
+        jsr waitframe
+        lda cur_room
+        asl
+        tax
+        lda room_table,x
+        sta ptr0
+        lda room_table+1,x
+        sta ptr0+1
+        ldy #19
+@d:     lda (ptr0),y
+        sta RD,y
+        dey
+        bpl @d
+        ; pictures
+        lda RD_BM
+        sta lz_src
+        lda RD_BM+1
+        sta lz_src+1
+        lda #<BITMAP
+        sta lz_dst
+        lda #>BITMAP
+        sta lz_dst+1
+        jsr unlz
+        lda RD_SCR
+        sta lz_src
+        lda RD_SCR+1
+        sta lz_src+1
+        lda #<SCRBM
+        sta lz_dst
+        lda #>SCRBM
+        sta lz_dst+1
+        jsr unlz
+        lda RD_COL
+        sta lz_src
+        lda RD_COL+1
+        sta lz_src+1
+        lda #<COLBUF
+        sta lz_dst
+        lda #>COLBUF
+        sta lz_dst+1
+        jsr unlz
+        ldx #0
+@col:   lda COLBUF,x
+        sta COLRAM,x
+        lda COLBUF+$100,x
+        sta COLRAM+$100,x
+        lda COLBUF+$200,x
+        sta COLRAM+$200,x
+        inx
+        bne @col
+@col2:  lda COLBUF+$300,x
+        sta COLRAM+$300,x
+        inx
+        cpx #(880-$300)
+        bne @col2
+        ; objects -> OBJTAB
+        lda RD_NOBJ
+        sta nobj
+        lda RD_OBJS
+        sta ptr0
+        lda RD_OBJS+1
+        sta ptr0+1
+        ldx #0
+@o:     cpx nobj
+        beq @odone
+        txa
+        clc
+        adc #<OBJTAB
+        sta ptr1
+        lda #>OBJTAB
+        adc #0
+        sta ptr1+1
+        ldy #0
+@f:     lda (ptr0),y
+        sty t0
+        ldy #0
+        sta (ptr1),y
+        lda ptr1
+        clc
+        adc #32
+        sta ptr1
+        bcc :+
+        inc ptr1+1
+:       ldy t0
+        iny
+        cpy #OBJREC
+        bne @f
+        lda ptr0
+        clc
+        adc #OBJREC
+        sta ptr0
+        bcc :+
+        inc ptr0+1
+:       inx
+        jmp @o
+@odone:
+        ; walk grid -> WALKMAP ($00 walkable, $ff blocked)
+        lda #$ff
+        ldx #0
+@wf:
+.repeat 12, i
+        sta WALKMAP + i*256, x
+.endrepeat
+        inx
+        bne @wf
+        lda RD_GRID
+        sta ptr0
+        lda RD_GRID+1
+        sta ptr0+1
+        lda #<(WALKMAP+64)
+        sta ptr1
+        lda #>(WALKMAP+64)
+        sta ptr1+1
+        lda #44
+        sta t1
+@gr:    lda #0
+        sta t2
+@gx:    lda t2
+        lsr
+        lsr
+        lsr
+        tay
+        lda (ptr0),y
+        sta t3
+        lda t2
+        and #7
+        tay
+        lda t3
+        and bitmask,y
+        beq @blk
+        lda #0
+        ldy t2
+        sta (ptr1),y
+@blk:   inc t2
+        lda t2
+        cmp #40
+        bne @gx
+        lda ptr0
+        clc
+        adc #5
+        sta ptr0
+        bcc :+
+        inc ptr0+1
+:       lda ptr1
+        clc
+        adc #64
+        sta ptr1
+        bcc :+
+        inc ptr1+1
+:       dec t1
+        bne @gr
+        ; object state patches, bar
+        lda #$ff
+        jsr patches_update
+        jsr draw_bar
+        ; player at marker
+        lda t7
+        asl
+        tay
+        lda (RD_MARK),y
+        sta px
+        iny
+        lda (RD_MARK),y
+        sta py
+        lda #0
+        sta pxf
+        sta pyf
+        sta pdir
+        sta pphase
+        lda #$ff
+        sta active
+        sta hover
+        sta walk_obj
+        sta barmode
+        sta status_cur
+        lda #1
+        sta spr_dirty
+        jsr compose_player
+        lda #1
+        jsr set_barmode
+        jsr waitframe
+        lda #$3b
+        sta v_d011bm
+        lda #$1b
+        sta v_d011tx
+        lda #%111111
+        sta spr_en
+        lda #EV_ENTER
+        ldx #$ff
+        ldy #$ff
+        jmp run_event
+
+; A = flag that changed, or $ff = apply all set flags (room load)
+patches_update:
+        sta t5
+        lda RD_PATCH
+        sta ptr0
+        lda RD_PATCH+1
+        sta ptr0+1
+@p:     ldy #0
+        lda (ptr0),y
+        cmp #$ff
+        beq @end
+        sta t6
+        lda t5
+        cmp #$ff
+        beq @do
+        cmp t6
+        bne @next
+@do:    iny
+        lda (ptr0),y
+        sta ptr1
+        iny
+        lda (ptr0),y
+        sta ptr1+1
+        ldx t6
+        lda FLAGS,x
+        bne @var
+        lda t5
+        cmp #$ff
+        beq @next
+        lda #10
+        bne @app
+@var:   lda #0
+@app:   jsr apply_patch
+@next:  lda ptr0
+        clc
+        adc #3
+        sta ptr0
+        bcc @p
+        inc ptr0+1
+        bne @p
+@end:   lda #1
+        sta spr_dirty
+        rts
+
+; ptr1 = patch, A = 0 (variant) / 10 (base state)
+apply_patch:
+        sta t4
+        ldy #0
+        lda (ptr1),y
+        sta t3
+        inc ptr1
+        bne :+
+        inc ptr1+1
+:       lda t3
+        bne @cell
+        rts
+@cell:  ldy #0
+        lda (ptr1),y
+        sta t1
+        iny
+        lda (ptr1),y
+        sta t2
+        lda #0
+        sta ptr2+1
+        lda t2
+        asl
+        rol ptr2+1
+        asl
+        rol ptr2+1
+        asl
+        rol ptr2+1
+        ldx t1
+        clc
+        adc bmrow_lo,x
+        sta ptr2
+        lda ptr2+1
+        adc bmrow_hi,x
+        sta ptr2+1
+        lda t4
+        clc
+        adc #2
+        sta t0
+        lda ptr2
+        sec
+        sbc t0
+        sta ptr2
+        lda ptr2+1
+        sbc #0
+        sta ptr2+1
+        ldy t0
+        ldx #8
+@b:     lda (ptr1),y
+        sta (ptr2),y
+        iny
+        dex
+        bne @b
+        lda (ptr1),y
+        sta t5x
+        iny
+        lda (ptr1),y
+        sta t6x
+        ldx t1
+        lda scrrow_lo,x
+        clc
+        adc t2
+        sta ptr2
+        lda scrrow_hi,x
+        adc #>SCRBM
+        sta ptr2+1
+        ldy #0
+        lda t5x
+        sta (ptr2),y
+        lda ptr2+1
+        clc
+        adc #(>COLRAM - >SCRBM)
+        sta ptr2+1
+        lda t6x
+        sta (ptr2),y
+        lda ptr1
+        clc
+        adc #22
+        sta ptr1
+        bcc :+
+        inc ptr1+1
+:       dec t3
+        beq :+
+        jmp @cell
+:       rts
+t5x:    .byte 0
+t6x:    .byte 0
+
+; ---- inventory bar --------------------------------------------------------------------
+draw_bar:
+        ldx #0
+@s:     stx t7x
+        cpx #0
+        bne :+
+        lda #<tile_inspect
+        ldy #>tile_inspect
+        jmp @d
+:       cpx #1
+        bne :+
+        lda #<tile_interact
+        ldy #>tile_interact
+        jmp @d
+:       txa
+        sec
+        sbc #2
+        cmp ninv
+        bcs @empty
+        tax
+        lda INV,x
+        asl
+        asl
+        asl
+        tax
+        lda item_table+4,x
+        ldy item_table+5,x
+        jmp @d
+@empty: lda #<tile_empty
+        ldy #>tile_empty
+@d:     sta ptr0
+        sty ptr0+1
+        jsr draw_tile
+        ldx t7x
+        inx
+        cpx #13
+        bne @s
+        ; column 39 empty
+        ldx #2
+@c39:   lda bmrow_lo+22,x
+        clc
+        adc #<(39*8)
+        sta ptr2
+        lda bmrow_hi+22,x
+        adc #>(39*8)
+        sta ptr2+1
+        ldy #7
+        lda #0
+:       sta (ptr2),y
+        dey
+        bpl :-
+        lda scrrow_lo+22,x
+        clc
+        adc #39
+        sta ptr2
+        lda scrrow_hi+22,x
+        adc #>SCRBM
+        sta ptr2+1
+        lda #0
+        tay
+        sta (ptr2),y
+        ldy mul40,x
+        sta ICONCOL+39,y
+        dex
+        bpl @c39
+        lda barmode
+        bne @r
+        ldx #119
+@ic:    lda ICONCOL,x
+        sta COLRAM+880,x
+        dex
+        bpl @ic
+@r:     rts
+t7x:    .byte 0
+
+; ptr0 = tile, t7x = slot
+draw_tile:
+        lda t7x
+        asl
+        adc t7x
+        sta t6
+        lda #0
+        sta t5
+@cy:    lda #0
+        sta t4
+@cx:    lda t5
+        asl
+        adc t5
+        adc t4
+        sta t3
+        lda t6
+        clc
+        adc t4
+        sta t2
+        lda #0
+        sta ptr2+1
+        lda t2
+        asl
+        rol ptr2+1
+        asl
+        rol ptr2+1
+        asl
+        rol ptr2+1
+        ldx t5
+        clc
+        adc bmrow_lo+22,x
+        sta ptr2
+        lda ptr2+1
+        adc bmrow_hi+22,x
+        sta ptr2+1
+        lda t3
+        asl
+        asl
+        asl
+        sta t1
+        lda ptr2
+        sec
+        sbc t1
+        sta ptr2
+        lda ptr2+1
+        sbc #0
+        sta ptr2+1
+        ldy t1
+        ldx #8
+:       lda (ptr0),y
+        sta (ptr2),y
+        iny
+        dex
+        bne :-
+        lda t3
+        clc
+        adc #72
+        tay
+        lda (ptr0),y
+        pha
+        ldx t5
+        lda scrrow_lo+22,x
+        clc
+        adc t2
+        sta ptr2
+        lda scrrow_hi+22,x
+        adc #>SCRBM
+        sta ptr2+1
+        pla
+        ldy #0
+        sta (ptr2),y
+        lda t3
+        clc
+        adc #81
+        tay
+        lda (ptr0),y
+        pha
+        ldx t5
+        lda mul40,x
+        clc
+        adc t2
+        tax
+        pla
+        sta ICONCOL,x
+        inc t4
+        lda t4
+        cmp #3
+        beq :+
+        jmp @cx
+:       inc t5
+        lda t5
+        cmp #3
+        beq :+
+        jmp @cy
+:       rts
+
+; A = item
+add_item:
+        ldx ninv
+        sta INV,x
+        inc ninv
+        jmp draw_bar
+
+remove_item:
+        ldx #0
+@f:     cpx ninv
+        beq @r
+        cmp INV,x
+        beq @rm
+        inx
+        bne @f
+@rm:    lda INV+1,x
+        sta INV,x
+        inx
+        cpx ninv
+        bne @rm
+        dec ninv
+        jmp draw_bar
+@r:     rts
+
+; =====================================================================================
+; LZ decompressor (format: tools/lz.py)
+; =====================================================================================
+unlz:
+        ldy #0
+@loop:  lda (lz_src),y
+        inc lz_src
+        bne :+
+        inc lz_src+1
+:       cmp #$80
+        bcs @match
+        tax
+        inx
+@lit:   lda (lz_src),y
+        sta (lz_dst),y
+        inc lz_src
+        bne :+
+        inc lz_src+1
+:       inc lz_dst
+        bne :+
+        inc lz_dst+1
+:       dex
+        bne @lit
+        beq @loop
+@match: and #$7f
+        clc
+        adc #2
+        tax
+        lda (lz_src),y
+        sta t0
+        iny
+        lda (lz_src),y
+        sta t1
+        dey
+        lda lz_src
+        clc
+        adc #2
+        sta lz_src
+        bcc :+
+        inc lz_src+1
+:       lda t0
+        ora t1
+        beq @end
+        lda lz_dst
+        sec
+        sbc t0
+        sta lz_cpy
+        lda lz_dst+1
+        sbc t1
+        sta lz_cpy+1
+@m:     lda (lz_cpy),y
+        sta (lz_dst),y
+        iny
+        dex
+        bne @m
+        tya
+        clc
+        adc lz_dst
+        sta lz_dst
+        bcc :+
+        inc lz_dst+1
+:       ldy #0
+        jmp @loop
+@end:   rts
+
+; =====================================================================================
+; text output
+; =====================================================================================
+; ptr0 = text (screen codes, 0-terminated, $f0 = item name, $f1 = object name)
+say:
+        lda #1
+        sta in_text
+        jsr set_barmode
+        lda #<TEXTBUF
+        sta ptr1
+        lda #>TEXTBUF
+        sta ptr1+1
+        lda #0
+        sta t3
+@ex:    ldy t3
+        lda (ptr0),y
+        inc t3
+        cmp #$f0
+        beq @item
+        cmp #$f1
+        beq @obj
+        ldy #0
+        sta (ptr1),y
+        inc ptr1
+        bne :+
+        inc ptr1+1
+:       cmp #0
+        bne @ex
+        jmp @wrap
+@item:  lda say_item
+        asl
+        asl
+        asl
+        tax
+        lda item_table,x
+        sta ptr2
+        lda item_table+1,x
+        sta ptr2+1
+        jmp @cpn
+@obj:   ldx say_obj
+        lda O_NAMEL,x
+        sta ptr2
+        lda O_NAMEH,x
+        sta ptr2+1
+@cpn:   ldy #0
+@cn:    lda (ptr2),y
+        beq @ex
+        sty t4
+        ldy #0
+        sta (ptr1),y
+        inc ptr1
+        bne :+
+        inc ptr1+1
+:       ldy t4
+        iny
+        bne @cn
+@wrap:  lda #<TEXTBUF
+        sta ptr0
+        lda #>TEXTBUF
+        sta ptr0+1
+@page:  jsr skip_spaces
+        beq @finish
+        lda #TEXTCOL
+        jsr clear_textbar
+        lda #0
+        sta t4
+@line:  jsr skip_spaces
+        beq @wait
+        ldy #0
+        sty t5
+@sc:    lda (ptr0),y
+        beq @eol
+        cmp #32
+        bne :+
+        sty t5
+:       iny
+        cpy #39
+        bne @sc
+        lda t5
+        bne :+
+        lda #38
+:       sta t6
+        jmp @out
+@eol:   sty t6
+@out:   ldx t4
+        lda scrrow_lo+22,x
+        clc
+        adc #<(SCRTX+1)
+        sta ptr1
+        lda scrrow_hi+22,x
+        adc #>(SCRTX+1)
+        sta ptr1+1
+        ldy #0
+@pr:    cpy t6
+        beq @adv
+        lda (ptr0),y
+        sta (ptr1),y
+        iny
+        bne @pr
+@adv:   lda ptr0
+        clc
+        adc t6
+        sta ptr0
+        bcc :+
+        inc ptr0+1
+:       inc t4
+        lda t4
+        cmp #3
+        bne @line
+@wait:  jsr wait_fire
+        jmp @page
+@finish:
+        lda #0
+        sta in_text
+        lda #$fe
+        sta status_cur
+        lda #STATUSCOL
+        jmp clear_textbar
+
+; advance ptr0 over spaces; Z set if at end of text
+skip_spaces:
+        ldy #0
+@l:     lda (ptr0),y
+        cmp #32
+        bne @r
+        inc ptr0
+        bne @l
+        inc ptr0+1
+        bne @l
+@r:     cmp #0
+        rts
+
+wait_fire:
+@w:     jsr frame
+        lda fire_edge
+        beq @w
+        rts
+
+; =====================================================================================
+; script VM
+; =====================================================================================
+; A = event, X = a (object / item), Y = b (object for USE)
+run_event:
+        sta t0
+        stx t1
+        sty t2
+        lda ev
+        pha
+        lda ev_a
+        pha
+        lda ev_b
+        pha
+        lda sp
+        pha
+        lda sp+1
+        pha
+        lda t0
+        sta ev
+        lda t1
+        sta ev_a
+        lda t2
+        sta ev_b
+        jsr set_sayvars
+        jsr find_event
+        bcs @def
+        jsr vm_run
+        jmp @r
+@def:   jsr do_default
+@r:     pla
+        sta sp+1
+        pla
+        sta sp
+        pla
+        sta ev_b
+        pla
+        sta ev_a
+        pla
+        sta ev
+set_sayvars:
+        lda ev
+        cmp #EV_USE
+        bne @nu
+        lda ev_a
+        sta say_item
+        lda ev_b
+        sta say_obj
+        rts
+@nu:    lda ev_a
+        sta say_obj
+        rts
+
+find_event:
+        lda RD_EVT
+        sta ptr3
+        lda RD_EVT+1
+        sta ptr3+1
+@l:     ldy #0
+        lda (ptr3),y
+        beq @nf
+        cmp ev
+        bne @n
+        iny
+        lda (ptr3),y
+        cmp #$ff
+        beq :+
+        cmp ev_a
+        bne @n
+:       iny
+        lda (ptr3),y
+        cmp #$ff
+        beq :+
+        cmp ev_b
+        bne @n
+:       iny
+        lda (ptr3),y
+        sta sp
+        iny
+        lda (ptr3),y
+        sta sp+1
+        clc
+        rts
+@n:     lda ptr3
+        clc
+        adc #5
+        sta ptr3
+        bcc @l
+        inc ptr3+1
+        bne @l
+@nf:    sec
+        rts
+
+fetch:  ldy #0
+        lda (sp),y
+        inc sp
+        bne :+
+        inc sp+1
+:       rts
+
+fetchw: jsr fetch
+        sta ptr0
+        jsr fetch
+        sta ptr0+1
+        rts
+
+vm_run:
+@next:  jsr fetch
+        asl
+        tax
+        lda optab,x
+        sta jv
+        lda optab+1,x
+        sta jv+1
+        jsr @call
+        bcc @next
+        rts
+@call:  jmp (jv)
+
+optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
+        .word op_goroom, op_give, op_take, op_default, op_active
+
+op_end: sec
+        rts
+op_say: jsr fetchw
+        jsr say
+        clc
+        rts
+op_set: jsr fetch
+        tax
+        lda #1
+        sta FLAGS,x
+        txa
+        jsr patches_update
+        clc
+        rts
+op_clr: jsr fetch
+        tax
+        lda #0
+        sta FLAGS,x
+        txa
+        jsr patches_update
+        clc
+        rts
+op_jmpf:
+        jsr fetch
+        tax
+        jsr fetchw
+        lda FLAGS,x
+        beq @no
+        jmp op_jmp2
+@no:    clc
+        rts
+op_jmpnf:
+        jsr fetch
+        tax
+        jsr fetchw
+        lda FLAGS,x
+        bne @no
+        jmp op_jmp2
+@no:    clc
+        rts
+op_jmp: jsr fetchw
+op_jmp2:
+        lda ptr0
+        sta sp
+        lda ptr0+1
+        sta sp+1
+        clc
+        rts
+op_goroom:
+        jsr fetch
+        sta pend_room
+        jsr fetch
+        sta pend_marker
+        clc
+        rts
+op_give:
+        jsr fetch
+        jsr add_item
+        clc
+        rts
+op_take:
+        jsr fetch
+        jsr remove_item
+        clc
+        rts
+op_default:
+        jsr do_default
+        clc
+        rts
+op_active:
+        jsr fetch
+        sta active
+        clc
+        rts
+
+do_default:
+        lda ev
+        cmp #EV_ARRIVE
+        beq @arr
+        cmp #EV_INSPECT
+        beq @insp
+        cmp #EV_INTERACT
+        beq @int
+        cmp #EV_USE
+        bne @r
+        jmp @use
+@r:     rts
+@arr:   ldx ev_a
+        lda O_DOOR,x
+        cmp #$ff
+        beq @nodoor
+        cmp #$fe
+        bne @go
+        lda #<msg_no_room
+        sta ptr0
+        lda #>msg_no_room
+        sta ptr0+1
+        jmp say
+@go:    sta pend_room
+        lda O_DMARK,x
+        sta pend_marker
+        rts
+@nodoor:
+        lda cur_room
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc ev_a
+        tay
+        lda INSPECTED,y
+        bne @r
+        lda #1
+        sta INSPECTED,y
+        lda #EV_INSPECT
+        ldx ev_a
+        ldy #$ff
+        jmp run_event
+@insp:  ldx ev_a
+        lda O_INSPH,x
+        beq @name
+        sta ptr0+1
+        lda O_INSPL,x
+        sta ptr0
+        jmp say
+@name:  lda O_NAMEL,x
+        sta ptr0
+        lda O_NAMEH,x
+        sta ptr0+1
+        jmp say
+@int:   lda #PHR_INTERACT_N
+        jsr random_mod
+        asl
+        tax
+        lda phr_interact,x
+        sta ptr0
+        lda phr_interact+1,x
+        sta ptr0+1
+        jmp say
+@use:   lda ev_b
+        cmp #$fe
+        bne @comb
+        lda ev_a
+        asl
+        asl
+        asl
+        tax
+        lda item_table+2,x
+        sta ptr0
+        lda item_table+3,x
+        sta ptr0+1
+        jmp say
+@comb:  lda #PHR_COMBINE_N
+        jsr random_mod
+        asl
+        tax
+        lda phr_combine,x
+        sta ptr0
+        lda phr_combine+1,x
+        sta ptr0+1
+        jmp say
+
+; A = n -> A = random 0..n-1
+random_mod:
+        sta t0
+        lda rnd
+        asl
+        asl
+        clc
+        adc rnd
+        clc
+        adc #17
+        eor $d012
+        sta rnd
+@m:     cmp t0
+        bcc @r
+        sec
+        sbc t0
+        jmp @m
+@r:     rts
+
+; =====================================================================================
+; tables
+; =====================================================================================
+.segment "RODATA"
+bitmask: .byte $80, $40, $20, $10, $08, $04, $02, $01
+nb_off:  .byte 0, 1, 2, 64, 66, 128, 129, 130
+nb_code: .byte 1, 2, 3, 4, 5, 6, 7, 8
+nb_dx:   .byte $ff, 0, 1, $ff, 1, $ff, 0, 1
+nb_dy:   .byte $ff, $ff, $ff, 0, 0, 1, 1, 1
+step_dx: .byte 0, 1, 0, $ff, 1, $ff, 1, 0, $ff, 0
+step_dy: .byte 0, 1, 1, 1, 0, 0, $ff, $ff, $ff, 0
+set_lo:  .byte <(SPRBASE+64), <(SPRBASE+5*64)
+set_hi:  .byte >(SPRBASE+64), >(SPRBASE+5*64)
+set_slot: .byte 49, 53
+mul40:   .byte 0, 40, 80
+expand:
+.repeat 16, n
+        .byte ((n & 8) * 24) | ((n & 4) * 12) | ((n & 2) * 6) | ((n & 1) * 3)
+.endrepeat
+bmrow_lo:
+.repeat 25, r
+        .byte <(BITMAP + r*320)
+.endrepeat
+bmrow_hi:
+.repeat 25, r
+        .byte >(BITMAP + r*320)
+.endrepeat
+scrrow_lo:
+.repeat 25, r
+        .byte <(r*40)
+.endrepeat
+scrrow_hi:
+.repeat 25, r
+        .byte >(r*40)
+.endrepeat
+cursor_data:
+        .byte $00, $00, $00, $01, $80, $00, $01, $80, $00, $01, $80, $00, $01, $80, $00, $01
+        .byte $80, $00, $00, $00, $00, $7c, $3e, $00, $7c, $3e, $00, $00, $00, $00, $01, $80
+        .byte $00, $01, $80, $00, $01, $80, $00, $01, $80, $00, $01, $80, $00, $00, $00, $00
+        .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+cursor_outline:
+        .byte $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03
+        .byte $c0, $00, $ff, $ff, $00, $fe, $7f, $00, $fe, $7f, $00, $ff, $ff, $00, $03, $c0
+        .byte $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00
+        .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+
+.include "game_data.s"
+
+.segment "PLAYER"
+playerspr:
+        .incbin "player.spr"

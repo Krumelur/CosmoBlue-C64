@@ -1,0 +1,107 @@
+# Cosmo Blue 64
+
+**Cosmo Blue – A Space Odor Mystery**, ported back to the machine that inspired it: a real Commodore 64.
+
+This is an early, playable prototype. It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. Right now it has the first two rooms, the living room and the kitchen, and the story start, from the blinking answering machine to the empty fridge.
+
+![The living room in Godot (left) and on the C64 (right)](media/godot-vs-c64.png)
+
+*Left: the original game in Godot. Right: the same room on the C64, in multicolor bitmap mode.*
+
+[Play it](#play) · [How the port works](#how-the-port-works) · [Build it yourself](#build-it-yourself) · [The original game](https://github.com/Krumelur/CosmoBlue-Godot-OSS)
+
+## Yes, this is an AI port. No, it is not AI slop.
+
+I made Cosmo Blue myself over five years, from about 2020 until I finished it in December 2025. I came up with the story, the characters, the rooms and the puzzles. I programmed it in Godot and pixeled the graphics. In the original game, AI only helped with the German translation and produced a draft for the title screen. You can find the complete game in [CosmoBlue-Godot-OSS](https://github.com/Krumelur/CosmoBlue-Godot-OSS) and on [Steam](https://store.steampowered.com/app/4244430/Cosmo_Blue_A_Space_Odor_Mystery/).
+
+Cosmo Blue always looked like a C64 game. It uses the C64 palette at 320×200. It never ran on one, though. My first computer was a C64, and I wanted to know whether the game could really make it back there, but I did not want to spend another few years writing 6502 assembler. So this port was written by **Claude Code** (Anthropic, Claude Opus 5.5). It works from my original game: the Godot scenes, the artwork, the GDScript logic and every line of text come from there.
+
+My part in this repo: I set the goals and the rules, decide what matters, play the results on real hardware and ask for changes. Claude's part: the 6502 engine, the conversion tools and the reworked C64 graphics.
+
+The rules I set:
+
+- It has to run on a **real C64**, not an accelerated emulator.
+- 160×200 multicolor, the standard C64 font, English only, no sound for now.
+- A **joystick cursor** in the style of Maniac Mansion. There are no verbs: you click an object, or an inventory item that is then used with the object you walked to.
+- The player must be able to **walk behind things**. That mattered more to me than anything else.
+- It does not have to be a 1:1 copy. Simplifying is fine where the C64 needs it.
+
+| The story start | The kitchen |
+| --- | --- |
+| ![The intro text in the living room](media/intro.png) | ![The player at the fridge in the kitchen](media/kitchen.png) |
+| **The inventory bar** | **The answering machine** |
+| ![The inventory bar with the wire and the coffee mug](media/inventory.png) | ![Jean-Claude's message on the answering machine](media/phone.png) |
+| **Walking behind furniture** | |
+| ![The player half hidden behind the lounge chair](media/occlusion.png) | |
+
+## Play
+
+Download `cosmoblue.d64` (or `game.prg`) from the [releases](../../releases), or [build it yourself](#build-it-yourself).
+
+- **On a C64 or C64 Ultimate:** mount the D64, then `LOAD "*",8,1` and `RUN`.
+- **In VICE:** drag the D64 or PRG onto `x64sc`.
+
+| Action | Control |
+| --- | --- |
+| Move the cursor | Joystick in port 1 or 2 (in VICE also cursor keys) |
+| Walk to an object or spot / confirm / next text page | Fire (in VICE also Space) |
+| Inspect, interact, use an item | Move the cursor down into the bar, then click the magnifier, the hand or an item |
+
+When you point at an object, the cursor turns yellow and its name appears at the bottom. The first time you reach an object, you inspect it automatically. An inventory item is always used with the object you are standing at.
+
+## How the port works
+
+The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, each 4×8 pixel cell can show only 4 colors. The Godot version builds every room from tile maps and dozens of separate objects. Doing the same at runtime on a C64 would be far too slow, so the port uses the same approach as Maniac Mansion and the other classic C64 adventures: pre-rendered rooms, small state patches, hardware sprites for the player and a little script interpreter.
+
+**Rooms are rendered by Godot itself.** [tools/capture_room.gd](tools/capture_room.gd) loads each room scene from the original project. It renders the full room, separate masks for floor, walls and objects, one image per object, and variants for objects that change state, such as the blinking phone. It also exports the object data, markers and the navigation polygon as JSON.
+
+**Graphics are redrawn for multicolor, not just halved.** [tools/mcstyle.py](tools/mcstyle.py) shades walls and floors with calm C64-style patterns and adds contact shadows. Then it chooses the colors per 4×8 cell. Objects that did not survive halving were redrawn by hand in [art/objects](art/objects).
+
+**The player is four sprites.** Two multicolor sprites hold the body and two hires sprites draw the black outline on top. [tools/playerspr.py](tools/playerspr.py) converts the original sprite sheet.
+
+**Walking behind things.** Every object has its own mask and the y position Godot uses to sort it. Each frame, the engine clears the player's sprite pixels wherever an object in front of him overlaps. That works like Godot's Y-sort, done in software on the sprite data.
+
+**Path finding.** The navigation polygon becomes a 40×44 walk grid. A breadth-first search finds the way around furniture.
+
+**The game logic is a small script language.** [scripts/home.py](scripts/home.py) is a nearly line-by-line translation of `livingroom.gd` and `kitchen.gd`. It is a Python DSL that [tools/cbscript.py](tools/cbscript.py) compiles into bytecode for the engine's interpreter.
+
+**The screen is split.** The room is a multicolor bitmap. Below it, a raster interrupt switches to text mode for messages, or the bar stays a bitmap and shows the icons. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
+
+The engine is about 4 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype is a single 25 KB file.
+
+## Build it yourself
+
+You need macOS or Linux with:
+
+- [cc65](https://cc65.github.io/) (ca65/ld65)
+- [VICE 3.9](https://vice-emu.sourceforge.io/)
+- [Godot 4.7](https://godotengine.org/download/)
+- Python 3
+
+Clone this repo and the original game **next to each other**:
+
+```sh
+git clone https://github.com/Krumelur/CosmoBlue-Godot-OSS.git
+git clone https://github.com/Krumelur/CosmoBlue-C64.git
+cd CosmoBlue-C64
+make setup     # Python venv with Pillow
+make game      # builds build/game.prg and build/cosmoblue.d64, starts VICE
+```
+
+The paths to Godot, VICE and the Godot project are variables in the [Makefile](Makefile) (`GODOT`, `VICE`, `C1541`, `COSMOBLUE_GODOT`).
+
+- `make gametest` plays through the story start automatically in VICE, using its remote monitor, and saves screenshots to `build/st_*.png`.
+- `make deploy` sends the game over the network to a **C64 Ultimate** and starts it, using the Ultimate's REST API (firmware 3.11 or later). Put the IP address in a file named `.c64u`, or call `make deploy C64U=192.168.x.y`.
+
+## Status
+
+This is a prototype. The engine and the pipeline work end to end for two rooms. Next:
+
+- The remaining rooms, items and puzzles of the original game
+- Decide between disk (with a fast loader) and an EasyFlash cartridge
+- Sound
+- Minigames, possibly simplified
+
+## License
+
+The code in this repository is available under the [MIT License](LICENSE). The graphics are derived from the original artwork by René Ruppert and are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), like the artwork of [CosmoBlue-Godot-OSS](https://github.com/Krumelur/CosmoBlue-Godot-OSS). Cosmo Blue's story and texts are mine as well. If you build something with this, I'd love a credit and a note.

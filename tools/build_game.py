@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Build all game data for the C64 engine from the Godot project and the scripts.
+
+  build_game.py <script module>...      e.g. build_game.py scripts/home.py
+
+Writes build/gen/game_data.s (included by src/engine/main.s) and preview images.
+Godot renders are cached in build/gen/<room>/; delete that folder to re-render.
+"""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+
+from PIL import Image                                         # noqa: E402
+import cbscript                                               # noqa: E402
+from cbscript import GAME, ANY, to_screen                     # noqa: E402
+from c64lib import load_indexed, reduce_cells, to_index, PAL  # noqa: E402
+import lz                                                     # noqa: E402
+
+GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
+# The Godot project of Cosmo Blue (https://github.com/Krumelur/CosmoBlue-Godot-OSS), cloned next to this repo.
+GODOT_PROJECT = os.path.abspath(os.environ.get("COSMOBLUE_GODOT", os.path.join(ROOT, "..", "CosmoBlue-Godot-OSS", "Godot")))
+PY = sys.executable
+GEN = os.path.join(ROOT, "build", "gen")
+ROOM_H = 176
+GRID_W, GRID_H, CELL_W, CELL_H = 40, 44, 8, 4
+
+DEFAULT_INTERACT = [
+    "I don't know what to do with it.", "That doesn't seem useful right now.",
+    "I can't figure out how to use this.", "Hmm...", "No idea what to do with this.",
+    "That won't work.", "I'm not sure what to do.", "Use? But how?", "I don't care about it."]
+DEFAULT_COMBINE = [
+    "I don't know how to use {item} and {obj} together.", "Hmm, {item} and {obj}? That doesn't seem right.",
+    "I don't think combining {item} with {obj} will work.", "{item} and {obj}? That's not a good idea.",
+    "Not sure how to make {item} fit with {obj}.", "That's a strange combo... {item} with {obj}?",
+    "{item} and {obj} don't seem to go together.", "Nope, I can't think of how {item} would work with {obj}.",
+    "What would I even do with {item} and {obj} together?", "I don't see how {item} would help with {obj}.",
+    "No idea how {item} and {obj} would interact."]
+MSG = {
+    "goto": "go to {obj}",
+    "nothing_here": "I don't see anything interesting here.",
+    "what_use": "What should I use?",
+    "no_room": "(This room is not part of the C64 prototype yet.)",
+}
+
+
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stdout, r.stderr)
+        raise SystemExit("failed: " + " ".join(cmd))
+    return r.stdout
+
+
+# ------------------------------------------------------------------ rendering ------------
+def capture(room, tag, hide, show, objects=False):
+    d = os.path.join(GEN, room.name)
+    os.makedirs(d, exist_ok=True)
+    prefix = os.path.join(d, tag)
+    if not os.path.exists(prefix + "_bg.png") or (objects and not os.path.exists(prefix + "_room.json")):
+        cmd = [GODOT, "--path", GODOT_PROJECT, "-s",
+               os.path.join(HERE, "capture_room.gd"), "--", room.scene, prefix,
+               os.path.join(ROOT, "art", "objects")]
+        if hide:
+            cmd.append("hide=" + ",".join(hide))
+        if show:
+            cmd.append("show=" + ",".join(show))
+        if objects:
+            cmd.append("objects")
+        run(cmd)
+    kla = prefix + ".kla"
+    if not os.path.exists(kla) or os.path.getmtime(kla) < os.path.getmtime(prefix + "_bg.png"):
+        run([PY, os.path.join(HERE, "mcstyle.py"), prefix, prefix, "--pre"])
+    return prefix
+
+
+def vis_lists(room, flags_set):
+    hide, show = [], []
+    for obj, (mode, flag) in room.vis.items():
+        on = (flag in flags_set) == (mode == "when")
+        (show if on else hide).append(obj)
+    return hide, show
+
+
+# ------------------------------------------------------------------ helpers --------------
+def point_in_poly(x, y, poly):
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (y1 > y) != (y2 > y):
+            xi = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x < xi:
+                inside = not inside
+    return inside
+
+
+def object_mask(path):
+    im = Image.open(path).convert("RGB")
+    px = im.load()
+    on = [[False] * 160 for _ in range(ROOM_H)]
+    for y in range(ROOM_H):
+        for x in range(160):
+            on[y][x] = px[2 * x, y] != (255, 0, 255) or px[2 * x + 1, y] != (255, 0, 255)
+    xs = [x for y in range(ROOM_H) for x in range(160) if on[y][x]]
+    ys = [y for y in range(ROOM_H) for x in range(160) if on[y][x]]
+    if not xs:
+        return None
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    w, h = x1 - x0 + 1, y1 - y0 + 1
+    rb = (w + 7) // 8
+    data = bytearray()
+    for y in range(y0, y1 + 1):
+        row = bytearray(rb)
+        for x in range(x0, x1 + 1):
+            if on[y][x]:
+                row[(x - x0) // 8] |= 0x80 >> ((x - x0) % 8)
+        data += row
+    hit = bytearray()
+    for y in range(y0, y1 + 1):
+        xs_row = [x for x in range(x0, x1 + 1) if on[y][x]]
+        row = bytearray(rb)
+        if xs_row:
+            for x in range(min(xs_row), max(xs_row) + 1):
+                row[(x - x0) // 8] |= 0x80 >> ((x - x0) % 8)
+        hit += row
+    return x0, y0, w, h, rb, bytes(data), bytes(hit)
+
+
+def kla_parts(path):
+    d = open(path, "rb").read()[2:]
+    return d[:8000], d[8000:9000], d[9000:10000]
+
+
+def cell_blocks(bm, scr, col, i):
+    cy, cx = divmod(i, 40)
+    off = cy * 320 + cx * 8
+    return bm[off:off + 8] + bytes([scr[i], col[i]])
+
+
+def by(b):
+    return ", ".join("$%02x" % v for v in b)
+
+
+# ------------------------------------------------------------------ icons ----------------
+def icon_tile(name):
+    """3x3-cell bar tile: grey slot with the icon, as 72 bitmap + 9 screen + 9 colour bytes."""
+    lo = [[0] * 160 for _ in range(200)]
+    for y in range(1, 23):
+        for x in range(0, 11):
+            lo[y][x] = 11
+    if name:
+        for sub in ("fixed", "auto"):
+            p = os.path.join(ROOT, "art", "icons", sub, name + ".png")
+            if os.path.exists(p):
+                im = Image.open(p).convert("RGBA")
+                break
+        else:
+            raise SystemExit("icon missing: " + name)
+        for y in range(im.height):
+            for x in range(im.width):
+                c = im.getpixel((x, y))
+                if c[3] > 127:
+                    lo[2 + y][x + (10 - im.width) // 2] = to_index(c[:3])
+    bm, scr, col, _ = reduce_cells(lo)
+    out = bytearray()
+    for cy in range(3):
+        for cx in range(3):
+            out += bm[cy * 320 + cx * 8: cy * 320 + cx * 8 + 8]
+    out += bytes(scr[cy * 40 + cx] for cy in range(3) for cx in range(3))
+    out += bytes(col[cy * 40 + cx] for cy in range(3) for cx in range(3))
+    return bytes(out)
+
+
+# ------------------------------------------------------------------ main -----------------
+def main():
+    if not os.path.exists(os.path.join(GODOT_PROJECT, "project.godot")):
+        raise SystemExit(f"Godot project not found at {GODOT_PROJECT}\n"
+                         "Clone https://github.com/Krumelur/CosmoBlue-Godot-OSS next to this repo "
+                         "or set COSMOBLUE_GODOT=/path/to/CosmoBlue-Godot-OSS/Godot")
+    if not os.path.isdir(os.path.join(GODOT_PROJECT, ".godot", "imported")):
+        print("importing the Godot project once (textures for the room renders)...")
+        subprocess.run([GODOT, "--headless", "--path", GODOT_PROJECT, "--import"],
+                       capture_output=True, text=True)
+    for path in sys.argv[1:]:
+        spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+    out = []                       # assembler lines
+    rd = {}                        # room name -> exported json
+    room_by_name = {r.name: r for r in GAME.rooms}
+
+    # pass 1: renders and json
+    for room in GAME.rooms:
+        hide, show = vis_lists(room, set())
+        base = capture(room, "base", hide, show, objects=True)
+        rd[room.name] = json.load(open(base + "_room.json"))
+        room.base = base
+        room.variants = {}
+        for flag in sorted({f for _, f in room.vis.values()}):
+            h, s = vis_lists(room, {flag})
+            room.variants[flag] = capture(room, "var_" + flag, h, s)
+
+    def marker_index(room_name, marker):
+        names = list(rd[room_name]["markers"].keys())
+        return names.index(marker)
+
+    # pass 2: data
+    for room in GAME.rooms:
+        j = rd[room.name]
+        R = room.name
+        objs = j["objects"]
+        room.objidx = {o["name"]: i for i, o in enumerate(objs)}
+        bm, scr, col = kla_parts(room.base + ".kla")
+        out.append(f"; ---------------- room {R}")
+        for part, data in (("bm", bm), ("scr", scr), ("col", col)):
+            packed = lz.pack(data)
+            out.append(f"room_{R}_{part}:")
+            for k in range(0, len(packed), 32):
+                out.append("  .byte " + by(packed[k:k + 32]))
+        # walk grid
+        grid = bytearray(GRID_H * 5)
+        for gy in range(GRID_H):
+            for gx in range(GRID_W):
+                cx, cy = gx * CELL_W + CELL_W / 2, gy * CELL_H + CELL_H / 2
+                if any(point_in_poly(cx, cy, p) for p in j["nav"]):
+                    grid[gy * 5 + gx // 8] |= 0x80 >> (gx % 8)
+        out.append(f"room_{R}_grid:")
+        for k in range(0, len(grid), 20):
+            out.append("  .byte " + by(grid[k:k + 20]))
+        room.grid = grid
+        walk = lambda gx, gy: 0 <= gx < GRID_W and 0 <= gy < GRID_H and grid[gy * 5 + gx // 8] & (0x80 >> (gx % 8))
+
+        def near_cell(x, y):
+            best = None
+            for gy in range(GRID_H):
+                for gx in range(GRID_W):
+                    if walk(gx, gy):
+                        d = (gx * CELL_W + 4 - x) ** 2 + ((gy * CELL_H + 2 - y) * 2) ** 2
+                        if best is None or d < best[0]:
+                            best = (d, gx, gy)
+            return best[1], best[2]
+        # objects
+        recs = []
+        for i, o in enumerate(objs):
+            name = o["name"]
+            mpath = os.path.join(GEN, R, f"base_o_{name}.png")
+            m = object_mask(mpath)
+            ox, oy = o["origin"]
+            if m is None or ox > 330 or oy > 200:
+                m = (0, 0, 0, 0, 0, b"", b"")
+            x0, y0, w, h, rb, mdata, hdata = m
+            if mdata:
+                out.append(f"mask_{R}_{name}:")
+                for k in range(0, len(mdata), 32):
+                    out.append("  .byte " + by(mdata[k:k + 32]))
+                if hdata != mdata:
+                    out.append(f"hit_{R}_{name}:")
+                    for k in range(0, len(hdata), 32):
+                        out.append("  .byte " + by(hdata[k:k + 32]))
+                else:
+                    out.append(f"hit_{R}_{name} = mask_{R}_{name}")
+            tx, ty = o.get("shape_center", o["origin"])
+            if name in room.vis:
+                mode, flag = room.vis[name]
+                vmode, vflag = (1 if mode == "when" else 2), GAME.flag(flag)
+            else:
+                vmode, vflag = (0 if o["is_in_scene"] else 3), 0
+            door_room, door_marker = 0xFF, 0
+            if name.startswith("DoorTo"):
+                dest = name[6:]
+                if dest in room_by_name:
+                    door_room = room_by_name[dest].id
+                    door_marker = marker_index(dest, "MarkerDoorTo" + R)
+                else:
+                    door_room = 0xFE
+            ntext = GAME.text(o["display_name"] or name)
+            itext = GAME.text(o["inspect_message"].strip()) if (o["inspect_message"] or "").strip() else None
+            recs.append((ntext, itext, vmode, vflag, int(oy), x0, y0, w, h,
+                         *near_cell(tx, ty),
+                         f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb))
+        out.append(f"room_{R}_objs:")
+        for (nt, it, vm, vf, sy, x0, y0, w, h, tx, ty, ml, dr, dm, rb) in recs:
+            out.append(f"  .word {nt}, {it or 0}")
+            out.append(f"  .byte {vm}, {vf}, {min(sy, 255)}, {x0}, {y0}, {w}, {h}, {tx}, {ty}")
+            out.append(f"  .word {ml or 0}")
+            out.append(f"  .byte {dr}, {dm}, {rb}")
+            out.append(f"  .word {ml.replace('mask_', 'hit_') if ml else 0}")
+        # markers
+        out.append(f"room_{R}_markers:")
+        for mname, (mx, my) in j["markers"].items():
+            out.append(f"  .byte {max(0, min(159, int(mx) // 2))}, {int(my)}   ; {mname}")
+        # patches (one per visibility flag)
+        out.append(f"room_{R}_patches:")
+        plabels = []
+        for flag, prefix in room.variants.items():
+            vbm, vscr, vcol = kla_parts(prefix + ".kla")
+            cells = [i for i in range(22 * 40)
+                     if cell_blocks(bm, scr, col, i) != cell_blocks(vbm, vscr, vcol, i)]
+            lab = f"patch_{R}_{flag}"
+            plabels.append((flag, lab, cells, vbm, vscr, vcol))
+            out.append(f"  .byte {GAME.flag(flag)}")
+            out.append(f"  .word {lab}")
+        out.append("  .byte $ff")
+        for flag, lab, cells, vbm, vscr, vcol in plabels:
+            out.append(f"{lab}:  .byte {len(cells)}")
+            for i in cells:
+                out.append(f"  .byte {i // 40}, {i % 40}")
+                out.append("  .byte " + by(cell_blocks(vbm, vscr, vcol, i)) + ", " + by(cell_blocks(bm, scr, col, i)))
+        # events (specific handlers first, wildcards last)
+        evs = sorted(room.events, key=lambda e: (e[1] == ANY) + (e[2] == ANY))
+        out.append(f"room_{R}_events:")
+        for ev, a, b, s in evs:
+            def oid(x, is_item=False):
+                if x == ANY:
+                    return 0xFF
+                if x is None:
+                    return 0xFE
+                if is_item:
+                    return next(it.id for it in GAME.items if it.name == x)
+                return room.objidx[x]
+            if ev == cbscript.EV_USE:
+                aa, bb = oid(a, True), oid(b)
+            else:
+                aa, bb = oid(a), 0xFF
+            out.append(f"  .byte {ev}, {aa}, {bb}")
+            out.append(f"  .word {s.label}")
+        out.append("  .byte 0")
+        # descriptor
+        rname = GAME.text(room.name)
+        out.append(f"room_{R}:")
+        out.append(f"  .word room_{R}_bm, room_{R}_scr, room_{R}_col")
+        out.append(f"  .byte {len(objs)}")
+        out.append(f"  .word room_{R}_objs, room_{R}_grid")
+        out.append(f"  .byte {len(j['markers'])}")
+        out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
+        assert len(objs) <= 32, R
+
+    # scripts
+    out.append("; ---------------- scripts")
+    for room in GAME.rooms:
+        for _, _, _, s in room.events:
+            out.append(f"{s.label}:")
+            for kind, v in s.code:
+                if kind == "b":
+                    out.append(f"  .byte {v}")
+                elif kind == "w":
+                    out.append(f"  .word {v}")
+                elif kind == "label":
+                    out.append(f"{v}:")
+                elif kind == "room":
+                    out.append(f"  .byte {room_by_name[v].id}")
+                elif kind == "marker":
+                    out.append(f"  .byte {marker_index(*v)}")
+                elif kind == "item":
+                    out.append(f"  .byte {next(it.id for it in GAME.items if it.name == v)}")
+                elif kind == "obj":
+                    out.append(f"  .byte {room.objidx[v]}")
+
+    # items + icon tiles
+    out.append("; ---------------- items")
+    tiles = {"empty": icon_tile(None), "inspect": icon_tile("icon_inspect"),
+             "interact": icon_tile("icon_interact")}
+    for it in GAME.items:
+        tiles[it.name] = icon_tile(it.icon)
+    for k, t in tiles.items():
+        out.append(f"tile_{k}:")
+        for q in range(0, len(t), 30):
+            out.append("  .byte " + by(t[q:q + 30]))
+    out.append("item_table:")
+    for it in GAME.items:
+        o = next(o for o in rd[it.room.name]["objects"] if o["name"] == it.obj)
+        desc = (o.get("inventory_description") or o.get("inspect_message") or "").strip() or o["display_name"]
+        out.append(f"  .word {GAME.text(o['display_name'])}, {GAME.text(desc)}, tile_{it.name}, 0")
+    out.append("room_table:")
+    for room in GAME.rooms:
+        out.append(f"  .word room_{room.name}")
+    out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
+    out.append(f"START_ROOM = 0")
+    out.append(f"START_MARKER = {marker_index(GAME.rooms[0].name, 'MarkerDefault')}")
+    out.append(f"NUM_FLAGS = {len(GAME.flags)}")
+    for k, v in MSG.items():
+        out.append(f"msg_{k} = {GAME.text(v)}")
+    out.append("phr_interact:")
+    out.append("  .word " + ", ".join(GAME.text(t) for t in DEFAULT_INTERACT))
+    out.append(f"PHR_INTERACT_N = {len(DEFAULT_INTERACT)}")
+    out.append("phr_combine:")
+    out.append("  .word " + ", ".join(GAME.text(t) for t in DEFAULT_COMBINE))
+    out.append(f"PHR_COMBINE_N = {len(DEFAULT_COMBINE)}")
+
+    # texts
+    out.append("; ---------------- texts")
+    tbytes = 0
+    for t, lab in GAME.texts.items():
+        sc = to_screen(t) + [0]
+        assert len(sc) < 250, t
+        tbytes += len(sc)
+        out.append(f"{lab}:  .byte " + by(sc))
+
+    os.makedirs(GEN, exist_ok=True)
+    with open(os.path.join(GEN, "game_data.s"), "w") as f:
+        f.write("; generated by tools/build_game.py - do not edit\n")
+        f.write("\n".join(out) + "\n")
+    with open(os.path.join(GEN, "flags.txt"), "w") as f:
+        for k, v in GAME.flags.items():
+            f.write(f"{v:3d} {k}\n")
+    print(f"rooms={len(GAME.rooms)} items={len(GAME.items)} flags={len(GAME.flags)} "
+          f"texts={len(GAME.texts)} ({tbytes} bytes)")
+
+
+if __name__ == "__main__":
+    main()

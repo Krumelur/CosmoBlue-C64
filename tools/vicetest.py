@@ -1,0 +1,89 @@
+"""Drive VICE through its remote monitor for automated tests.
+
+    from vicetest import Vice
+    v = Vice("build/game.prg"); v.wait(8); v.shot("build/t1.png"); v.quit()
+"""
+import os
+import socket
+import subprocess
+import time
+
+X64 = "/Applications/vice-arm64-gtk3-3.9/bin/x64sc"
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+class Vice:
+    def __init__(self, prg, port=6510, warp=False):
+        self.port = port
+        args = [X64, "-config", os.path.join(ROOT, "vicerc"), "-pal", "-autostartprgmode", "1",
+                "+sound", "-remotemonitor", "-remotemonitoraddress", f"ip4://127.0.0.1:{port}"]
+        if warp:
+            args.append("-warp")
+        self.proc = subprocess.Popen(args + ["-autostart", os.path.join(ROOT, prg)],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
+                break
+            except OSError:
+                time.sleep(0.2)
+
+    def mon(self, *cmds):
+        s = socket.create_connection(("127.0.0.1", self.port), timeout=3)
+        out = b""
+        for c in list(cmds) + ["x"]:
+            s.sendall((c + "\n").encode())
+            time.sleep(0.05)
+        s.settimeout(0.3)
+        try:
+            while True:
+                d = s.recv(65536)
+                if not d:
+                    break
+                out += d
+        except socket.timeout:
+            pass
+        s.close()
+        return out.decode(errors="replace")
+
+    def wait(self, sec):
+        time.sleep(sec)
+
+    def poke(self, addr, *vals):
+        self.mon(f"> {addr:04x} " + " ".join(f"{v:02x}" for v in vals))
+
+    def peek(self, addr, n=1):
+        import re
+        out = self.mon(f"m {addr:04x} {addr + max(n, 16) - 1:04x}")
+        vals = []
+        for m in re.finditer(r">C:([0-9a-f]{4})((?:  ?[0-9a-f]{2})+)", out):
+            vals += [int(b, 16) for b in m.group(2).split()]
+        return vals[:n]
+
+    def shot(self, path):
+        self.mon(f'screenshot "{os.path.join(ROOT, path)}" 2')
+
+    def cursor(self, x, y):
+        """Cursor to hires x (0..319), y (0..199)."""
+        self.poke(0x34, x & 0xff, x >> 8, y)
+
+    def fire(self):
+        self.poke(0x2f0, 0x10)
+        time.sleep(0.15)
+        self.poke(0x2f0, 0x00)
+        time.sleep(0.1)
+
+    def click(self, x, y, settle=0.3):
+        self.cursor(x, y)
+        time.sleep(settle)
+        self.fire()
+
+    def quit(self):
+        try:
+            self.mon("quit")
+        except OSError:
+            pass
+        try:
+            self.proc.wait(5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
