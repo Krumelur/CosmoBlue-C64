@@ -133,6 +133,56 @@ def main():
             f.write(f"{n:2d} {name}\n")
     prev.resize((prev.width * 5, prev.height * 5), Image.NEAREST).save(os.path.join(out, "player_preview.png"))
     print(f"{len(frames)} frames, {len(data)} bytes")
+    hat(sys.argv[1], out, frames, colors)
+
+
+# Tin foil hat (VR rooms): the torn-open gummy bag on the head (player.tscn,
+# IconGummibearTornOpen). The original is as big as the head; on the C64 it is drawn
+# smaller by hand so it only sits on the hair, with the torn zigzag edge at the bottom.
+# Two hires sprites: black outline and light blue fill. It does not move with the walk
+# cycle. HAT_X/HAT_Y: top left of the hat inside the player's 24x42 double sprite.
+HAT = """
+......##......
+.....#oo#.....
+....#oooo#....
+...#oooooo#...
+..#oooooooo#..
+.#oooooooooo#.
+.#o#o#o#o#o##.
+..#.#.#.#.#...
+"""
+HAT_X, HAT_Y, HAT_FILL = 3, 5, 14
+# the head sits further left/right in the side views: x shift per direction
+HAT_DX = {"south": 0, "north": 0, "west": 2, "east": -2}
+
+
+def hat(player_png, out, frames, colors):
+    rows = HAT.strip("\n").split("\n")
+    outline = [[0] * 24 for _ in range(21)]
+    fill = [[0] * 24 for _ in range(21)]
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            outline[y][x] = ch == "#"
+            fill[y][x] = ch == "o"
+    with open(os.path.join(out, "hat.spr"), "wb") as f:
+        f.write(sprite_bytes(outline, False) + sprite_bytes(fill, False))
+    # preview: hat on the standing frames of the four directions
+    prev = Image.new("RGB", (4 * 30, 46), PAL[6])     # VR deck floor
+    for n, (name, img) in enumerate(f for f in frames if f[0].endswith("_stop")):
+        mc, hr = convert_frame(img)
+        p = preview(mc, hr, colors)
+        prev.paste(p.convert("RGB"), (n * 30 + 3, 2), p)
+        dx = HAT_DX[name.split("_")[0]]
+        for y in range(21):
+            for x in range(24):
+                px, py = n * 30 + 3 + HAT_X + dx + x, 2 + HAT_Y + y
+                if 0 <= px < prev.width and 0 <= py < prev.height:
+                    if outline[y][x]:
+                        prev.putpixel((px, py), PAL[0])
+                    elif fill[y][x]:
+                        prev.putpixel((px, py), PAL[HAT_FILL])
+    prev.resize((prev.width * 8, prev.height * 8), Image.NEAREST).save(os.path.join(out, "hat_preview.png"))
+    print("hat: 2 hires sprites, 128 bytes")
 
 
 if __name__ == "__main__":
