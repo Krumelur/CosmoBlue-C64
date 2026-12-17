@@ -158,7 +158,7 @@ func capture() -> void:
 	_strip(scene, hidden)
 	for n in hidden:
 		n.visible = false
-	# Options: hide=A,B  show=C  frame=Name:1  objects
+	# Options: hide=A,B  show=C  frame=Name:1  shift=N  objects
 	var opts := {}
 	for a in args.slice(3):
 		var kv: PackedStringArray = a.split("=", true, 1)
@@ -170,6 +170,9 @@ func capture() -> void:
 		var nd := scene.find_child(n, true, false) as CanvasItem
 		if nd: nd.visible = true
 	root.add_child(scene)
+	# shift=N moves the picture N pixels down (room for the text window at the top);
+	# the exported json keeps the original coordinates.
+	root.canvas_transform = Transform2D(0, Vector2(0, float(opts.get("shift", "0"))))
 	if args.size() > 2:
 		art_dir = args[2]
 		var player_node := scene.find_child("Player", true, false)

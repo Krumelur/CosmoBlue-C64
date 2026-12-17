@@ -178,8 +178,10 @@ class _Else:
 
 
 class Room:
-    def __init__(self, name, scene):
-        self.name, self.scene = name, scene
+    def __init__(self, name, scene, shift=24):
+        # shift: the room picture moves this many pixels down, so the text window
+        # at the top covers less of it (the bottom may be cut off)
+        self.name, self.scene, self.shift = name, scene, shift
         self.id = len(GAME.rooms)
         GAME.rooms.append(self)
         self.events = []        # (type, a, b, Script)

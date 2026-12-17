@@ -4,7 +4,7 @@
   build_game.py <script module>...      e.g. build_game.py scripts/home.py
 
 Writes build/gen/game_data.s (included by src/engine/main.s) and preview images.
-Godot renders are cached in build/gen/<room>/; delete that folder to re-render.
+Godot renders are cached in build/gen/<room>/s<shift>/; delete that folder to re-render.
 """
 import importlib.util
 import json
@@ -61,7 +61,7 @@ def run(cmd):
 
 # ------------------------------------------------------------------ rendering ------------
 def capture(room, tag, hide, show, objects=False):
-    d = os.path.join(GEN, room.name)
+    d = os.path.join(GEN, room.name, f"s{room.shift}")
     os.makedirs(d, exist_ok=True)
     prefix = os.path.join(d, tag)
     if not os.path.exists(prefix + "_bg.png") or (objects and not os.path.exists(prefix + "_room.json")):
@@ -74,6 +74,7 @@ def capture(room, tag, hide, show, objects=False):
             cmd.append("show=" + ",".join(show))
         if objects:
             cmd.append("objects")
+        cmd.append(f"shift={room.shift}")
         run(cmd)
     kla = prefix + ".kla"
     if not os.path.exists(kla) or os.path.getmtime(kla) < os.path.getmtime(prefix + "_bg.png"):
@@ -133,6 +134,23 @@ def object_mask(path):
                 row[(x - x0) // 8] |= 0x80 >> ((x - x0) % 8)
         hit += row
     return x0, y0, w, h, rb, bytes(data), bytes(hit)
+
+
+def shift_json(j, d):
+    """Move all exported coordinates d pixels down, like the rendered pictures."""
+    sh = lambda p: [p[0], p[1] + d]
+    j["markers"] = {k: sh(v) for k, v in j["markers"].items()}
+    j["nav"] = [[sh(p) for p in poly] for poly in j["nav"]]
+    for o in j["objects"]:
+        for k in ("origin", "shape_center"):
+            if k in o:
+                o[k] = sh(o[k])
+        if "shape_bbox" in o:
+            b = o["shape_bbox"]
+            o["shape_bbox"] = [b[0], b[1] + d, b[2], b[3] + d]
+        if "markers" in o:
+            o["markers"] = {k: sh(v) for k, v in o["markers"].items()}
+    return j
 
 
 def kla_parts(path):
@@ -203,7 +221,7 @@ def main():
     for room in GAME.rooms:
         hide, show = vis_lists(room, set())
         base = capture(room, "base", hide, show, objects=True)
-        rd[room.name] = json.load(open(base + "_room.json"))
+        rd[room.name] = shift_json(json.load(open(base + "_room.json")), room.shift)
         room.base = base
         room.variants = {}
         for flag in sorted({f for _, f in room.vis.values()}):
@@ -253,10 +271,10 @@ def main():
         recs = []
         for i, o in enumerate(objs):
             name = o["name"]
-            mpath = os.path.join(GEN, R, f"base_o_{name}.png")
+            mpath = room.base + f"_o_{name}.png"
             m = object_mask(mpath)
             ox, oy = o["origin"]
-            if m is None or ox > 330 or oy > 200:
+            if m is None or ox > 330 or oy > 200 + room.shift:
                 m = (0, 0, 0, 0, 0, b"", b"")
             x0, y0, w, h, rb, mdata, hdata = m
             if mdata:

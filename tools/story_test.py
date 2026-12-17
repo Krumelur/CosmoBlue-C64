@@ -39,7 +39,7 @@ v = Vice("build/game.prg")
 v.wait(7)
 shot(v, "intro")
 finish_text(v)
-v.click(210, 52)           # phone
+v.click(210, 76)           # phone
 wait_walk(v)
 shot(v, "at_phone")
 finish_text(v)
@@ -48,13 +48,13 @@ v.wait(0.5)
 shot(v, "phone_msg")
 print("phone pages", finish_text(v))
 shot(v, "after_phone")
-v.click(108, 45)           # kitchen door
+v.click(108, 69)           # kitchen door
 wait_walk(v)
 v.wait(2.5)
 shot(v, "kitchen")
 print("room", v.peek(0x50)[0])
 finish_text(v)
-v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 60)  # fridge
+v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84)  # fridge
 wait_walk(v)
 shot(v, "at_fridge")
 finish_text(v)
@@ -62,7 +62,7 @@ bar(v, 1)
 v.wait(0.4)
 print("fridge pages", finish_text(v))
 shot(v, "after_fridge")
-v.click(163, 109)          # table with mug
+v.click(163, 133)          # table with mug
 wait_walk(v)
 finish_text(v)
 bar(v, 1)
@@ -74,22 +74,22 @@ bar(v, 2)                  # use mug with table
 v.wait(0.4)
 shot(v, "use_mug")
 finish_text(v)
-v.click(228, 99)           # door to living room
+v.click(228, 123)           # door to living room
 wait_walk(v)
 v.wait(2.5)
 finish_text(v)
 shot(v, "back_living")
-v.click(51, 101)           # cardboard box
+v.click(51, 125)           # cardboard box
 wait_walk(v)
 finish_text(v)
 bar(v, 1)
 v.wait(0.4)
 finish_text(v)
 shot(v, "wire")
-v.click(196, 70)           # floor behind the couch
+v.click(196, 94)           # floor behind the couch
 wait_walk(v)
 shot(v, "behind_couch")
-v.click(140, 118)          # floor behind/near chairs
+v.click(140, 142)          # floor behind/near chairs
 wait_walk(v)
 shot(v, "near_chairs")
 v.quit()
