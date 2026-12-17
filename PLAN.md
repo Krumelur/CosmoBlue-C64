@@ -1,0 +1,36 @@
+# Cosmo Blue 64: plan
+
+Work is tracked in [GitHub milestones and issues](https://github.com/Krumelur/CosmoBlue-C64/milestones). This file records the decisions behind them (December 2026).
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Medium | **EasyFlash cartridge first** (1 MB, instant loading). A disk version is a bonus at the end. |
+| Saving | **Chapter codes**: a short code at the start of each chapter or section, entered in the title menu. |
+| Mini-games | **All six**, adapted freely for the C64 where it makes them more fun. |
+| Rooms | **All rooms stay**, because even empty rooms and red herrings are part of the puzzles. Rooms where nothing happens may be simplified. Dark rooms (dark garage, dark power core) need no graphics: a black screen with clickable objects is enough. |
+| Graphics | Converted **in one pass for the whole game** (rooms, objects, icons), with a contact sheet so René can review everything at once. |
+| Frame | Title picture, intro, credits, loading screen. The intro is a homage to C64 cracktros, so it keeps its **raster bars**. |
+| Input | Joystick plus **1351 mouse** (the C64U can emulate one with a USB mouse). |
+| Sound | **Sound effects and title music.** The music may be inspired by the original track but must not copy it, or we find a fitting SID tune whose author agrees. |
+| Releases | **One release per chapter**, starting with chapter 1 (Earth) as the first playable demo. |
+| Video | PAL only. |
+
+## Size of the original
+
+- About 44 room scenes: house 8, space flight 3, station floor 1: 9, floor 2: 9, floor 3: 8, Moon 6, ending 1. All are single-screen (no scrolling).
+- 6 mini-games: CRAPTCHA digits, asteroid flight, Space-Wrex lunar lander, cheat code terminal, teleporter calibration, hot water in the crew bathroom.
+- About 33 inventory items, about 72 KB of English text.
+
+## Milestones
+
+0. Analysis and graphics
+1. Engine for the full game
+2. Chapter 1: Home on Planet Earth (first release)
+3. Chapter 2: Space flight
+4. Chapter 3: Orbital Station E-17
+5. Chapter 4: Moon
+6. Chapters 5 and 6: Back on E-17, back home (full game)
+7. Sound
+8. Disk version (bonus)
