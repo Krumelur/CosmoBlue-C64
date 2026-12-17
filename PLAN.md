@@ -19,9 +19,9 @@ Work is tracked in [GitHub milestones and issues](https://github.com/Krumelur/Co
 
 ## Size of the original
 
-- About 44 room scenes: house 8, space flight 3, station floor 1: 9, floor 2: 9, floor 3: 8, Moon 6, ending 1. All are single-screen (no scrolling).
+- 43 room scenes, all single-screen (no scrolling). The analysis of every room is in [ROOMS.md](ROOMS.md): 21 simple, 17 need engine work, 6 mini-games.
 - 6 mini-games: CRAPTCHA digits, asteroid flight, Space-Wrex lunar lander, cheat code terminal, teleporter calibration, hot water in the crew bathroom.
-- About 33 inventory items, about 72 KB of English text.
+- 35 kinds of inventory items, about 72 KB of English text.
 
 ## Milestones
 
