@@ -14,6 +14,13 @@ import sys
 from collections import Counter
 from PIL import Image
 from c64lib import DARKER, PAL, to_index
+from mcstyle import FAMILY
+
+
+def darker(c):
+    """Darker shade of the same hue for inner lines, else black (cyan lines must not turn lilac)."""
+    d = DARKER.get(c, 0)
+    return d if d and FAMILY.get(d) == FAMILY.get(c) else 0
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(HERE, "..", "art", "objects")
@@ -55,7 +62,7 @@ def convert(path):
                         dn = m(y + 1, ia) and col[y + 1][ia] != 0
                         if up and dn:                     # thin inner line -> darker shade
                             f = fill(y, ia)
-                            c = DARKER.get(f, 0) if f else 0
+                            c = darker(f) if f else 0
                 elif 0 in (a, b):
                     other = b if a == 0 else a
                     ox = ib if a == 0 else ia
@@ -65,7 +72,7 @@ def convert(path):
                     if thin:
                         c = other
                     else:
-                        c = 0 if sil(y, bx) else DARKER.get(other, 0)
+                        c = 0 if sil(y, bx) else darker(other)
                 else:
                     cnt = Counter(col[yy][xx] for yy in range(y - 3, y + 4) for xx in range(ia - 3, ia + 5)
                                   if m(yy, xx))

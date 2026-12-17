@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 from PIL import Image                                         # noqa: E402
 import cbscript                                               # noqa: E402
 from cbscript import GAME, ANY, to_screen                     # noqa: E402
+import room_style  # noqa: E402
 from c64lib import load_indexed, reduce_cells, to_index, PAL  # noqa: E402
 import lz                                                     # noqa: E402
 
@@ -75,10 +76,11 @@ def capture(room, tag, hide, show, objects=False):
         if objects:
             cmd.append("objects")
         cmd.append(f"shift={room.shift}")
+        cmd += room_style.capture_args(room.name)
         run(cmd)
     kla = prefix + ".kla"
     if not os.path.exists(kla) or os.path.getmtime(kla) < os.path.getmtime(prefix + "_bg.png"):
-        run([PY, os.path.join(HERE, "mcstyle.py"), prefix, prefix, "--pre"])
+        run([PY, os.path.join(HERE, "mcstyle.py"), prefix, prefix, "--pre"] + room_style.mcstyle_args(room.name))
     return prefix
 
 

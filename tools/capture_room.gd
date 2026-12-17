@@ -178,6 +178,18 @@ func capture() -> void:
 		var player_node := scene.find_child("Player", true, false)
 		for child in scene.get_children():
 			_walk_replace(child, player_node)
+	# retile=Layer:ax,ay>bx,by;...  replace atlas tiles (fixes wrong tiles in the scene data)
+	var rt := str(opts.get("retile", ""))
+	if rt != "":
+		var rparts: PackedStringArray = rt.split(":")
+		var layer := scene.find_child(rparts[0], true, false) as TileMapLayer
+		for rule in rparts[1].split(";", false):
+			var ab: PackedStringArray = rule.split(">")
+			var a: PackedStringArray = ab[0].split(",")
+			var b: PackedStringArray = ab[1].split(",")
+			for cell in layer.get_used_cells():
+				if layer.get_cell_atlas_coords(cell) == Vector2i(int(a[0]), int(a[1])):
+					layer.set_cell(cell, layer.get_cell_source_id(cell), Vector2i(int(b[0]), int(b[1])))
 	for spec in str(opts.get("frame", "")).split(",", false):
 		var parts: PackedStringArray = spec.split(":")
 		var holder := scene.find_child(parts[0], true, false)

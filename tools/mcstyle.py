@@ -45,6 +45,9 @@ def smooth(t):
 def main():
     prefix, out = sys.argv[1], sys.argv[2]
     pre = "--pre" in sys.argv      # objects are already C64 art (pixel pairs identical)
+    flatwalls = "--flatwalls" in sys.argv or "--noshade" in sys.argv   # walls keep flat colours
+    noshade = "--noshade" in sys.argv                                  # no re-shading at all
+    plainwalls = "--plainwalls" in sys.argv     # wall texture (stripes, panels) -> main wall colour
     env = load_indexed(prefix + "_env.png")
     full = load_indexed(prefix + "_bg.png")
     hw = 320
@@ -89,6 +92,8 @@ def main():
             else:
                 c = a
             base[y][x] = c
+            if plainwalls and wallm[y][2 * x] and c not in (0, WALLC) and not floorm[y][2 * x]:
+                c = base[y][x] = WALLC
             if wallm[y][2 * x] and c == WALLC:
                 kind[y][x] = "wall"
             elif floorm[y][2 * x] and c != 0:
@@ -108,7 +113,11 @@ def main():
     for y in range(H):
         for x in range(W):
             k, c = kind[y][x], base[y][x]
-            if k == "wall":
+            if k == "wall" and flatwalls:
+                lo[y][x] = c
+            elif k == "floor" and noshade:
+                lo[y][x] = c
+            elif k == "wall":
                 if x <= corner:   # left wall: in shadow, only its far end darkens
                     t = (corner - x) / max(1, corner - left_x)
                     lo[y][x] = band((t - 0.55) / 0.45 * 0.9, x, y, c, shade(c, DARKER[c]))
@@ -129,7 +138,7 @@ def main():
 
     # --- 2) object shadows on the floor (light from the upper left) -------------
     omask = [[mask[y][2 * x] or mask[y][2 * x + 1] for x in range(W)] for y in range(H)]
-    for x in range(W):
+    for x in range(W if not noshade else 0):
         bottom = None
         for y in range(H - 1, -1, -1):
             if omask[y][x]:
