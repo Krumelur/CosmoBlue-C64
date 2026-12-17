@@ -1,0 +1,66 @@
+# Cosmo Blue 64: notes for Claude
+
+A port of René's Godot game *Cosmo Blue* (isometric point-and-click adventure) to a **stock Commodore 64**. The whole port is done by Claude; René wrote, designed and drew the original game himself. Keep the README's "AI port, not AI slop" message honest: never present AI work as René's, never invent content he did not make.
+
+René writes in German, addressed with "du". Code, comments, commits and README are in English.
+
+## Target and accepted constraints
+
+- Real C64 Ultimate in original C64 mode (PAL). VICE is only for testing. Nothing may depend on Ultimate-only features.
+- Multicolor bitmap 160×200, standard C64 font, English only, no audio for now.
+- Joystick cursor (port 1 or 2) like Maniac Mansion. No verbs: click an object, or click an inventory item, then the object you walked to.
+- Not a 1:1 port. Simplify when needed. **Walking behind objects (occlusion) matters a lot.**
+
+## Repos
+
+- This repo: `/Users/rene/Develop/CosmoBlue-C64`, public, github.com/Krumelur/CosmoBlue-C64.
+- The original Godot project must be cloned next to it: `../CosmoBlue-Godot-OSS/Godot` (override with `COSMOBLUE_GODOT`). The build renders its rooms with Godot. Never change the Godot repo.
+
+## Commands
+
+| | |
+|---|---|
+| `make setup` | Python venv with Pillow |
+| `make` | Build `build/game.prg` and `build/cosmoblue.d64` |
+| `make game` | Start the game in VICE (joystick: host pad on port 1, cursor keys + space on port 2) |
+| `make gametest` | Automated story playthrough in VICE (`tools/story_test.py`), screenshots in `build/st_NN_tag.png`. Run after every change and look at the screenshots. |
+| `make deploy` | Send the game to René's C64 Ultimate over the network (`tools/c64u.sh`, IP in `.c64u`). No password needed. |
+
+Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot at `/Applications/Godot.app`.
+
+**VICE: always pass `-config vicerc` (the repo's file). Never touch `~/.config/vice/vicerc`.**
+
+## Layout
+
+- `src/engine/main.s`: the whole engine in one ca65 file (IRQ, cursor, walking, occlusion, script VM, text, inventory bar). `src/engine/game.cfg`: memory map.
+- `scripts/home.py`: game logic of the living room and kitchen, written in the Python DSL from `tools/cbscript.py`.
+- `tools/build_game.py`: renders the rooms with Godot (`tools/capture_room.gd`), converts them to multicolor (`tools/mcstyle.py`), and writes `build/gen/game_data.s` (rooms, objects, masks, walk grids, patches, scripts, texts, icons). Renders are cached in `build/gen/<Room>/s<shift>/`; delete that folder to re-render.
+- `tools/playerspr.py`: player sprites from the original sprite sheet.
+- `tools/vicetest.py`: drives VICE over its remote monitor (cursor, fire, click, peek, screenshot). Used by `story_test.py`.
+- `art/objects/{auto,fixed}`, `art/icons/{auto,fixed,src}`: C64 versions of the graphics. `fixed/` (hand-made) wins over `auto/`. Hand-drawn icons live as ASCII in `art/icons/src/*.txt` and are built with `tools/asciiart.py build <txt> <png>`.
+
+## How the engine works (short)
+
+- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). The program runs from $0801 up to $8EFF. Buffers from $8F00 up to $BFFF (walk map, BFS queue, colour buffer, text buffer, object table, flags, inventory). See the constants at the top of `main.s`.
+- **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 2 or 4 rows). A second IRQ switches back to bitmap mode below the window.
+- **Room position:** rooms are drawn 24 px lower than in Godot (`room(..., shift=24)`) so the text window covers less. `build_game.py` shifts all coordinates from Godot by the same amount.
+- **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
+- **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.
+- **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target.
+- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF flag, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
+- **Visibility flags** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table.
+
+## Adding a room
+
+1. Read the room's `.tscn` and `.gd` in the Godot project.
+2. Add `room("Name", "res://...tscn")` and translate its logic into the DSL, as in `scripts/home.py`. Doors are objects named `DoorTo<Room>`, the target marker `MarkerDoorTo<Room>`.
+3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
+4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).
+
+**Known limit:** everything is in RAM at once. With more rooms the program will no longer fit below $8F00. The next big step is a loader that reads rooms from disk.
+
+## Rules
+
+- Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (or the model you are). Commit and push only when René asks.
+- Never use, repeat or store passwords René posts in chat.
+- `.c64u`, `build/` and `.venv/` are git-ignored.

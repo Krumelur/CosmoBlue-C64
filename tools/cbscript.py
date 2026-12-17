@@ -224,8 +224,8 @@ class Item:
         GAME.items.append(self)
 
 
-def room(name, scene):
-    return Room(name, scene)
+def room(name, scene, shift=24):
+    return Room(name, scene, shift)
 
 
 def item(name, icon, room=None, obj=None):
