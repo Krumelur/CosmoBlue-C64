@@ -1,20 +1,26 @@
 ; =====================================================================================
 ; CosmoBlue C64 engine (prototype)
 ;
-; Runs from an EasyFlash cartridge (src/engine/boot.s, tools/make_crt.py):
-;   the boot code copies the engine to $0800; on every room change copy_room copies
-;   the room's block (descriptor, pictures, objects, scripts, texts) to ROOMBUF.
+; Runs from an EasyFlash cartridge (src/engine/boot.s, tools/make_crt.py): the boot
+; code copies the engine to $0800. A room block on the cartridge is: descriptor and
+; resident part (objects, masks, walk grid, markers, patches, events, scripts), then
+; the packed pictures, then the texts. On a room change only the resident part is
+; copied to ROOMBUF; the pictures are unpacked through a scratch buffer, and a text is
+; copied from the cartridge when it is shown. flash_read is the only routine that
+; switches the cartridge on.
 ;
-; Memory:  $0800 engine code + global data      VIC bank 3:
-;          ROOMBUF ($4000) current room block   $C000 bitmap colour screen
-;          $8F00 mask rows
-;          $9000 walk map (46 rows x 41)        $C400 text screen (bar rows 22-24)
-;          $9800 BFS queue (256-entry ring)     $C800 charset (copy of ROM set 2)
-;          $9A00-$B5FF free                     $CC00 sprites (slots 48..63)
-;          $B600 colour buffer, $BA00 text      $E000 bitmap
-;          $BC00 object table (current room), inventory
-; Global game state (flags, one state byte per global object ID) is in the BSS segment
-; right after the engine.
+; Memory:  $0800 engine code + global data, then BSS (global game state)
+;          $4000 ROOMBUF: resident part of the current room (up to ROOMEND, $5800)
+;          $5800 walk map (46 rows x 41)        VIC bank 3:
+;          $6000 BFS queue (256-entry ring)     $C000 bitmap colour screen
+;          $6200 mask rows                      $C400 text screen (bar rows 22-24)
+;          $6280 object table (current room)    $C800 charset (copy of ROM set 2)
+;          $6560 icon bar colours, $6600 inv.   $CC00 sprites (slots 48..63)
+;          $6680 text buffer, $6880 text source $E000 bitmap
+;          $6A00 colour buffer
+;          $6E00-$BFFF free (20.5 KB). While flash_read runs, $8000-$BFFF is the
+;          cartridge, so nothing the IRQ uses may live there.
+;          $4000-$61FF is the scratch buffer for the packed pictures on a room change.
 ; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
 ; =====================================================================================
 
@@ -30,20 +36,24 @@ DBGJOY   = $02f0            ; test hook: OR-ed into the joystick bits
 EF_BANK  = $de00            ; EasyFlash bank register
 EF_CTRL  = $de02            ; EasyFlash control: $04 cartridge off, $07 16K mode
 
-MASKROWS = $8F00
 ; Walk map: one byte per cell, $ff blocked, 0 free, 1-8 direction of the next step and
 ; 9 target after a BFS. 46 rows (grid rows 0-43 + a blocked row above and below) of 41
 ; bytes (40 cells + a blocked column, which is also the left neighbour of the next row),
 ; after one blocked byte. 2 KB reserved.
-WALKMAP  = $9000
+WALKMAP  = $5800
 MAPW     = 41
-QLO      = $9800            ; BFS queue: ring of 256 cell addresses (lo, hi)
-QHI      = $9900
-COLBUF   = $B600
-TEXTBUF  = $BA00
-OBJTAB   = $BC00            ; 23 fields x 32 objects
-ICONCOL  = $BF00            ; 3 x 40 colour RAM bytes of the icon bar
-INV      = $BF80
+QLO      = $6000            ; BFS queue: ring of 256 cell addresses (lo, hi)
+QHI      = $6100
+MASKROWS = $6200            ; 126 bytes
+OBJTAB   = $6280            ; 23 fields x 32 objects
+ICONCOL  = $6560            ; 3 x 40 colour RAM bytes of the icon bar
+INV      = $6600
+TEXTBUF  = $6680            ; 512: text being shown, names filled in
+TXTSRC   = $6880            ; 256: room text copied from the cartridge
+NAMEBUF  = $6980            ; 128: object name copied from the cartridge
+COLBUF   = $6A00            ; 1000
+SCRATCH  = $4000            ; packed pictures during a room change (up to $6200)
+SCRATCH_END = $6200
 
 O_NAMEL  = OBJTAB + 0*32
 O_NAMEH  = OBJTAB + 1*32
@@ -169,7 +179,7 @@ sx_lo = $60                 ; 6
 sx_msb = $66
 sy   = $67                  ; 6
 sptr = $6d                  ; 6
-RD   = $73                  ; room descriptor copy (20 bytes)
+RD   = $a1                  ; room descriptor copy (24 bytes, $a1-$b8)
 RD_BM    = RD+0
 RD_SCR   = RD+2
 RD_COL   = RD+4
@@ -181,6 +191,9 @@ RD_MARK  = RD+12
 RD_EVT   = RD+14
 RD_PATCH = RD+16
 RD_NAME  = RD+18
+RD_RESLEN = RD+20           ; size of the resident part (copied to ROOMBUF)
+RD_PICLEN = RD+22           ; size of the packed pictures (bm, scr, col)
+RDLEN    = 24
 stop = $88
 ys0  = $89
 ye1  = $8a
@@ -204,6 +217,12 @@ c_lo = $9d                  ; condition changed (patches_update)
 c_hi = $9e
 vmt  = $9f
 itm  = $a0
+fl_src = $b9                ; flash_read: address in the room block
+fl_dst = $bb
+fl_len = $bd                ; byte count, or $ffxx: up to and including a 0 byte
+fl_bank = $bf
+rb_bank = $c0               ; where the current room block starts on the cartridge
+rb_page = $c1
 
 .import __BSS_RUN__, __BSS_SIZE__
 
@@ -220,10 +239,14 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         sta $fffa
         lda #>nmi
         sta $fffb
-        lda #<nmi               ; RESTORE while copy_room has the KERNAL in: KERNAL NMI -> ($0318)
+        lda #<nmi               ; RESTORE while flash_read has the KERNAL in: KERNAL NMI -> ($0318)
         sta $0318
         lda #>nmi
         sta $0319
+        lda #<irq_body          ; raster IRQ while flash_read has the KERNAL in:
+        sta $0314               ; KERNAL saves A/X/Y like irq does, then jmp ($0314)
+        lda #>irq_body
+        sta $0315
         lda #<irq
         sta $fffe
         lda #>irq
@@ -289,8 +312,8 @@ start:                          ; $0800: the boot code jumps here (cartridge off
 @bssd:  lda #0
         ldx #0
         ldx #0
-@cl:    sta $be00,x
-        sta $bf00,x
+@cl:    sta ICONCOL - <ICONCOL,x  ; icon colours, inventory
+        sta ICONCOL - <ICONCOL + $100,x
         inx
         bne @cl
         ; text screen: spaces
@@ -396,6 +419,7 @@ irq:
         pha
         tya
         pha
+irq_body:
         lda $d019
         sta $d019
         lda irqstate
@@ -727,6 +751,7 @@ set_topwin:
 
 ; ptr0 = name -> one-line window with the text centred
 show_status:
+        jsr text_in_ram
         lda #2
         ldx #STATUSCOL
         jsr set_topwin
@@ -1611,40 +1636,49 @@ load_room:
         sta topwin
         jsr waitframe
         jsr waitframe
+        ; where the block is on the cartridge (room_dir: bank, page)
         lda cur_room
-        jsr copy_room
-        lda #<ROOMBUF
-        sta ptr0
-        lda #>ROOMBUF
-        sta ptr0+1
-        ldy #19
-@d:     lda (ptr0),y
-        sta RD,y
-        dey
-        bpl @d
-        ; pictures
+        asl
+        tax
+        lda room_dir,x
+        sta rb_bank
+        lda room_dir+1,x
+        sta rb_page
+        ; descriptor -> RD
+        lda #<RD
+        ldx #>RD
+        ldy #RDLEN
+        jsr fl_from_block
+        ; packed pictures -> SCRATCH, unpacked from there
         lda RD_BM
-        sta lz_src
+        sta fl_src
         lda RD_BM+1
-        sta lz_src+1
+        sta fl_src+1
+        lda #<SCRATCH
+        sta fl_dst
+        lda #>SCRATCH
+        sta fl_dst+1
+        lda RD_PICLEN
+        sta fl_len
+        lda RD_PICLEN+1
+        sta fl_len+1
+        jsr flash_read
+        ldx #RD_BM-RD
+        jsr pic_src
         lda #<BITMAP
         sta lz_dst
         lda #>BITMAP
         sta lz_dst+1
         jsr unlz
-        lda RD_SCR
-        sta lz_src
-        lda RD_SCR+1
-        sta lz_src+1
+        ldx #RD_SCR-RD
+        jsr pic_src
         lda #<SCRBM
         sta lz_dst
         lda #>SCRBM
         sta lz_dst+1
         jsr unlz
-        lda RD_COL
-        sta lz_src
-        lda RD_COL+1
-        sta lz_src+1
+        ldx #RD_COL-RD
+        jsr pic_src
         lda #<COLBUF
         sta lz_dst
         lda #>COLBUF
@@ -1664,6 +1698,18 @@ load_room:
         inx
         cpx #(880-$300)
         bne @col2
+        ; resident part -> ROOMBUF (overwrites the scratch buffer)
+        lda #<ROOMBUF
+        sta fl_src
+        sta fl_dst
+        lda #>ROOMBUF
+        sta fl_src+1
+        sta fl_dst+1
+        lda RD_RESLEN
+        sta fl_len
+        lda RD_RESLEN+1
+        sta fl_len+1
+        jsr flash_read
         ; objects -> OBJTAB
         lda RD_NOBJ
         sta nobj
@@ -1799,61 +1845,121 @@ load_room:
         ldy #$ff
         jmp run_event
 
-; A = room: copy its block from the cartridge to ROOMBUF.
-; room_dir (3 bytes per room: bank, first page $80..$bf, pages) is filled in by
-; tools/make_crt.py. Blocks start on a page and may run on into the next bank.
-; With $01 = $37 and 16K mode the bank is visible at $8000-$bfff (KERNAL at $e000,
-; so interrupts are off; the screen is blanked during a room change anyway).
-copy_room:
-        sta t0
-        asl
-        adc t0
-        tax
-        lda room_dir,x
-        sta t1
-        lda room_dir+1,x
-        sta ptr0+1
-        lda room_dir+2,x
-        sta t2
-        lda #0
-        sta ptr0
-        sta ptr1
+; X = offset of a picture pointer in RD -> lz_src = that picture in SCRATCH
+pic_src:
+        lda RD,x
+        sec
+        sbc RD_BM
+        sta lz_src
+        lda RD+1,x
+        sbc RD_BM+1
+        sta lz_src+1
+        lda lz_src
+        clc
+        adc #<SCRATCH
+        sta lz_src
+        lda lz_src+1
+        adc #>SCRATCH
+        sta lz_src+1
+        rts
+
+; A/X = destination, Y = byte count: copy from the start of the room block
+fl_from_block:
+        sta fl_dst
+        stx fl_dst+1
+        sty fl_len
+        lda #<ROOMBUF
+        sta fl_src
         lda #>ROOMBUF
-        sta ptr1+1
-        php
-        sei
+        sta fl_src+1
+        lda #0
+        sta fl_len+1
+        ; fall through
+
+; Copy from the current room's block on the cartridge to RAM. The only routine that
+; switches the cartridge on.
+;   fl_src = address inside the block (as linked, ROOMBUF = first byte of the block)
+;   fl_dst = destination in RAM (may be anywhere: writes always go to RAM)
+;   fl_len = byte count (1-$7fff), or $ff in the high byte: up to and including a 0
+; The block starts at rb_bank/rb_page and may run on into the next banks.
+; 16K mode with $01 = $37: the bank is at $8000-$bfff, the KERNAL at $e000. Interrupts
+; stay on: the KERNAL's IRQ entry saves the registers and jumps through ($0314) to
+; irq_body, so the raster splits keep their timing. Nothing the IRQ uses is in
+; $8000-$bfff.
+flash_read:
+        lda fl_src+1
+        sec
+        sbc #>ROOMBUF
+        clc
+        adc rb_page
+        ldx rb_bank
+@b:     cmp #$c0
+        bcc @in
+        sbc #$40
+        inx
+        bne @b
+@in:    sta fl_src+1
+        stx fl_bank
         lda #$37
         sta $01
-        lda t1
-        sta EF_BANK
+        stx EF_BANK
         lda #$07
         sta EF_CTRL
         ldy #0
-@l:     lda (ptr0),y
-        sta (ptr1),y
-        iny
-        lda (ptr0),y
-        sta (ptr1),y
-        iny
-        bne @l
-        inc ptr1+1
-        inc ptr0+1
-        lda ptr0+1
+@l:     lda (fl_src),y
+        sta (fl_dst),y
+        tax
+        inc fl_dst
+        bne :+
+        inc fl_dst+1
+:       inc fl_src
+        bne @n
+        inc fl_src+1
+        lda fl_src+1
         cmp #$c0
         bne @n
         lda #$80
-        sta ptr0+1
-        inc t1
-        lda t1
+        sta fl_src+1
+        inc fl_bank
+        lda fl_bank
         sta EF_BANK
-@n:     dec t2
+@n:     lda fl_len+1
+        bmi @txt
+        lda fl_len
+        bne :+
+        dec fl_len+1
+:       dec fl_len
+        lda fl_len
+        ora fl_len+1
         bne @l
-        lda #$04
+        beq @done
+@txt:   txa
+        bne @l
+@done:  lda #$04
         sta EF_CTRL
         lda #$35
         sta $01
-        plp
         rts
+
+; ptr0 = text -> ptr0 = the text in RAM: a text of the room block (address from
+; ROOMBUF up) is copied from the cartridge to TXTSRC; global texts stay where they are.
+text_in_ram:
+        lda ptr0+1
+        cmp #>ROOMBUF
+        bcc @r
+        sta fl_src+1
+        lda ptr0
+        sta fl_src
+        lda #<TXTSRC
+        sta fl_dst
+        sta ptr0
+        lda #>TXTSRC
+        sta fl_dst+1
+        sta ptr0+1
+        lda #$ff
+        sta fl_len+1
+        jmp flash_read
+@r:     rts
 
 ; A/X = condition (lo/hi) that changed, or $ff/$ff = apply all true ones (room load)
 ; Patch table: condition word, patch address; ends with $ffff.
@@ -2278,6 +2384,7 @@ unlz:
 ; =====================================================================================
 ; ptr0 = text (screen codes, 0-terminated, $f0 = item name, $f1 = object name)
 say:
+        jsr text_in_ram
         lda #1
         sta in_text
         lda #4
@@ -2319,6 +2426,20 @@ say:
         sta ptr2
         lda O_NAMEH,x
         sta ptr2+1
+        cmp #>ROOMBUF           ; room text: copy it from the cartridge
+        bcc @cpn
+        sta fl_src+1
+        lda ptr2
+        sta fl_src
+        lda #<NAMEBUF
+        sta fl_dst
+        sta ptr2
+        lda #>NAMEBUF
+        sta fl_dst+1
+        sta ptr2+1
+        lda #$ff
+        sta fl_len+1
+        jsr flash_read
 @cpn:   ldy #0
 @cn:    lda (ptr2),y
         beq @ex
@@ -2827,7 +2948,7 @@ cursor_outline:
         .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
 
 .include "game_data.s"
-room_dir: .res NUM_ROOMS*3, 0   ; patched by tools/make_crt.py
+room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tools/make_crt.py
 
 .segment "PLAYER"
 playerspr:

@@ -8,8 +8,9 @@ Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode
   bank 0, ROML   unused
   bank 1...      the engine image (RAM image from $0800, copied there at boot), then the
                  room blocks one after the other. Every block starts on a 256 byte page and
-                 may run on into the next bank. The engine's room_dir table (bank, page,
-                 pages per room) is patched into the engine image here.
+                 may run on into the next bank. The engine's room_dir table (bank and
+                 page per room) is patched into the engine image here. The engine reads
+                 the sizes of the block's parts from the block's descriptor.
 """
 import os
 import re
@@ -85,7 +86,7 @@ def main():
         data = open(r, "rb").read()
         at = put(data)
         bank, off = divmod(at, BANK)
-        engine[rdir + 3 * i: rdir + 3 * i + 3] = bytes([bank, 0x80 + off // 256, pages(len(data))])
+        engine[rdir + 2 * i: rdir + 2 * i + 2] = bytes([bank, 0x80 + off // 256])
         print(f"  room {i:2d}: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes")
     flash[eng_at:eng_at + len(engine)] = engine
     if pos > len(flash):

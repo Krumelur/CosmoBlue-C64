@@ -15,8 +15,8 @@ flowchart LR
         block --> crt["cosmoblue.crt<br/>make_crt.py"]
     end
     subgraph c64["C64"]
-        boot["Boot: engine<br/>to RAM"] --> door["Door clicked:<br/>copy room block<br/>to RAM"]
-        door --> unpack["Unpack picture,<br/>set up objects<br/>and walk grid"]
+        boot["Boot: engine<br/>to RAM"] --> door["Door clicked:<br/>unpack the pictures,<br/>copy the resident part<br/>to RAM"]
+        door --> unpack["Set up objects<br/>and walk grid"]
         unpack --> loop["Main loop:<br/>cursor, click, walk,<br/>scripts, text"]
         loop --> door
     end
@@ -86,7 +86,13 @@ So yes: with your own Godot scenes and scripts you can build a new room, or a di
 3. Objects need a C64 version of their graphics in [art/objects](../art/objects). The build reports the missing ones.
 4. `make game` builds the cartridge and starts it in VICE.
 
-The engine has limits, though. A room has at most 32 objects and its block must fit into 20 KB of RAM. The room picture is 160×176 multicolor pixels. The script language only has the commands above.
+The engine has limits, though. A room has at most 32 objects; the part of its block that stays in RAM (objects, masks, walk grid, scripts) must fit into 6 KB, its packed pictures into 8.5 KB. The room picture is 160×176 multicolor pixels. The script language only has the commands above.
+
+## What stays on the cartridge
+
+RAM is scarce, flash is not: the cartridge has 1 MB and reads as fast as RAM. So a room block is in three parts. The **resident part** (objects, masks, walk grid, markers, patches, events, scripts) is copied to RAM when you enter the room; in the prototype that is 2.4 KB for the living room. The **packed pictures** are copied to a scratch buffer only while the room is being set up and unpacked from there. The **texts** stay on the cartridge: when the player says something or you point at an object, the engine copies just that text to a small buffer. A room in RAM shrank from 8 KB to 2.4 KB this way, and together with the smaller walk buffers 20 KB of RAM are free for the rest of the game.
+
+One routine, `flash_read`, switches the cartridge on and off. While it is on, the KERNAL ROM is visible, so the raster interrupt goes through the KERNAL's IRQ entry to the engine's handler; interrupts stay on and the text window does not flicker.
 
 ## Path finding
 

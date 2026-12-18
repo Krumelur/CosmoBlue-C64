@@ -29,9 +29,13 @@ GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
 GODOT_PROJECT = os.path.join(ROOT, "godot")
 PY = sys.executable
 GEN = os.path.join(ROOT, "build", "gen")
-# RAM area the current room's block is copied to from the cartridge (see src/engine/main.s).
-# The engine (code + global data) lives below ROOMBUF, the engine buffers start at ROOMEND.
-ROOMBUF, ROOMEND = 0x4000, 0x8F00
+# RAM area the resident part of the current room is copied to from the cartridge
+# (see src/engine/main.s). The engine (code + global data) lives below ROOMBUF, the
+# engine buffers start at ROOMEND. The packed pictures and the texts stay on the
+# cartridge; the pictures are unpacked through SCRATCH on a room change.
+ROOMBUF, ROOMEND = 0x4000, 0x5800
+SCRATCH, SCRATCH_END = 0x4000, 0x6200
+BLOCK_MAX = 0x8000             # a whole room block, as linked from ROOMBUF
 ROOM_H = 176
 # Global object IDs ("Room/Object" -> ID), kept in git so IDs stay the same between builds.
 # New objects get the next free ID; an ID is never reused.
@@ -333,15 +337,17 @@ def main():
         out.append(f"  .word room_{R}_objs, room_{R}_grid")
         out.append(f"  .byte {len(j['markers'])}")
         out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
+        out.append(f"  .word room_{R}_resend - ROOMBUF, room_{R}_picend - room_{R}_bm")
         objs = j["objects"]
         room.objidx = {o["name"]: i for i, o in enumerate(objs)}
         bm, scr, col = kla_parts(room.base + ".kla")
         out.append(f"; ---------------- room {R}")
+        pics = []                  # packed pictures: after the resident part
         for part, data in (("bm", bm), ("scr", scr), ("col", col)):
             packed = lz.pack(data)
-            out.append(f"room_{R}_{part}:")
+            pics.append(f"room_{R}_{part}:")
             for k in range(0, len(packed), 32):
-                out.append("  .byte " + by(packed[k:k + 32]))
+                pics.append("  .byte " + by(packed[k:k + 32]))
         # walk grid
         grid = bytearray(GRID_H * 5)
         for gy in range(GRID_H):
@@ -479,8 +485,17 @@ def main():
                     out.append(f"  .byte {room.objidx[v]}")
                 elif kind == "cond":
                     out.append(f"  .word {cond_value(v)}")
+        # end of the resident part (copied to ROOMBUF), then pictures and texts,
+        # which stay on the cartridge
+        out.append(f"room_{R}_resend:")
+        out.append(f'.assert room_{R}_resend <= ROOMEND, error, "room {R}: resident part does not fit below ROOMEND"')
+        out.append("; packed pictures (unpacked through SCRATCH on a room change)")
+        out += pics
+        out.append(f"room_{R}_picend:")
+        out.append(f'.assert room_{R}_picend - room_{R}_bm <= SCRATCH_END - SCRATCH, error, '
+                   f'"room {R}: packed pictures do not fit into SCRATCH"')
         # texts of this room
-        out.append("; texts")
+        out.append("; texts (copied from the cartridge when shown)")
         for t, lab in GAME.texts.items():
             if lab in local:
                 out.append(f"{local[lab]}:  .byte " + by(to_screen(t) + [0]))
@@ -536,7 +551,7 @@ def main():
         f.write("\n".join(out) + "\n")
     # linker config: the engine at $0800, every room block at ROOMBUF in its own file
     tmpl = open(os.path.join(ROOT, "src", "engine", "game.cfg")).read()
-    mem = "\n".join(f'    ROOM{r.id:02d}: start = ${ROOMBUF:04x}, size = ${ROOMEND - ROOMBUF:04x}, '
+    mem = "\n".join(f'    ROOM{r.id:02d}: start = ${ROOMBUF:04x}, size = ${BLOCK_MAX:04x}, '
                     f'file = "build/gen/room_{r.id:02d}.bin";' for r in GAME.rooms)
     seg = "\n".join(f"    ROOM_{r.name}: load = ROOM{r.id:02d}, type = ro;" for r in GAME.rooms)
     with open(os.path.join(GEN, "game.cfg"), "w") as f:
