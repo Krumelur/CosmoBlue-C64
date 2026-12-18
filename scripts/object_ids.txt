@@ -26,3 +26,11 @@
   23 Kitchen/KitchenTable
   24 Kitchen/Fridge
   25 Kitchen/KitchenCabinet
+  26 Bedroom/DoorToLivingRoom
+  27 Bedroom/DoorToBathroom
+  28 Bedroom/Nightstand
+  29 Bedroom/ChuckThePlant1
+  30 Bedroom/Painting
+  31 Bedroom/Bed
+  32 Bedroom/Badge
+  33 Bedroom/Chair

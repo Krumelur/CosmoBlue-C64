@@ -108,4 +108,121 @@ shot(v, "behind_couch")
 v.click(140, 142 + L)          # floor behind/near chairs
 wait_walk(v)
 shot(v, "near_chairs")
+
+# ------------------------------------------------------------------ helpers for new rooms ----
+def sym(name):
+    """Address of a flag/variable from build/gen/state.txt."""
+    for line in open(os.path.join(os.path.dirname(__file__), "..", "build", "gen", "state.txt")):
+        f = line.split()
+        if len(f) >= 4 and f[3] == name:
+            return int(f[0][1:], 16)
+    raise KeyError(name)
+
+
+# Click points read off the rendered rooms (build/gen/<room>/s<shift>/base_c64_3x.png / 3),
+# where the centre of an object's click shape is not on its picture (door frames, thin objects).
+HIT = {("Bedroom", "DoorToBathroom"): (153, 140), ("Bedroom", "DoorToLivingRoom"): (87, 110),
+       ("Bathroom", "DoorToLivingRoom"): (113, 70), ("Bathroom", "DoorToBedroom"): (243, 97),
+       ("Bathroom", "Sink"): (190, 88), ("Bathroom", "Toilet"): (208, 100),
+       ("Bathroom", "Shower"): (77, 88), ("Bathroom", "Towel"): (159, 74),
+       ("Office", "DoorToLivingRoom"): (147, 140), ("Office", "Whiteboard"): (218, 72),
+       ("Office", "Computer"): (117, 78)}
+
+
+def at(room, obj):
+    """Click position of an object: HIT, else the centre of its click shape in build/gen/<room>/s<shift>."""
+    if (room, obj) in HIT:
+        return HIT[(room, obj)]
+    j = json.load(open(os.path.join(os.path.dirname(__file__), "..", "build", "gen", room,
+                                    f"s{SH[room]}", "base_room.json")))
+    o = next(o for o in j["objects"] if o["name"] == obj)
+    x, y = o.get("shape_center", o["origin"])
+    return int(x), int(y) + SH[room]          # the build shifts the room down by its shift
+
+
+def click_obj(v, room, obj, double=False, hold=0.4, tag=None):
+    """Click an object (double = interact), wait for the walk and the text; tag: screenshot of
+    the first text page."""
+    finish_text(v)               # a click while a text is shown only turns the page
+    (v.double if double else v.click)(*at(room, obj))
+    wait_walk(v)
+    v.wait(hold)
+    if tag:
+        shot(v, tag)
+    return finish_text(v)
+
+
+def floor(v, x, y, tag):
+    finish_text(v)
+    v.click(x, y)
+    wait_walk(v)
+    shot(v, tag)
+
+
+def room_change(v, room, obj):
+    finish_text(v)
+    v.click(*at(room, obj))
+    wait_walk(v)
+    v.wait(2.5)
+    finish_text(v)
+    print("room", v.peek(0x50)[0])
+
+
+def inv(v):
+    print("inv", v.peek(0x5a)[0], v.peek(0x6600, 4))
+
+
+# ------------------------------------------------------------------------------- bedroom -----
+room_change(v, "LivingRoom", "DoorToBedroom")
+shot(v, "bedroom")
+click_obj(v, "Bedroom", "Bed", double=True, tag="bed_before_nightstand")   # no badge before the nightstand
+click_obj(v, "Bedroom", "Nightstand", tag="nightstand")     # inspect: the badge can be found in the bed
+print("BADGE_STATUS", v.peek(sym("BADGE_STATUS"))[0], "(1 = can be found)")
+click_obj(v, "Bedroom", "Nightstand", double=True, tag="nightstand_moved")
+click_obj(v, "Bedroom", "Painting", double=True, tag="painting")
+click_obj(v, "Bedroom", "Bed", double=True, tag="badge")      # the badge
+print("BADGE_STATUS", v.peek(sym("BADGE_STATUS"))[0], "(2 = collected)")
+inv(v)
+click_obj(v, "Bedroom", "Nightstand", tag="nightstand_empty")   # now empty
+click_obj(v, "Bedroom", "ChuckThePlant1", double=True)    # Chuck into the bar
+shot(v, "chuck")
+inv(v)
+floor(v, 215, 78, "behind_bed")                           # floor behind the bed (occlusion)
+floor(v, 125, 100, "near_chair")                          # floor near the chair
+
+# ------------------------------------------------------------------------------ bathroom -----
+room_change(v, "Bedroom", "DoorToBathroom")
+shot(v, "bathroom")
+click_obj(v, "Bathroom", "Sink", double=True, tag="sink_no")     # not yet: "I don't need to wash my hands"
+click_obj(v, "Bathroom", "Toilet", double=True, tag="toilet")    # two lines
+print("HAS_USED_TOILET", v.peek(sym("HAS_USED_TOILET"))[0])
+click_obj(v, "Bathroom", "Sink", double=True, tag="sink_wash")   # now washing
+print("HAS_WASHED_HANDS", v.peek(sym("HAS_WASHED_HANDS_AFTER_TOILET"))[0])
+click_obj(v, "Bathroom", "Shower", double=True, tag="shower")
+click_obj(v, "Bathroom", "Towel", double=True, tag="towel")      # the small table appears
+shot(v, "towel_taken")
+inv(v)
+for obj in ("Shower", "Sink", "Toilet"):                         # use the towel (5th item) with each
+    click_obj(v, "Bathroom", obj)
+    finish_text(v)
+    bar(v, 5)
+    v.wait(0.5)
+    shot(v, "towel_" + obj.lower())
+    finish_text(v)
+floor(v, 150, 120, "bath_floor")
+room_change(v, "Bathroom", "DoorToLivingRoom")
+shot(v, "back_living2")
+
+# -------------------------------------------------------------------------------- office -----
+room_change(v, "LivingRoom", "DoorToOffice")
+shot(v, "office")
+click_obj(v, "Office", "Whiteboard", tag="whiteboard")     # inspect: normal text
+click_obj(v, "Office", "Whiteboard", double=True, tag="whiteboard_wipe")
+v.poke(sym("CAN_DISCOVER_GARAGE_PIN_ON_WHITEBOARD"), 1)   # the garage sets this (not ported yet)
+click_obj(v, "Office", "Whiteboard", tag="whiteboard_pin")
+click_obj(v, "Office", "Whiteboard", double=True, tag="pin")  # takes the PIN
+inv(v)
+click_obj(v, "Office", "Whiteboard", double=True, tag="pin_again")
+click_obj(v, "Office", "Computer", double=True, tag="computer")   # CRAPTCHA text only (#28)
+floor(v, 190, 125, "office_floor")
 v.quit()
