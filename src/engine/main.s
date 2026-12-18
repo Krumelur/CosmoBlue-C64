@@ -252,74 +252,39 @@ txt_skip = $d2              ; ... and the rest of the texts of that event are sk
 lastpg = $d3                ; the page shown is the last one (no more pages, no SAY next)
 more_say = $d4              ; op_say: another SAY follows in the script
 MORECHR = $1f               ; screen code of the "more follows" triangle (never in a text)
+pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_marker: where after it
+
+.include "mgapi.inc"
+        .assert MG_ZP_DST = ptr0 && MG_ZP_CX = cx_lo && MG_ZP_CY = cy && MG_ZP_JOY = joy, error, "mgapi.inc"
+        .assert MG_ZP_FLSRC = fl_src && MG_ZP_FLDST = fl_dst && MG_ZP_FLLEN = fl_len, error, "mgapi.inc"
+        .assert MG_BASE = ROOMBUF && MG_ZPSAVE >= COLBUF && MG_ZPSAVE + $100 <= __STATE_RUN__, error, "mgapi.inc"
 
 .import __STATE_RUN__, __STATE_SIZE__
 
 ; =====================================================================================
 .segment "CODE"
-start:                          ; $0800: the boot code jumps here (cartridge off)
+        jmp start               ; $0800: the boot code jumps here (cartridge off)
+
+; Mini-game API (#28): a fixed jump table at $0803, see src/minigames/mgapi.inc
+mg_api: jmp mg_readjoy
+        jmp mg_cursor_on
+        jmp mg_cursor
+        jmp mg_waitframe
+        jmp mg_print
+        jmp mg_getflag
+        jmp mg_setflag
+        jmp mg_getvar
+        jmp mg_setvar
+        jmp flash_read
+        .assert mg_api = MG_READJOY && * = MG_FLASH_READ + 3, lderror, "mini-game jump table moved"
+
+start:
         sei
         cld
         ldx #$ff
         txs
         lda #$35
         sta $01
-        lda #<nmi
-        sta $fffa
-        lda #>nmi
-        sta $fffb
-        lda #<nmi               ; RESTORE while flash_read has the KERNAL in: KERNAL NMI -> ($0318)
-        sta $0318
-        lda #>nmi
-        sta $0319
-        lda #<irq_body          ; raster IRQ while flash_read has the KERNAL in:
-        sta $0314               ; KERNAL saves A/X/Y like irq does, then jmp ($0314)
-        lda #>irq_body
-        sta $0315
-        lda #<irq
-        sta $fffe
-        lda #>irq
-        sta $ffff
-        lda #$7f
-        sta $dc0d
-        sta $dd0d
-        lda $dc0d
-        lda $dd0d
-        lda #0
-        sta $d01a
-        sta $d015
-        sta $d020
-        sta $d021
-        lda #$0b
-        sta $d011
-
-        ; charset 2 (upper/lower case) from ROM
-        lda #$33
-        sta $01
-        ldx #0
-@cc:
-.repeat 8, i
-        lda $d800 + i*256, x
-        sta CHARS + i*256, x
-.endrepeat
-        inx
-        bne @cc
-        lda #$35
-        sta $01
-        ldx #7                  ; screen code MORECHR becomes a small down triangle
-@mc:    lda more_glyph,x
-        sta CHARS+MORECHR*8,x
-        dex
-        bpl @mc
-
-        ; VIC bank 3
-        lda $dd02
-        ora #3
-        sta $dd02
-        lda $dd00
-        and #$fc
-        sta $dd00
-
         ; clear zero page vars, tables
         ldx #2
         lda #0
@@ -363,56 +328,6 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         sta ICONCOL - <ICONCOL + $100,x
         inx
         bne @cl
-        ; text screen: spaces
-        lda #32
-        ldx #0
-@ts:    sta SCRTX,x
-        sta SCRTX+$100,x
-        sta SCRTX+$200,x
-        sta SCRTX+$2e8,x
-        inx
-        bne @ts
-
-        ; sprites
-        lda #%00110000
-        sta $d01c
-        lda #5
-        sta $d025
-        lda #8
-        sta $d026
-        lda #1
-        sta $d027
-        lda #0
-        sta $d028
-        sta $d029
-        sta $d02a
-        sta $d017
-        sta $d01d
-        sta $d01b
-        lda #10
-        sta $d02b
-        lda #11
-        sta $d02c
-        ldx #63
-@cur:   lda cursor_data,x
-        sta SPRBASE,x
-        lda cursor_outline,x
-        sta SPRBASE+9*64,x
-        dex
-        bpl @cur
-        lda #48
-        sta sptr
-        lda #57
-        sta sptr+1
-        ldx #127
-@hl:    lda hl_spr,x
-        sta SPRBASE+(HLSPR-48)*64,x
-        dex
-        bpl @hl
-        lda #10
-        sta $d02d
-        sta $d02e
-
         ; variables
         lda #160
         sta cx_lo
@@ -420,6 +335,7 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         sta cy
         lda #$ff
         sta pend_room
+        sta pend_mg
         sta hover
         sta active
         sta status_cur
@@ -431,18 +347,7 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         lda #$0b
         sta v_d011tx
 
-        ; raster IRQ
-        lda #1
-        sta irqstate
-        lda #251
-        sta $d012
-        lda #$0b
-        sta $d011
-        lda #1
-        sta $d01a
-        lda #$ff
-        sta $d019
-        cli
+        jsr hw_init
 
         ; items the game starts with (only the full-inventory test build has any)
         ldx #0
@@ -1149,7 +1054,16 @@ on_arrived:
         jmp run_event
 
 check_pending:
-        lda pend_room
+        lda pend_mg
+        cmp #$ff
+        beq @nomg
+        ldy #$ff
+        sty pend_mg
+        jsr run_minigame
+        lda cur_room
+        ldx pend_marker
+        jmp load_room
+@nomg:  lda pend_room
         cmp #$ff
         beq @r
         ldx pend_marker
@@ -2900,6 +2814,279 @@ wait_fire:
         sta txt_skip
 @r:     rts
 
+; Hardware set-up: vectors, VIC bank 3, charset, sprites, raster IRQ. At start and after
+; a mini-game (which may have changed all of it). Called with interrupts off; ends
+; with CLI. Changes no game state.
+hw_init:
+        lda #<nmi
+        sta $fffa
+        lda #>nmi
+        sta $fffb
+        lda #<nmi               ; RESTORE while flash_read has the KERNAL in: KERNAL NMI -> ($0318)
+        sta $0318
+        lda #>nmi
+        sta $0319
+        lda #<irq_body          ; raster IRQ while flash_read has the KERNAL in:
+        sta $0314               ; KERNAL saves A/X/Y like irq does, then jmp ($0314)
+        lda #>irq_body
+        sta $0315
+        lda #<irq
+        sta $fffe
+        lda #>irq
+        sta $ffff
+        lda #$7f
+        sta $dc0d
+        sta $dd0d
+        lda $dc0d
+        lda $dd0d
+        lda #0
+        sta $d01a
+        sta $d015
+        sta $d020
+        sta $d021
+        lda #$0b
+        sta $d011
+
+        ; charset 2 (upper/lower case) from ROM
+        lda #$33
+        sta $01
+        ldx #0
+@cc:
+.repeat 8, i
+        lda $d800 + i*256, x
+        sta CHARS + i*256, x
+.endrepeat
+        inx
+        bne @cc
+        lda #$35
+        sta $01
+        ldx #7                  ; screen code MORECHR becomes a small down triangle
+@mc:    lda more_glyph,x
+        sta CHARS+MORECHR*8,x
+        dex
+        bpl @mc
+
+        ; VIC bank 3
+        lda $dd02
+        ora #3
+        sta $dd02
+        lda $dd00
+        and #$fc
+        sta $dd00
+
+        ; text screen: spaces
+        lda #32
+        ldx #0
+@ts:    sta SCRTX,x
+        sta SCRTX+$100,x
+        sta SCRTX+$200,x
+        sta SCRTX+$2e8,x
+        inx
+        bne @ts
+
+        ; sprites
+        lda #%00110000
+        sta $d01c
+        lda #5
+        sta $d025
+        lda #8
+        sta $d026
+        lda #1
+        sta $d027
+        lda #0
+        sta $d028
+        sta $d029
+        sta $d02a
+        sta $d017
+        sta $d01d
+        sta $d01b
+        lda #10
+        sta $d02b
+        lda #11
+        sta $d02c
+        ldx #63
+@cur:   lda cursor_data,x
+        sta SPRBASE,x
+        lda cursor_outline,x
+        sta SPRBASE+9*64,x
+        dex
+        bpl @cur
+        lda #48
+        sta sptr
+        lda #57
+        sta sptr+1
+        ldx #127
+@hl:    lda hl_spr,x
+        sta SPRBASE+(HLSPR-48)*64,x
+        dex
+        bpl @hl
+        lda #10
+        sta $d02d
+        sta $d02e
+
+        ; raster IRQ
+        lda #1
+        sta irqstate
+        lda #251
+        sta $d012
+        lda #$0b
+        sta $d011
+        lda #1
+        sta $d01a
+        lda #$ff
+        sta $d019
+        cli
+        rts
+
+; =====================================================================================
+; Mini-games (#28, docs/ENGINE.md, src/minigames/mgapi.inc)
+; =====================================================================================
+; A = mini-game number. Engine IRQ and sprites off, zero page saved, the block's
+; resident part to MG_BASE, JSR MG_ENTRY; then zero page and hardware back.
+run_minigame:
+        pha
+        lda #0
+        sta spr_en
+        sta hl_en
+        sta topwin
+        jsr waitframe           ; the IRQ turns the sprites off
+        sei
+        lda #0
+        sta $d01a
+        sta $d015
+        lda #$0b                ; screen off while the block is copied
+        sta $d011
+        lda #$ff
+        sta $d019
+        pla
+        asl
+        tax
+        lda mg_dir,x            ; the block on the cartridge (bank, page)
+        sta rb_bank
+        lda mg_dir+1,x
+        sta rb_page
+        lda #<MG_BASE           ; its first word: length of the resident part
+        ldx #>MG_BASE
+        ldy #2
+        jsr fl_from_block
+        lda MG_BASE
+        sta fl_len
+        lda MG_BASE+1
+        sta fl_len+1
+        lda #<MG_BASE
+        sta fl_src
+        sta fl_dst
+        lda #>MG_BASE
+        sta fl_src+1
+        sta fl_dst+1
+        jsr flash_read
+        ldx #2                  ; save the zero page (rb_bank/rb_page of the mini-game)
+@sv:    lda $00,x
+        sta MG_ZPSAVE,x
+        inx
+        bne @sv
+        jsr MG_ENTRY
+        sei
+        cld
+        lda #$35
+        sta $01
+        ldx #2
+@rs:    lda MG_ZPSAVE,x
+        sta $00,x
+        inx
+        bne @rs
+        jsr hw_init
+        jsr read_joy            ; a fire button still held is no new click
+        lda #0
+        sta fire_edge
+        rts
+
+mg_readjoy:
+        jsr read_joy
+        lda fire_edge
+        lsr
+        lda joy
+        rts
+
+mg_cursor_on:
+        lda #48
+        sta SCRBM+$3f8
+        sta SCRTX+$3f8
+        lda #57
+        sta SCRBM+$3f9
+        sta SCRTX+$3f9
+        lda #1
+        sta $d027
+        lda #0
+        sta $d028
+        sta $d01c
+        sta $d017
+        sta $d01d
+        sta $d01b
+        lda #3
+        sta $d015
+        ; fall through
+mg_cursor:
+        jsr move_cursor
+        lda cx_lo
+        clc
+        adc #17
+        sta $d000
+        sta $d002
+        lda cx_hi
+        adc #0
+        beq :+
+        lda #3
+:       eor $d010               ; x bit 8 of sprites 0 and 1, the others kept
+        and #3
+        eor $d010
+        sta $d010
+        lda cy
+        clc
+        adc #44
+        sta $d001
+        sta $d003
+        rts
+
+mg_waitframe:
+@a:     jsr @low                ; leave the lower border, then wait until it comes
+        bcs @a
+@b:     jsr @low
+        bcc @b
+        rts
+@low:   lda $d011               ; C = 1: raster line 250 or below the screen
+        bmi @y
+        lda $d012
+        cmp #250
+        rts
+@y:     sec
+        rts
+
+mg_print:
+        sta ptr1
+        stx ptr1+1
+        ldy #0
+@l:     lda (ptr1),y
+        beq @e
+        sta (ptr0),y
+        iny
+        bne @l
+@e:     ldy #0
+        rts
+
+mg_getflag:
+        lda FLAGS,x
+        rts
+mg_setflag:
+        sta FLAGS,x
+        rts
+mg_getvar:
+        lda VARS,x
+        rts
+mg_setvar:
+        sta VARS,x
+        rts
+
 ; =====================================================================================
 ; script VM
 ; =====================================================================================
@@ -3021,7 +3208,7 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv, op_halt
+        .word op_jmpv, op_halt, op_minigame
 
 op_end: sec
         rts
@@ -3229,6 +3416,15 @@ op_halt:
         jsr show_status
 @h:     jsr waitframe
         jmp @h
+; MINIGAME game marker: run mini-game `game` when the script has ended, then reload
+; this room with the player at `marker` (#28)
+op_minigame:
+        jsr fetch
+        sta pend_mg
+        jsr fetch
+        sta pend_marker
+        clc
+        rts
 op_active:
         jsr fetch
         sta active
@@ -3407,6 +3603,7 @@ cursor_outline:
 
 .include "game_data.s"
 room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tools/make_crt.py
+mg_dir:  .res NUM_MINIGAMES*2, 0 ; the same per mini-game (#28)
 
 .segment "PLAYER"
 playerspr:

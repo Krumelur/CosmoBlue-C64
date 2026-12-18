@@ -73,7 +73,7 @@ def _(s):
     s.say("That was the plan. Sit here, have a coffee and a Cosmo-Blue sandwich.")
 ```
 
-Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `let`/`inc`/`dec` for variables, `if_`/`if_not` for a condition (a flag, `taken(item)`, `has(item)`, a comparison like `A38_STATUS == "CREATED"`, combined with `~`, `all_`, `any_`), `give`/`take`/`pickup` for items, `intro` for a text on the first visit, `goroom`, `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
+Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `let`/`inc`/`dec` for variables, `if_`/`if_not` for a condition (a flag, `taken(item)`, `has(item)`, a comparison like `A38_STATUS == "CREATED"`, combined with `~`, `all_`, `any_`), `give`/`take`/`pickup` for items, `intro` for a text on the first visit, `goroom`, `minigame` (see below), `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
 
 ### Game state
 
@@ -90,7 +90,7 @@ So yes: with your own Godot scenes and scripts you can build a new room, or a di
 3. Objects need a C64 version of their graphics in [art/objects](../art/objects). The build reports the missing ones.
 4. `make game` builds the cartridge and starts it in VICE.
 
-The engine has limits, though. A room has at most 32 objects; the part of its block that stays in RAM (objects, masks, walk grid, scripts) must fit into 6 KB, its packed pictures into 8.5 KB. The room picture is 160×176 multicolor pixels. The script language only has the commands above.
+The engine has limits, though. A room has at most 32 objects; the part of its block that stays in RAM (objects, masks, walk grid, scripts) must fit into 6 KB, its packed pictures into 8.5 KB. The room picture is 160×176 multicolor pixels. The script language only has the commands above. Mini-games are separate programs (see below).
 
 ## What stays on the cartridge
 
@@ -143,6 +143,49 @@ On arrival the engine runs the object's ARRIVE event. A room script can catch it
 The bar fills the bottom three character rows (rows 22–24) of the bitmap: **13 tiles of 3×3 characters** (24×24 pixels), the hand and 12 item slots, 39 of the 40 columns. Twelve is the most items a player can hold at once ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9), [#35](https://github.com/Krumelur/CosmoBlue-C64/issues/35)), so everything fits on one screen without scrolling. If a script still gives a 13th item, the player says "My pockets are full." and the script ends, so the object stays where it was. `make fullinv` builds a test cartridge that starts with all 12 slots filled.
 
 Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (`icon_tile()` in [tools/build_game.py](../tools/build_game.py)) stores each tile as 72 bitmap bytes, 9 screen bytes and 9 colour bytes.
+
+## Mini-games
+
+Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA is the first; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
+
+A room script starts one and names the marker where the player stands afterwards:
+
+```python
+CRAPTCHA = minigame("Craptcha", "craptcha.s", data="tools/craptcha_gfx.py")
+
+@OFFICE.on_interact("Computer")
+def _(s):
+    with s.if_(CRAPTCHA_SOLVED):
+        s.say("I have already signed in successfully but right now I don't know what to do.")
+        s.end()
+    s.say("Access to the computer is protected by a highly sophisticated algorithm...")
+    s.minigame(CRAPTCHA, "MarkerComputer")
+```
+
+When the script has ended, the engine turns off its raster IRQ and the sprites, saves the zero page, copies the block's resident part from the cartridge to `$4000` and calls it with `JSR $4002`, interrupts off. From then on the mini-game owns the machine: its own graphics mode, its own IRQ, its own loop. It writes its result into the global game state (the CRAPTCHA sets or clears `CRAPTCHA_SOLVED`) and returns with `RTS`. The engine puts the zero page, the VIC registers, the charset, the cursor sprites and its IRQ back, loads the room again with the player at the marker, and runs the room's ENTER event; the room script reads the result whenever it tests the flag.
+
+| | |
+|---|---|
+| Source | `src/minigames/<name>.s`, one ca65 file, linked with [src/minigames/minigame.cfg](../src/minigames/minigame.cfg) |
+| Block | first word: length of the resident part; code from `$4002`. The rest of the block stays on the cartridge and can be fetched with `MG_FLASH_READ` |
+| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7200`–`$BFFF`; zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
+| Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
+| Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
+| Build | `build.sh` assembles every mini-game the scripts declare; an optional Python script (`data=`) writes `build/gen/<name>.inc` first, e.g. graphics from the original's images. `make_crt.py` puts the blocks after the rooms |
+
+The engine offers a small **jump table** at a fixed address, so a mini-game needs nothing else from the engine ([src/minigames/mgapi.inc](../src/minigames/mgapi.inc) has the details). Using it is optional.
+
+| Address | Routine | |
+|---|---|---|
+| `$0803` | `MG_READJOY` | joystick bits of both ports; C = 1 if fire was just pressed |
+| `$0806` | `MG_CURSOR_ON` | show the engine's arrow cursor (sprites 0 and 1) |
+| `$0809` | `MG_CURSOR` | move it by the joystick, with the engine's acceleration; position in screen pixels |
+| `$080C` | `MG_WAITFRAME` | wait for the lower border, with or without an IRQ |
+| `$080F` | `MG_PRINT` | copy a text (screen codes) to the screen |
+| `$0812`–`$081B` | `MG_GETFLAG`, `MG_SETFLAG`, `MG_GETVAR`, `MG_SETVAR` | game state |
+| `$081E` | `MG_FLASH_READ` | more data from the mini-game's own block |
+
+The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
 
 ## Walking behind furniture
 

@@ -11,7 +11,7 @@ Example:
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
 goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end(),
-die(title, message, room, marker), halt(text).
+die(title, message, room, marker), halt(text), minigame(game, marker).
 
 Game state (#9) is global, like in SCUMM; nothing is stored per room. It is declared once,
 in scripts/state.py, and every room imports the names from there:
@@ -41,7 +41,7 @@ ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT = 13, 14, 15, 16
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME = 13, 14, 15, 16, 17
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -174,6 +174,7 @@ class Game:
     def __init__(self):
         self.rooms = []
         self.items = []
+        self.minigames = []
         self.flags = {}         # name -> Flag
         self.vars = {}          # name -> Var
         self.texts = {}
@@ -388,6 +389,14 @@ class Script:
         assert len(text) <= 40, text
         self.emit(("b", OP_HALT), ("w", GAME.text(text)))
 
+    def minigame(self, game, marker):
+        """Run a mini-game (declared with minigame(), #28) once this script has ended;
+        afterwards the room is entered again with the player at marker. The mini-game
+        leaves its result in a flag or variable for the room script to test."""
+        if not isinstance(game, Minigame):
+            raise TypeError(f"{game!r} is not a mini-game (declare it with minigame())")
+        self.emit(("b", OP_MINIGAME), ("b", game.id), ("marker", (self.room.name, marker)))
+
     def active(self, obj):
         """Make obj the object the player is standing at (like setting active_room_object)."""
         self.emit(("b", OP_ACTIVE), ("obj", obj))
@@ -497,6 +506,21 @@ class Item:
         self.name, self.icon, self.room, self.obj = name, icon, room, obj or name
         self.id = len(GAME.items)
         GAME.items.append(self)
+
+
+class Minigame:
+    """A mini-game: its own program in a cartridge block (src/minigames/<source>),
+    not a room (#28, docs/ENGINE.md)."""
+    def __init__(self, name, source, data=None):
+        self.name, self.source, self.data = name, source, data
+        self.id = len(GAME.minigames)
+        GAME.minigames.append(self)
+
+
+def minigame(name, source, data=None):
+    """Declare a mini-game: name, its assembler source under src/minigames/, and
+    optionally a Python script (tools/...) that writes build/gen/<name>.inc for it."""
+    return Minigame(name, source, data)
 
 
 def room(name, scene, shift="auto"):

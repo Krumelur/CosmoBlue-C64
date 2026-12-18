@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
-  make_crt.py <engine.bin> <labels> <room blocks...> <out.crt>
+  make_crt.py <engine.bin> <labels> <room blocks...> [--mg <mini-game blocks...>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
@@ -11,6 +11,8 @@ Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode
                  may run on into the next bank. The engine's room_dir table (bank and
                  page per room) is patched into the engine image here. The engine reads
                  the sizes of the block's parts from the block's descriptor.
+                 The mini-game blocks (#28) follow the rooms in the same way; their
+                 places go into the engine's mg_dir.
 """
 import os
 import re
@@ -66,7 +68,11 @@ def crt(banks, name):
 
 
 def main():
-    eng_path, lbl, *rooms, out_path = sys.argv[1:]
+    eng_path, lbl, *blocks, out_path = sys.argv[1:]
+    rooms, mgs = blocks, []
+    if "--mg" in blocks:
+        i = blocks.index("--mg")
+        rooms, mgs = blocks[:i], blocks[i + 1:]
     engine = bytearray(open(eng_path, "rb").read())
     rdir = label(lbl, "room_dir") - ENGINE_BASE
     flash = bytearray(b"\xff" * (BANKS * BANK))
@@ -88,6 +94,13 @@ def main():
         bank, off = divmod(at, BANK)
         engine[rdir + 2 * i: rdir + 2 * i + 2] = bytes([bank, 0x80 + off // 256])
         print(f"  room {i:2d}: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes")
+    mdir = label(lbl, "mg_dir") - ENGINE_BASE
+    for i, m in enumerate(mgs):
+        data = open(m, "rb").read()
+        at = put(data)
+        bank, off = divmod(at, BANK)
+        engine[mdir + 2 * i: mdir + 2 * i + 2] = bytes([bank, 0x80 + off // 256])
+        print(f"  mini-game {i:2d}: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes  {os.path.basename(m)}")
     flash[eng_at:eng_at + len(engine)] = engine
     if pos > len(flash):
         raise SystemExit(f"cartridge full: {pos} bytes")
@@ -96,7 +109,7 @@ def main():
     banks = [flash[b * BANK:(b + 1) * BANK] for b in range(used)]
     open(out_path, "wb").write(crt(banks, "COSMO BLUE 64"))
     print(f"{out_path}: engine {len(engine)} bytes ({epages} pages), {len(rooms)} rooms, "
-          f"{pos} of {BANKS * BANK} bytes used ({used} of {BANKS} banks)")
+          f"{len(mgs)} mini-games, {pos} of {BANKS * BANK} bytes used ({used} of {BANKS} banks)")
 
 
 if __name__ == "__main__":

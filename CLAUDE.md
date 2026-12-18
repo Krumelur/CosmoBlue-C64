@@ -77,7 +77,7 @@ A session can only start sessions with the same or a cheaper model, so the coord
   | $6280 | object table of the current room (23 × 32 bytes) |
   | $6560 / $6600 | icon bar colours / inventory |
   | $6680 / $6880 / $6980 | text buffer (512) / room text from the cartridge (256) / object name (128) |
-  | $6A00–$6DE7 | colour buffer |
+  | $6A00–$6DE7 | colour buffer (the zero page is saved at $6D00 while a mini-game runs) |
   | $6E00–$71FF | global game state `STATE`: flags, variables, object states (`build/gen/state.txt`) |
 | **$7200–$BFFF** | **free (19.5 KB)**; cartridge while `flash_read` runs |
   | $C000–$FFFF | VIC bank 3: colour screen, text screen, charset, sprites, bitmap |
@@ -88,6 +88,7 @@ A session can only start sessions with the same or a cheaper model, so the coord
 - **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target. One map, one byte per cell ($ff blocked, 0 free, 1–8 next step, 9 target), rows of 41 bytes; the BFS queue is a ring of 256 cells, and the build checks that every room fits (`bfs_queue_max`).
 - **Game state is global (like SCUMM, #9):** one 1 KB block at $6E00 with flags (`FLAGS`, a byte each), variables (`VARS`, a byte each, named values or counters, start values from the build) and one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit (unused since #77). Flags and variables are declared only in `scripts/state.py` (a plain string is not a flag); the original's global *and* per-room memory both map there, see `docs/GAME_STATE.md`. The build assigns the object IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Condition words (IF, visibility, patches): a flag number, `$8000 | ID` for `taken(item)`, `$C000 | ID` for `has(item)`; variables are compared with `JMPV`; `~`, `all_`, `any_` are compiled to jumps. Visibility only takes a flag or `taken(item)`.
 - **Scripts:** a small byte-code VM (SAY, SET/CLR flag, LET/ADD variable, IF condition, JMPV variable comparison, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
+- **Mini-games (#28)** are their own programs in cartridge blocks, not rooms: `minigame(name, source)` in a script, `s.minigame(GAME, marker)`; the engine copies the block to $4000, JSRs $4002, and reloads the room afterwards. Sources in `src/minigames/`, API (jump table at $0803) in `src/minigames/mgapi.inc`, see `docs/ENGINE.md`.
 - **Visibility conditions** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table once `taken(MUG)`.
 
 ## Changing a room for the C64 (conversion workflow)
