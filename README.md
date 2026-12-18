@@ -64,13 +64,19 @@ The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, 
 
 **Walking behind things.** Every object has its own mask and the y position Godot uses to sort it. Each frame, the engine clears the player's sprite pixels wherever an object in front of him overlaps. That works like Godot's Y-sort, done in software on the sprite data.
 
-**Path finding.** The navigation polygon becomes a 40×44 walk grid. A breadth-first search finds the way around furniture.
+**Path finding.** The navigation polygon becomes a 40×44 walk grid. A breadth-first search finds the way around furniture (see [docs/ENGINE.md](docs/ENGINE.md#path-finding)).
 
 **The game logic is a small script language.** [scripts/home.py](scripts/home.py) is a nearly line-by-line translation of `livingroom.gd` and `kitchen.gd`. It is a Python DSL that [tools/cbscript.py](tools/cbscript.py) compiles into bytecode for the engine's interpreter.
 
 **The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. So the text covers less of the room, every room sits 24 pixels lower than in the original. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
 
-The engine is about 4 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype is a single 25 KB file.
+The engine is about 4.5 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype, engine and two rooms, fits into three of the cartridge's 64 banks of 16 KB.
+
+## How the engine works
+
+The engine knows nothing about Cosmo Blue: the rooms come from the Godot scenes, the logic from small Python scripts, and the build turns both into one block per room on the cartridge. With your own scenes and scripts you can build a new room, or a different game, without touching the engine.
+
+[docs/ENGINE.md](docs/ENGINE.md) explains it with a diagram, an example room script, how to make your own room, and how the path finding works. [docs/SCUMM_NOTES.md](docs/SCUMM_NOTES.md) compares the engine with SCUMM, the engine of Maniac Mansion.
 
 ## Build it yourself
 

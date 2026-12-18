@@ -1,0 +1,87 @@
+# How the Cosmo Blue 64 engine works
+
+The engine knows nothing about Cosmo Blue. Everything that makes up the game is data: the rooms come from the Godot scenes, the logic from the scripts. The build turns both into one block per room on the cartridge.
+
+```mermaid
+flowchart LR
+    subgraph build["Build (on the Mac or PC)"]
+        scene["Godot scene<br/>godot/…/kitchen.tscn"] --> render["Godot renders the room<br/>capture_room.gd"]
+        render --> mc["Multicolor picture<br/>mcstyle.py"]
+        render --> data["Objects, masks, markers,<br/>walk grid<br/>build_game.py"]
+        script["Room script<br/>scripts/home.py"] --> vm["Bytecode + texts<br/>cbscript.py"]
+        mc --> block["Room block"]
+        data --> block
+        vm --> block
+        block --> crt["cosmoblue.crt<br/>make_crt.py"]
+    end
+    subgraph c64["C64"]
+        boot["Boot: engine<br/>to RAM"] --> door["Door clicked:<br/>copy room block<br/>to RAM"]
+        door --> unpack["Unpack picture,<br/>set up objects<br/>and walk grid"]
+        unpack --> loop["Main loop:<br/>cursor, click, walk,<br/>scripts, text"]
+        loop --> door
+    end
+    crt --> boot
+```
+
+Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** (magnifier), **interact** (hand) or **use** with the selected item. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
+
+## A room in a few lines
+
+A room is a Godot scene plus a few lines of Python. This is a shortened version of the kitchen from [scripts/home.py](../scripts/home.py):
+
+```python
+KITCHEN = room("Kitchen", "res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.tscn")
+MUG = item("CoffeeMug", "icon_coffee_mug", KITCHEN)
+
+# Two versions of the table: the build renders both and stores the difference.
+KITCHEN.visible("KitchenTableWithCoffeeMug", unless="TAKEN_CoffeeMug")
+KITCHEN.visible("KitchenTable", when="TAKEN_CoffeeMug")
+
+@KITCHEN.on_interact("Fridge")
+def _(s):
+    with s.if_not("HAS_COMPLETED_TUTORIAL"):
+        s.say("The door opens...", "And the sandwich...", "...IS MISSING!")
+        s.set("HAS_COMPLETED_TUTORIAL")
+        s.end()
+    s.say("The sandwich is not there - I have to get my stuff and be on my way to the station ASAP.")
+
+@KITCHEN.on_interact("KitchenTableWithCoffeeMug")
+def _(s):
+    s.say("Yes, that coffee is still important.")
+    s.pickup("CoffeeMug")          # into the inventory, the mug disappears from the table
+
+@KITCHEN.on_use("CoffeeMug", "KitchenTable")
+def _(s):
+    s.say("That was the plan. Sit here, have a coffee and a Cosmo-Blue sandwich.")
+```
+
+Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` and `if_`/`if_not` for flags, `give`/`take`/`pickup` for items, `goroom`, `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
+
+## A new room, or a different game
+
+So yes: with your own Godot scenes and scripts you can build a new room, or a different game, without touching the engine:
+
+1. Make the room as a Godot scene: tile maps for floor and walls, one node per object, a navigation polygon for the walk area, markers for the doors.
+2. Add `room("Name", "res://…tscn")` to a script and write its events, as above.
+3. Objects need a C64 version of their graphics in [art/objects](../art/objects). The build reports the missing ones.
+4. `make game` builds the cartridge and starts it in VICE.
+
+The engine has limits, though. A room has at most 32 objects and its block must fit into 20 KB of RAM. The room picture is 160×176 multicolor pixels. The script language only has the commands above. Right now the engine only keeps track of what you inspected for two rooms; [#78](https://github.com/Krumelur/CosmoBlue-C64/issues/78) removes that limit.
+
+## Path finding
+
+The walk area of a room is a grid of 40×44 cells. A cell is 4 multicolor pixels wide and 4 lines high, so the grid covers the whole room picture. The build marks every cell whose center lies inside Godot's navigation polygon as walkable.
+
+When you click, the engine runs a **breadth-first search starting at the target**, not at the player. It visits the cells in rings of growing distance from the target, over all 8 neighbours, and writes into every cell it reaches the direction back to the cell it came from. After that, every walkable cell knows its next step towards the target. The player only has to follow the arrows from wherever he stands:
+
+```
+↘ → → → → ↘ ↘ ↘ ↓ ↙        #  blocked (a sofa)
+↘ ↗ # # # # ↘ ↓ ↙ ↙        T  target
+↘ ↘ # # # # → T ← ↙        P  the player starts in the bottom left corner
+↘ ↘ ↘ ↘ ↘ → ↗ ↑ ↖ ←
+P → → → → ↗ ↗ ↗ ↑ ↖        path: right along the bottom row, then up past the sofa
+```
+
+The player walks from the center of one cell to the center of the next and picks the walking animation from the direction. If the player stands on a blocked cell (at the edge of the walk area), the engine starts from a walkable neighbour. If the target itself is blocked, he does not walk. For a click on an object the target is the walkable cell nearest to the object's center, which the build computes in advance.
+
+What SCUMM, the engine of Maniac Mansion, taught us about saving memory: [SCUMM_NOTES.md](SCUMM_NOTES.md).

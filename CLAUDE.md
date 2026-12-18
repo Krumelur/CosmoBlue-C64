@@ -51,6 +51,7 @@ A session can only start sessions with the same or a cheaper model, so the coord
 - `tools/build_game.py`: renders the rooms with Godot (`tools/capture_room.gd`), converts them to multicolor (`tools/mcstyle.py`), and writes `build/gen/game_data.s` (rooms, objects, masks, walk grids, patches, scripts, texts, icons). Renders are cached in `build/gen/<Room>/s<shift>/`; delete that folder to re-render.
 - `tools/playerspr.py`: player sprites from the original sprite sheet.
 - `tools/vicetest.py`: drives VICE over its remote monitor (cursor, fire, click, peek, screenshot). Used by `story_test.py`.
+- `docs/ENGINE.md`: how the engine works, for readers (diagram, DSL example, own rooms, path finding); update it when the engine changes. `docs/SCUMM_NOTES.md`: what we learned from SCUMM. The README only links to them.
 - `art/objects/{auto,fixed}`, `art/icons/{auto,fixed,src}`: C64 versions of the graphics. `fixed/` (hand-made) wins over `auto/`. Hand-drawn icons live as ASCII in `art/icons/src/*.txt` and are built with `tools/asciiart.py build <txt> <png>`.
 
 ## How the engine works (short)
