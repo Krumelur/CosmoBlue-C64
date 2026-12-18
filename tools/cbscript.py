@@ -41,7 +41,7 @@ ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME = 13, 14, 15, 16, 17
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX = 13, 14, 15, 16, 17, 18
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -238,6 +238,22 @@ def _simple(c):
     raise TypeError(f"{c!r} is not a condition (declare flags in scripts/state.py)")
 
 
+_SFX_NAMES = None
+
+
+def sfx_number(name):
+    """Number of a sound effect (its place in src/sfx/effects.sfx, from 1)."""
+    global _SFX_NAMES
+    if _SFX_NAMES is None:
+        import os
+        from sfxc import effect_names
+        _SFX_NAMES = effect_names(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                               "..", "src", "sfx", "effects.sfx"))
+    if name not in _SFX_NAMES:
+        raise SystemExit(f"unknown sound effect {name!r} (src/sfx/effects.sfx: {', '.join(_SFX_NAMES)})")
+    return _SFX_NAMES.index(name) + 1
+
+
 def to_screen(s):
     """Text -> C64 screen codes (lower/upper case charset). Escapes: {item} {obj}."""
     rep = {"’": "'", "‘": "'", "“": '"', "”": '"', "…": "...",
@@ -363,8 +379,16 @@ class Script:
         self.emit(("b", OP_TAKE), ("item", item))
 
     def pickup(self, item):
-        """Godot's pickup(): item into the inventory, object leaves the scene."""
+        """Godot's pickup(): item into the inventory, object leaves the scene, with
+        the "Take" sound (room.gd:285)."""
         self.give(item)
+        self.sfx("TAKE")
+
+    def sfx(self, name):
+        """play_fx(): start a sound effect of src/sfx/effects.sfx (#71), e.g.
+        s.sfx("CLICK"). It plays while the script goes on (a text shows at once)."""
+        n = sfx_number(name)
+        self.emit(("b", OP_SFX), ("b", n))
 
     def intro(self, *texts):
         """say_room_introduction(): say texts on the first visit of the room only (in

@@ -63,6 +63,7 @@ def _(s):
         must_check_phone(s)
         s.end()
     # go_to_room() without a marker: the first marker of the room, MarkerDoorToLivingRoom
+    s.sfx("DOOR")                                   # livingroom.gd:62,66
     with s.if_(GARAGE_ELECTRICITY_BACK):
         s.goroom("Garage", "MarkerDoorToLivingRoom")
         s.end()
@@ -105,6 +106,7 @@ def _(s):
 # interact -------------------------------------------------------------------------------
 @LIVING.on_interact("PhoneBlinking")
 def _(s):
+    s.sfx("CLICK")                                  # livingroom.gd:128
     s.say("(PHONE) Allo...it is Jean-Claude. I 'ope you are okay - ze party was a blast, non?",
           "(PHONE) I only call because you insisted on taking zat... err... item 'ome with you.",
           "(PHONE) You said you would... 'take care of it'.",
@@ -235,6 +237,7 @@ def _(s):
 
 @KITCHEN.on_interact("Fridge")
 def _(s):
+    s.sfx("OPEN")                                   # kitchen.gd:44
     with s.if_not(TUT):
         s.say("The door opens...",
               "And the sandwich...",

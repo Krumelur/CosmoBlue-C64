@@ -8,6 +8,7 @@
 #   make vmtest     script VM test of the game state commands in VICE
 #   make deploy     send the game to a C64 Ultimate over the network and run it (dev build)
 #                   make game/deploy TUTORIAL=1: the release build, with the tutorial
+#   make sfx        the sound effects as build/cosmoblue_sfx.sid (sfx-mp3: record it)
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
 #
@@ -44,7 +45,7 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) $(wildcard src/sfx/*) tools/sfxc.py tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 
 $(CRT): $(GAME_DEPS)
 	./build.sh
@@ -117,3 +118,20 @@ music-mp3: build/cosmoblue_theme.sid
 	tools/render_sid.sh $< 101 build/cosmoblue_theme
 
 .PHONY: music music-mp3
+
+# Sound effects (#71): all effects one after another as a PSID, and a recording of it.
+build/cosmoblue_sfx.sid: src/sfx/effects.sfx src/sfx/player.s src/sfx/preview.s src/sfx/preview.cfg tools/sfxc.py
+	mkdir -p build/gen build/sfx
+	python3 tools/sfxc.py src/sfx/effects.sfx build/gen
+	ca65 -I build/gen -o build/sfx/player.o src/sfx/player.s
+	ca65 -I build/gen -o build/sfx/preview.o src/sfx/preview.s
+	ld65 -C src/sfx/preview.cfg -o build/sfx/preview.prg -m build/sfx/preview.map build/sfx/preview.o build/sfx/player.o
+	python3 tools/sfxc.py --psid build/sfx/preview.prg $@
+
+sfx: build/cosmoblue_sfx.sid
+
+# Records the preview with vsid in real time to build/cosmoblue_sfx.mp3 (~40 s).
+sfx-mp3: build/cosmoblue_sfx.sid
+	tools/render_sid.sh $< 40 build/cosmoblue_sfx
+
+.PHONY: sfx sfx-mp3

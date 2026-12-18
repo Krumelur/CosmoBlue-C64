@@ -39,6 +39,7 @@ def _(s):
 
 @GARAGE_DARK.on_arrive("DoorToLivingRoom")
 def _(s):
+    s.sfx("DOOR")                                   # garage_dark.gd:12
     s.goroom("LivingRoom", "MarkerDoorToGarage")
 
 
@@ -53,6 +54,7 @@ def _(s):
         s.say("I have already installed the wire to bridge the broken fuse. I don\u2019t want to risk getting electrocuted.")
         s.end()
     s.say("I'm unsure whether sticking my bare hands into a high voltage system is a good idea. But, let me try to remove this broken fuse...")
+    s.sfx("BUZZ")                                   # garage_dark.gd:35
     s.die("ZAP! You are dead.",
           "Your last thought before the current fries your brain: Apparently, being a grounded person does not insulate you from electric current.",
           "GarageDark", "MarkerDoorToLivingRoom")
@@ -60,6 +62,7 @@ def _(s):
 
 @GARAGE_DARK.on_interact("LightSwitchInactive")
 def _(s):
+    s.sfx("CLICK")                                  # garage_dark.gd:39
     with s.if_(FUSEBOX_FIXED):
         s.set(GARAGE_ELECTRICITY_BACK)
         s.goroom("Garage", "MarkerLightSwitch")
@@ -86,6 +89,7 @@ def _(s):
 
 @GARAGE_DARK.on_use("ElectricWire", "FuseboxInactive")
 def _(s):
+    s.sfx("ZAP")                                    # garage_dark.gd:68 ("Electricity")
     s.say("I'll short circuit the fuse with this wire. Careful...yes!")
     s.take("ElectricWire")
     s.set(FUSEBOX_FIXED)
@@ -125,6 +129,7 @@ def _(s):
         with s.if_not(cond):
             s.say(line)
             s.end()
+    s.sfx("EXPAND")                                 # garage.gd:56
     s.say("I think I have everything I need and should get on my way to Orbital Station E-17!")
     # go_to_room_in_other_level("FlightToSpaceStation", "SpaceFlight"): chapter 2 (#30)
     s.halt("End of chapter 1")
@@ -154,6 +159,7 @@ def _(s):
 @GARAGE.on_use("MemoryCard", "Teslol")
 def _(s):
     s.let(CARD, "IN_CAR")
+    s.sfx("CLICK")                                  # garage.gd:93
     s.say("I put the navigation floppy disk back into the car's disk drive.")
     s.take("MemoryCard")
 
@@ -163,6 +169,7 @@ def _(s):
     with s.if_(HAS_OPENED_GARAGE_DOOR):
         s.say("The garage door is already open.")
         s.end()
+    s.sfx("PIN")                                    # garage.gd:101
     s.say("Let me enter that PIN code. Don't look!",
           "The garage door opens!")
     s.take("GarageDoorPin")

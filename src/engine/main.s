@@ -20,7 +20,9 @@
 ;          $6A00 colour buffer
 ;          $6E00 global game state (STATE, 1 KB): flags, variables, object states
 ;          $7200 music service (#72, src/music/service.s, MUS_* in mgapi.inc)
-;          $7A00-$BFFF free (17.5 KB). While flash_read runs, $8000-$BFFF is the
+;          $7A00 sound effect player and effects (#71, src/sfx/), copied there at
+;          boot and after every mini-game (a mini-game without MG_SFX may use it)
+;          $8000-$BFFF free (16 KB). While flash_read runs, $8000-$BFFF is the
 ;          cartridge, so nothing the IRQ uses may live there.
 ;          $4000-$61FF is the scratch buffer for the packed pictures on a room change.
 ; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
@@ -256,6 +258,10 @@ MORECHR = $1f               ; screen code of the "more follows" triangle (never 
 pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_marker: where after it
 
 .include "mgapi.inc"
+.include "sfx_ids.inc"          ; SFX_<NAME>: effect numbers (tools/sfxc.py, src/sfx/effects.sfx)
+
+; Sound effects (#71): src/sfx/player.s, its own block on the cartridge, copied to
+; SFX_BASE (mgapi.inc) at boot and after every mini-game (which may have used that RAM).
         .assert MG_ZP_DST = ptr0 && MG_ZP_CX = cx_lo && MG_ZP_CY = cy && MG_ZP_JOY = joy, error, "mgapi.inc"
         .assert MG_ZP_FLSRC = fl_src && MG_ZP_FLDST = fl_dst && MG_ZP_FLLEN = fl_len, error, "mgapi.inc"
         .assert MG_BASE = ROOMBUF && MG_ZPSAVE >= COLBUF && MG_ZPSAVE + $100 <= __STATE_RUN__, error, "mgapi.inc"
@@ -277,7 +283,8 @@ mg_api: jmp mg_readjoy
         jmp mg_getvar
         jmp mg_setvar
         jmp flash_read
-        .assert mg_api = MG_READJOY && * = MG_FLASH_READ + 3, lderror, "mini-game jump table moved"
+        jmp mg_sfx
+        .assert mg_api = MG_READJOY && * = MG_SFX + 3, lderror, "mini-game jump table moved"
 
 start:
         sei
@@ -348,6 +355,7 @@ start:
         lda #$0b
         sta v_d011tx
 
+        jsr sfx_load
         jsr hw_init
 
         ; items the game starts with (only the full-inventory test build has any)
@@ -417,6 +425,7 @@ irq_body:
         jmp @done
 @bottom:
         jsr MUS_TICK            ; the music (#72), if it plays
+        jsr SFX_TICK            ; the sound effect (#71), if one plays
         ldx #0
         ldy #0
 @sl:    lda sx_lo,x
@@ -1403,6 +1412,10 @@ walk_update:
         adc #1
         and #3
         sta pphase
+        cmp #1                  ; a footstep once per walk cycle (player.gd:83), unless
+        bne @mv                 ; another effect is playing
+        lda #SFX_STEP
+        jsr SFX_SOFT
 @mv:    lda #1
         sta spr_dirty
         ; x
@@ -2987,6 +3000,9 @@ run_minigame:
         sta fl_src+1
         sta fl_dst+1
         jsr flash_read
+        jsr SFX_STOP            ; the mini-game may use SFX_BASE (MG_SFX: it does not)
+        lda #0
+        sta sfx_on
         ldx #2                  ; save the zero page (rb_bank/rb_page of the mini-game)
 @sv:    lda $00,x
         sta MG_ZPSAVE,x
@@ -3003,6 +3019,7 @@ run_minigame:
         sta $00,x
         inx
         bne @rs
+        jsr sfx_load            ; (the mini-game may have used that RAM: no SFX_STOP)
         jsr hw_init
         jsr read_joy            ; a fire button still held is no new click
         lda #0
@@ -3061,7 +3078,19 @@ mg_waitframe:
         bcs @a
 @b:     jsr @low
         bcc @b
-        rts
+        lda sfx_on              ; sound effects, if the mini-game uses MG_SFX
+        beq @r
+        txa
+        pha
+        tya
+        pha
+        jsr SFX_TICK
+        pla
+        tay
+        pla
+        tax
+@r:     rts
+
 @low:   lda $d011               ; C = 1: raster line 250 or below the screen
         bmi @y
         lda $d012
@@ -3070,6 +3099,33 @@ mg_waitframe:
 @y:     sec
         rts
 
+mg_sfx: ldx #1                  ; A = effect (#71); from now on MG_WAITFRAME plays it
+        stx sfx_on
+        jmp SFX_PLAY
+
+; Copy the sound effect block (src/sfx/player.s) from the cartridge to SFX_BASE.
+; Changes rb_bank/rb_page: only at boot and after a mini-game, before a room is loaded.
+sfx_load:
+        lda sfx_dir             ; bank, page, length (make_crt.py)
+        sta rb_bank
+        lda sfx_dir+1
+        sta rb_page
+        lda sfx_dir+2
+        sta fl_len
+        lda sfx_dir+3
+        sta fl_len+1
+        lda #<ROOMBUF
+        sta fl_src
+        lda #>ROOMBUF
+        sta fl_src+1
+        lda #<SFX_BASE
+        sta fl_dst
+        lda #>SFX_BASE
+        sta fl_dst+1
+        jsr flash_read
+        lda #1
+        sta sfx_on
+        rts
 mg_print:
         sta ptr1
         stx ptr1+1
@@ -3216,9 +3272,13 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv, op_halt, op_minigame
+        .word op_jmpv, op_halt, op_minigame, op_sfx
 
 op_end: sec
+        rts
+op_sfx: jsr fetch               ; SFX n (#71): start sound effect n
+        jsr SFX_PLAY
+        clc
         rts
 op_say: jsr fetchw
         ldy #0                  ; another SAY next: this text is not the last one
@@ -3465,7 +3525,8 @@ do_default:
 @go:    sta pend_room
         lda O_DMARK,x
         sta pend_marker
-        rts
+        lda #SFX_DOOR           ; every door of the house (room.gd:98)
+        jmp SFX_PLAY
 @nodoor:
         lda walk_ev             ; look, interact (double click / hand) or use an item
         cmp #EV_USE
@@ -3612,6 +3673,8 @@ cursor_outline:
 .include "game_data.s"
 room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tools/make_crt.py
 mg_dir:  .res NUM_MINIGAMES*2, 0 ; the same per mini-game (#28)
+sfx_dir: .res 4, 0              ; the sound effect block (#71): bank, page, length
+sfx_on:  .byte 0                ; the block is at SFX_BASE (0 while a mini-game runs)
 
 .segment "PLAYER"
 playerspr:

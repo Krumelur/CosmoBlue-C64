@@ -168,7 +168,7 @@ When the script has ended, the engine turns off its raster IRQ and the sprites, 
 |---|---|
 | Source | `src/minigames/<name>.s`, one ca65 file, linked with [src/minigames/minigame.cfg](../src/minigames/minigame.cfg) |
 | Block | first word: length of the resident part; code from `$4002`. The rest of the block (segment `CART`) stays on the cartridge and can be fetched with `MG_FLASH_READ` |
-| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
+| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service; `$7A00`–`$7FFF` holds the sound effect player, so only a mini-game without `MG_SFX` may use it); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
 | Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
 | Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
 | Build | `build.sh` assembles every mini-game the scripts declare; an optional Python script (`data=`) writes `build/gen/<name>.inc` first, e.g. graphics from the original's images. `make_crt.py` puts the blocks after the rooms |
@@ -185,6 +185,7 @@ The engine offers a small **jump table** at a fixed address, so a mini-game need
 | `$080F` | `MG_PRINT` | copy a text (screen codes) to the screen |
 | `$0812`–`$081B` | `MG_GETFLAG`, `MG_SETFLAG`, `MG_GETVAR`, `MG_SETVAR` | game state |
 | `$081E` | `MG_FLASH_READ` | more data from the mini-game's own block |
+| `$0821` | `MG_SFX` | start a sound effect; `MG_WAITFRAME` then plays it ([#71](https://github.com/Krumelur/CosmoBlue-C64/issues/71)) |
 
 The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
 
@@ -213,6 +214,19 @@ flowchart LR
 | `$7209` | `MUS_STOP` | stop; the voices fade with their release |
 
 So the music never depends on who owns the machine: the engine's IRQ calls `MUS_TICK` at line 251 (later for the moon DJ room), the intro and the menu call it from their own IRQs, and whenever a program switches screens or copies from the cartridge without its own IRQ (the engine while it copies the next program, the menu while it fetches its bitmap or an About page), `MUS_IRQ_ON` keeps it playing. The intro calls `MUS_START` when its picture appears, where the original starts `intro_timing.ogg`; the engine calls `MUS_STOP` when the menu returns. The only gap is the moment the engine puts its own hardware set-up back after a program (charset copy with interrupts off, about one frame): one tick may come late there.
+
+## Sound effects
+
+[#71](https://github.com/Krumelur/CosmoBlue-C64/issues/71). The effects are written in a small text format ([src/sfx/effects.sfx](../src/sfx/effects.sfx), described in [src/sfx/README.md](../src/sfx/README.md)) and compiled by [tools/sfxc.py](../tools/sfxc.py) into byte code for a small player ([src/sfx/player.s](../src/sfx/player.s)). Player and effects are their own block on the cartridge; the engine copies it to `$7A00` (right after the music service) at boot and after every mini-game, and its raster IRQ calls the player once per frame, next to `MUS_TICK`. It uses SID voice 3; while an effect plays, the music player leaves voice 3 alone (it goes on counting, so the voice comes back in time) and plays one effect at a time; a new effect cuts off the old one, except the footsteps, which only start when nothing else plays.
+
+```python
+@KITCHEN.on_interact("Fridge")
+def _(s):
+    s.sfx("OPEN")               # kitchen.gd:44 play_fx("Open")
+    s.say("The door opens...")
+```
+
+The engine itself plays the door sound when a door changes the room by default, and a footstep once per walk cycle; `s.pickup(item)` plays the "take" sound. All other sounds are `s.sfx(...)` calls in the room scripts, where the original calls `play_fx()`.
 
 ## Walking behind furniture
 
