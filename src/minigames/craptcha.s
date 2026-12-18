@@ -15,6 +15,7 @@
 ; =====================================================================================
 .include "mgapi.inc"
 .include "state.inc"
+.include "sfx_ids.inc"      ; sound effects (#71, MG_SFX)
 
 SCRBM   = $C000
 SCRTX   = $C400
@@ -195,6 +196,8 @@ pix     = MG_ZP_FREE+24
         sta dig,x
         txa
         jsr draw_digit
+        lda #SFX_CLICK          ; craptcha.gd:37
+        jsr MG_SFX
         inc tries
         lda tries
         cmp #2
@@ -213,10 +216,15 @@ pix     = MG_ZP_FREE+24
         lda dig+2
         cmp segs+3
         bne @wrong
+        lda #SFX_CORRECT        ; craptcha.gd:26
+        jsr MG_SFX
+        ldy #1
         lda #<cr_txt_ok
         ldx #>cr_txt_ok
         bne @res
-@wrong: ldy #0
+@wrong: lda #SFX_WRONG          ; craptcha.gd:31
+        jsr MG_SFX
+        ldy #0
         lda #<cr_txt_wrong
         ldx #>cr_txt_wrong
 @res:   sty tmp

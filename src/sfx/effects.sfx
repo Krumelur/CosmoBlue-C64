@@ -1,0 +1,120 @@
+# Sound effects of Cosmo Blue 64 (#71), compiled by tools/sfxc.py (format: README.md).
+# One frame = 1/50 s. Each effect is a SID version of the original's sound
+# (godot/scenes/ingame_main/ingame_main.tscn, node FX), made after its length, pitch,
+# noise or tone and envelope; the comment says what the original sounds like and where
+# it plays. The number of an effect is its place in this file (SFX_DOOR = 1, ...):
+# add new effects at the end.
+#
+# env: attack decay sustain release (0-15). Attack 0/2/4/5/8: 2/16/38/56/100 ms;
+# decay and release 0/2/3/4/6/7/8/9/10: 6/48/72/114/204/240/300/750/1500 ms.
+
+effect DOOR             # door.ogg, 1 s: a short knock, then a dull noise that fades in 0.3 s.
+  env 6 0 0 6           # Much softer than the original (René: "sounds like a shot"):
+  noise $0900 1         # a slow attack cut off after one frame reaches only about a
+  off 15                # third of the volume, then a dark noise fades out. Every door
+end                     # in the house (engine default, room.gd:98, and the scripts
+                        # that change rooms through a door themselves)
+
+effect TAKE             # take.ogg, 0.3 s: two short rising blips around 1.1 kHz.
+  env 0 4 0 0           # Picking up an item (room.gd:285, pickup())
+  pulse C-6 3 to=E-6 pw=$0600
+  off 4
+  pulse G-6 3 to=C-7
+  off 4
+end
+
+effect STEP             # step.ogg, 0.58 s loop while walking: a low, soft thump.
+  env 5 0 0 3           # Half an attack, then released: quieter than the other
+  noise $0600 1         # effects. Once per walk cycle (player.gd:83), and only
+  off 6                 # if no other effect is playing
+end
+
+effect CLICK            # click.mp3, 60 ms: a short tick around 2 kHz.
+  env 0 2 0 0           # Phone, light switches, floppy into the car, CRAPTCHA digits
+  noise $7000 1
+  pulse 1800hz 2 pw=$0800
+  off 2
+end
+
+effect OPEN             # Open.ogg, 0.14 s: a quick hiss, then a deep thump.
+  env 0 6 0 0           # The fridge (kitchen.gd:44)
+  noise $2800 1
+  pulse 70hz 6 to=45hz pw=$0400
+  off 6
+end
+
+effect WASH             # handwashing.ogg, 5.8 s: running water, bright noise that
+  env 8 0 15 9          # swells and ebbs. Shortened to 2.6 s. The sink (bathroom.gd:15)
+  noise $a000 104 jitter=$3f00
+  off 30
+end
+
+effect PEE              # peeing.ogg, 3.9 s: a splash, then a thinner trickle.
+  env 0 0 15 8          # Shortened to 2.4 s. The toilet (bathroom.gd:32)
+  noise $d000 6 jitter=$1f00
+  noise $7000 90 jitter=$3f00
+  off 25
+end
+
+effect EXPAND           # expand.ogg, 1.5 s: a tone that rises for 0.3 s, then rings
+  env 0 10 0 0          # on and fades. The car is ready to go (garage.gd:56)
+  pulse 175hz 15 to=350hz pw=$0400 pwslide=40
+  pulse 350hz 60
+end
+
+effect PIN              # Pin.ogg, 1.4 s: three key pad beeps, short, long, short
+  env 0 0 15 1          # (two tones each, like a phone key pad). The garage door
+  pulse 697hz 15 arp=1477hz pw=$0800   # PIN (garage.gd:101)
+  off 3
+  pulse 697hz 32 arp=1209hz
+  off 3
+  pulse 697hz 15 arp=1477hz
+  off 2
+end
+
+effect BUZZ             # buzz.ogg, 1.1 s: crackling high noise over a hum.
+  env 0 0 15 6          # The bare hands in the fuse box (garage_dark.gd:35)
+  noise $e000 52 arp=pulse:100hz jitter=$1f00 crackle=20 pw=$0800
+  off 12
+end
+
+effect ZAP              # electricity.ogg, 0.9 s: a low hum, a bright fizz for 0.35 s,
+  env 0 0 15 6          # then a darker crackle. The wire bridges the fuse
+  pulse 118hz 5 pw=$0400  # (garage_dark.gd:68)
+  noise $e800 18 jitter=$0f00
+  noise $5000 16 jitter=$1f00 crackle=30
+  off 10
+end
+
+effect DISK             # 1541.ogg, 2.5 s: a floppy drive at work, a steady rattle.
+  env 0 3 0 0           # Shortened to 2 s: rattle, head steps, rattle. Saving the
+  repeat 12             # navigation update to the floppy (office.gd:53)
+    noise $2400 1
+    off 1
+  end
+  repeat 10
+    noise $1800 1
+    off 4
+  end
+  repeat 12
+    noise $2400 1
+    off 1
+  end
+end
+
+effect CORRECT          # correct.mp3, 0.9 s: a bell note, a quick falling run, a low
+  env 0 0 10 6          # note that dies away. CRAPTCHA solved (craptcha.gd:26)
+  pulse E-6 10 pw=$0800
+  pulse D#7 4
+  pulse C#7 4
+  pulse B-6 2
+  pulse A#6 6
+  pulse D#5 12
+end
+
+effect WRONG            # wrong.mp3, 0.9 s: a flat beep, a low buzzing drop, two
+  env 0 0 12 6          # wobbling notes. CRAPTCHA failed (craptcha.gd:31)
+  pulse 554hz 10 pw=$0800
+  saw 220hz 10 to=150hz
+  pulse 580hz 8 arp=513hz
+end

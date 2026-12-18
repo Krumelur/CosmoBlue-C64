@@ -24,6 +24,10 @@ MUS_ZP = $fb
 
 SID     = $d400
 
+.ifdef WITH_SFX                 ; the game build (build.sh): SFX_STATE (#71). While a
+.include "mgapi.inc"            ; sound effect plays, voice 3 is its: this player goes
+.endif                          ; on counting but writes nothing to it
+
         .segment "MUSIC"
 
 ; ---------------------------------------------------------------- start / stop
@@ -85,6 +89,12 @@ mus_play:
         bpl :-
         lda mus_filtres
         ora filtbits
+.ifdef WITH_SFX
+        ldy SFX_STATE
+        beq :+
+        and #$fb                ; the effect's voice 3 not through the filter
+:
+.endif
         sta SID+$17
         lda filtcut
         sta SID+$16
@@ -255,7 +265,16 @@ voice:
 @cset:  sta cut,x
         sta filtcut
 
-@write: ldy sidoff,x
+@write:
+.ifdef WITH_SFX
+        cpx #2
+        bne :+
+        lda SFX_STATE
+        beq :+
+        rts                     ; voice 3 plays a sound effect
+:
+.endif
+        ldy sidoff,x
         lda flo,x
         sta SID+0,y
         lda fhi,x

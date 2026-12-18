@@ -52,5 +52,6 @@ def _(s):
     with s.if_not(CRAPTCHA_SOLVED):
         s.say("I should login to the computer first.")
         s.end()
+    s.sfx("DISK")                                   # office.gd:53 ("1541")
     s.say("Let's update this thing: OPEN 1,8,15, 'NAV_UPDATE'...SAVE 'NAV_DISK',8...CLOSE 1 - Done!")
     s.set(MEMORY_CARD_IS_UPDATED)

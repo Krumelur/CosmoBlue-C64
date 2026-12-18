@@ -5,11 +5,15 @@ set -e
 cd "$(dirname "$0")"
 .venv/bin/python tools/build_game.py scripts/home.py scripts/bedroom.py scripts/bathroom.py scripts/office.py scripts/garage.py scripts/frame.py scripts/intro.py
 rm -f build/gen/room_*.bin build/gen/mg_*.bin
+# sound effects (#71): the player and its effects, one block linked at $7A00 (src/sfx/sfx.cfg)
+.venv/bin/python tools/sfxc.py src/sfx/effects.sfx build/gen
+ca65 -g -I build/gen -I src/minigames -o build/gen/sfx.o src/sfx/player.s
+ld65 -C src/sfx/sfx.cfg -o build/gen/sfx.bin -m build/gen/sfx.map build/gen/sfx.o
 ca65 -g $CA65FLAGS -I build/gen -I src/minigames --bin-include-dir build -o build/game.o src/engine/main.s
 ld65 -C build/gen/game.cfg -o build/engine.bin -m build/game.map -Ln build/game.lbl build/game.o
 # the music service (#72): player, tune and entry points at $7200 (src/music/music.cfg)
 .venv/bin/python tools/sidtune.py src/music/cosmo.tune build/gen/music_data.s
-ca65 -g -I build/gen -I src/minigames -o build/gen/mus_player.o src/music/player.s
+ca65 -g -D WITH_SFX -I build/gen -I src/minigames -o build/gen/mus_player.o src/music/player.s
 ca65 -g -I build/gen -I src/minigames -o build/gen/mus_service.o src/music/service.s
 ld65 -C src/music/music.cfg -o build/gen/music.bin -m build/gen/music.map -Ln build/gen/music.lbl \
      build/gen/mus_service.o build/gen/mus_player.o
@@ -26,4 +30,4 @@ while read -r id name src data; do
          -Ln "build/gen/mg_$id.lbl" "build/gen/mg_$id.o"
     MGS="$MGS build/gen/mg_$id.bin"
 done < build/gen/minigames.txt
-.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS "${CRT_OUT:-build/cosmoblue.crt}"
+.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS --sfx build/gen/sfx.bin "${CRT_OUT:-build/cosmoblue.crt}"

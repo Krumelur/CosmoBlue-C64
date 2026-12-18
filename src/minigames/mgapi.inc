@@ -31,6 +31,10 @@
 ; frame from its own IRQ, and MUS_IRQ_ON instead of SEI while it has no IRQ of its own
 ; (switching screens, MG_FLASH_READ), so the music plays on without a gap.
 ;
+; Sound effects (#71): the effect player lives at $7A00-$7FFF (the start of MG_HI). A
+; mini-game may use that RAM only if it does not call MG_SFX; the engine copies the
+; player back afterwards.
+;
 ; Block layout: MG_BASE: .word length of the resident part (from MG_BASE, this word
 ; included); MG_ENTRY: the code. Anything after the resident part stays on the
 ; cartridge and can be fetched with MG_FLASH_READ (addresses as linked).
@@ -61,6 +65,10 @@ MG_GETVAR    = $0818        ; X = variable number -> A
 MG_SETVAR    = $081B        ; X = variable number, A = value
 MG_FLASH_READ = $081E       ; copy from the mini-game's own block: MG_ZP_FLSRC (address
                             ;    as linked), MG_ZP_FLDST, MG_ZP_FLLEN (word, 1-$7FFF)
+MG_SFX       = $0821        ; A = sound effect (SFX_<NAME>, build/gen/sfx_ids.inc, #71):
+                            ;    start it; from then on MG_WAITFRAME plays it (X, Y kept
+                            ;    there). Only for a mini-game that leaves $7A00-$7FFF
+                            ;    alone: the effect player lives there. X, Y changed.
 
 ; Flag and variable numbers: build/gen/state.inc (FLAG_<NAME>, VAR_<NAME>).
 
@@ -84,3 +92,14 @@ MUS_IRQ_ON   = $7203        ; the music's own raster IRQ (line 251, through $FFF
 MUS_START    = $7206        ; start the tune from the beginning (A, X, Y changed)
 MUS_STOP     = $7209        ; stop; the voices fade with their release (A, X, Y changed)
 MUS_END      = MG_HI
+
+; ---- sound effects (#71, src/sfx/player.s): RAM $7A00-$7FFF -------------------------
+; The engine copies the player there at boot and after every mini-game. A mini-game
+; that calls MG_SFX must leave this RAM alone; one that does not may use it.
+SFX_BASE     = MG_HI
+SFX_PLAY     = SFX_BASE     ; A = effect: start it, cut off the one playing (X, Y changed)
+SFX_SOFT     = SFX_BASE + 3 ; A = effect: start it only if none is playing
+SFX_TICK     = SFX_BASE + 6 ; once per frame
+SFX_STOP     = SFX_BASE + 9 ; gate off at once (only if an effect plays)
+SFX_STATE    = SFX_BASE + 12; 0 while no effect plays: the music leaves voice 3 alone
+SFX_END      = $8000        ;    while it is not 0

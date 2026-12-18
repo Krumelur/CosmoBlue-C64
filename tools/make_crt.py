@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
-  make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>] <out.crt>
+  make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>]
+              [--sfx <sound effect block>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
@@ -14,6 +15,8 @@ Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode
                  the sizes of the block's parts from the block's descriptor.
                  The mini-game blocks (#28) follow the rooms in the same way; their
                  places go into the engine's mg_dir.
+                 The sound effect block (#71, src/sfx/player.s) comes last; its place
+                 and length go into the engine's sfx_dir.
 """
 import os
 import re
@@ -78,6 +81,11 @@ def main():
         i = blocks.index("--music")
         music = open(blocks[i + 1], "rb").read()
         del blocks[i:i + 2]
+    sfx = None
+    if "--sfx" in blocks:                   # the sound effects (#71), copied by the engine
+        i = blocks.index("--sfx")
+        sfx = blocks[i + 1]
+        del blocks[i:i + 2]
     if "--mg" in blocks:
         i = blocks.index("--mg")
         rooms, mgs = blocks[:i], blocks[i + 1:]
@@ -112,6 +120,13 @@ def main():
         bank, off = divmod(at, BANK)
         engine[mdir + 2 * i: mdir + 2 * i + 2] = bytes([bank, 0x80 + off // 256])
         print(f"  mini-game {i:2d}: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes  {os.path.basename(m)}")
+    if sfx:
+        data = open(sfx, "rb").read()
+        at = put(data)
+        bank, off = divmod(at, BANK)
+        sdir = label(lbl, "sfx_dir") - ENGINE_BASE
+        engine[sdir:sdir + 4] = bytes([bank, 0x80 + off // 256, len(data) & 0xFF, len(data) >> 8])
+        print(f"  sound effects: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes")
     flash[eng_at:eng_at + len(engine)] = engine
     if pos > len(flash):
         raise SystemExit(f"cartridge full: {pos} bytes")

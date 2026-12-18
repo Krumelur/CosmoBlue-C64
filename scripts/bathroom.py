@@ -16,6 +16,7 @@ BATHROOM.visible("BathroomTable", when=taken(TOWEL))
 @BATHROOM.on_interact("Sink")
 def _(s):
     with s.if_(HAS_USED_TOILET):
+        s.sfx("WASH")                               # bathroom.gd:15 ("WashHands")
         s.say("Scrub a dub dub, keepin\u2019 away the grub...twenty seconds for me and all of the germs flee!")
         s.set(HAS_WASHED_HANDS_AFTER_TOILET)
         s.end()
@@ -33,6 +34,7 @@ def _(s):
     # The original blocks input for 5 s with a "Please be patient" box (is_pooping); the
     # C64 version just says both lines one after the other (ROOMS.md, #12).
     s.set(HAS_USED_TOILET)
+    s.sfx("PEE")                                    # bathroom.gd:32 ("Peeing")
     s.say("Excuse me for a moment while I'm going about my business.",
           "Done. What a relief.")
 
