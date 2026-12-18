@@ -1,5 +1,5 @@
 = Story =
-"Cosmo Blue - A Space Odor Mystery" is an isometric pixel retro adventure, now on a real Commodore 64.
+"Cosmo Blue - A Space Odor Mystery" is an isometric pixel retro adventure, originally made for modern devices and now available on a real Commodore 64.
 After a wild party night, you wake up on Saturday craving nothing more than a strong cup of coffee - only to discover that something you brought home, something with a legendary reputation, has gone missing. What begins as a quiet weekend spirals into a race against an escalating olfactory biohazard aboard Orbital Station E-17.
 Navigate 8-bit corridors, decipher retro-futuristic mishaps, and try to contain the crisis before the crew returns on Monday. Good luck!
 
@@ -20,6 +20,9 @@ github.com/Krumelur/CosmoBlue-C64
 = Developer =
 René Ruppert
 
+= Based on =
+Cosmo Blue OSS, the open source version made by René Ruppert (github.com/Krumelur/CosmoBlue-Godot-OSS), which is derived from the full game available on Steam.
+
 = Inspiration =
 The year was 1986 and I was around 10 years old when my first computer found me.
 It was a Commodore C64 and this game is my homage to the wonderful "breadbox" which gave me endless hours of joy.
@@ -30,9 +33,3 @@ Using Pascal I coded small games and enjoyed it quite a bit. That was back in th
 Over the years I never lost interest in games, particularly anything "retro" with blocky pixels would inspire me.
 For a long while I've been playing around with GodotEngine and eventually decided to program an isometric game like it could have existed on the C64.
 It started around the year 2020 and now, five years later, you are able to play the result. Thank You and enjoy playing the game!
-
-= Based on =
-Cosmo Blue for PC and Mac, made with Godot Engine - godotengine.org
-Aseprite - www.aseprite.org
-Jerrick sprites - bluecarrot16 and AntumDeluge, CC BY 3.0
-See THIRD_PARTY_NOTICES.md in the source repository for full credits.
