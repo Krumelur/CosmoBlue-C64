@@ -25,6 +25,22 @@ flowchart LR
 
 Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** (magnifier), **interact** (hand) or **use** with the selected item. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
 
+### What comes from Godot, and what does not
+
+Godot is only a tool of the build; the C64 never sees anything of it. From a scene, `capture_room.gd` takes:
+
+| From the scene | Used for |
+|---|---|
+| Rendered room, without and with each object | Background bitmap, patches for objects that appear and disappear |
+| Objects: position, sort-y, own image | Occlusion masks, click areas |
+| Navigation polygon | Walk grid (40×44 cells) |
+| Markers | Walk targets, where the player appears after a door |
+| `display_name`, `inspect_message` | Object names and inspect texts |
+
+The room's GDScript (`.gd`) is **not** converted automatically: GDScript can do anything, our script language only a few things. Its logic is translated by hand into the Python DSL (see the next section). What the DSL cannot express, such as animations, timers, dialog trees or mini-games, needs a new script command or engine feature, or is simplified.
+
+So the engine does not need Godot, only the build does. A room drawn by hand would work the same way if the build had a second input that delivers the same data from plain files: a 160×176 multicolor picture, one image per object with position and sort-y, a black-and-white walk mask instead of the polygon, and markers and texts in the DSL. That input does not exist yet; today every room needs a scene.
+
 ## A room in a few lines
 
 A room is a Godot scene plus a few lines of Python. This is a shortened version of the kitchen from [scripts/home.py](../scripts/home.py):
