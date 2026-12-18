@@ -25,6 +25,9 @@ from cbscript import flag, var
 # ---------------------------------------------------------------- chapter 1: Earth ----
 HAS_CHECKED_PHONE = flag("HAS_CHECKED_PHONE", "room HomeOnPlanetEarth/living_room/livingroom.gd:12,152")
 HAS_COMPLETED_TUTORIAL = flag("HAS_COMPLETED_TUTORIAL", "global HomeOnPlanetEarth/kitchen/kitchen.gd:61; read by living room, kitchen, bedroom")
+# Flags the dev build (SKIP_TUTORIAL=1, make game / make deploy for now) sets at boot, so the
+# game starts with the tutorial passed: the phone message heard, the fridge opened.
+TUTORIAL_DONE = [HAS_CHECKED_PHONE, HAS_COMPLETED_TUTORIAL]
 BADGE_STATUS = var("BADGE_STATUS", "NONE", "CAN_BE_FOUND_IN_BED", "COLLECTED",
                    note="room HomeOnPlanetEarth/bedroom/bedroom.gd:45-70")
 HAS_USED_TOILET = flag("HAS_USED_TOILET", "global HomeOnPlanetEarth/bathroom/bathroom.gd:28; read livingroom.gd:51, garage.gd:19")

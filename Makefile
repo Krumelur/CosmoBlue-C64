@@ -1,11 +1,13 @@
 # Cosmo Blue for the Commodore 64
 #
 #   make setup      Python venv with Pillow (once)
-#   make            build the EasyFlash cartridge build/cosmoblue.crt
-#   make game       build it and start VICE with the cartridge
+#   make            build the EasyFlash cartridge build/cosmoblue.crt (the release build)
+#   make dev        build/cosmoblue_dev.crt: starts with the tutorial passed (SKIP_TUTORIAL=1)
+#   make game       build and start VICE with the cartridge (for now the dev build)
 #   make gametest   automated play-through in VICE (screenshots build/st_*.png)
 #   make vmtest     script VM test of the game state commands in VICE
-#   make deploy     send the game to a C64 Ultimate over the network and run it
+#   make deploy     send the game to a C64 Ultimate over the network and run it (dev build)
+#                   make game/deploy TUTORIAL=1: the release build, with the tutorial
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
@@ -21,6 +23,15 @@ VICEFLAGS = -config vicerc -pal
 JOY1 ?= 4
 
 CRT = build/cosmoblue.crt
+DEV_CRT = build/cosmoblue_dev.crt
+# What make game and make deploy run. For now the dev build, which skips the tutorial;
+# TUTORIAL=1 (or 1 here) switches them to the release build.
+TUTORIAL ?= 0
+ifeq ($(TUTORIAL),1)
+PLAY_CRT = $(CRT)
+else
+PLAY_CRT = $(DEV_CRT)
+endif
 
 all: $(CRT)
 
@@ -32,11 +43,19 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-$(CRT): build.sh src/engine/main.s src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+GAME_DEPS = build.sh src/engine/main.s src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+
+$(CRT): $(GAME_DEPS)
 	./build.sh
 
-game: $(CRT)
-	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(CRT) &
+# Dev build: the flags of TUTORIAL_DONE (scripts/state.py) are set at boot.
+$(DEV_CRT): $(GAME_DEPS)
+	SKIP_TUTORIAL=1 CRT_OUT=$@ ./build.sh
+
+dev: $(DEV_CRT)
+
+game: $(PLAY_CRT)
+	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(PLAY_CRT) &
 
 # Test build for issue #77: starts with a full bar (12 items) as build/cosmoblue_fullinv.crt.
 fullinv:
@@ -57,8 +76,8 @@ gametest: $(CRT)
 vmtest: $(CRT)
 	$(PY) tools/vm_test.py
 
-deploy: $(CRT)
-	tools/c64u.sh crt $(CRT)
+deploy: $(PLAY_CRT)
+	tools/c64u.sh crt $(PLAY_CRT)
 
 # Review pass: convert all rooms/objects/icons into build/review (previews only).
 review:
@@ -77,4 +96,4 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy
+.PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy

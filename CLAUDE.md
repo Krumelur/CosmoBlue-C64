@@ -22,13 +22,16 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 |---|---|
 | `make setup` | Python venv with Pillow |
 | `make` | Build the EasyFlash cartridge `build/cosmoblue.crt` |
-| `make game` | Start the cartridge in VICE (joystick: host pad on port 1, cursor keys + space on port 2) |
-| `make gametest` | Automated story playthrough in VICE (`tools/story_test.py`), screenshots in `build/st_NN_tag.png`. Run after every change and look at the screenshots. |
+| `make game` | Start the cartridge in VICE (joystick: host pad on port 1, cursor keys + space on port 2). For now the dev build (see below) |
+| `make dev` | Dev build `build/cosmoblue_dev.crt`: starts with the tutorial passed (`SKIP_TUTORIAL=1`, sets the flags of `TUTORIAL_DONE` in `scripts/state.py` at boot) |
+| `make gametest` | Automated story playthrough in VICE (`tools/story_test.py`), screenshots in `build/st_NN_tag.png`. Uses the release build (with the tutorial). Run it for bigger engine or script changes and look at the screenshots; René tests small changes himself, so not after every change. |
 | `make fullinv` | Test cartridge `build/cosmoblue_fullinv.crt` that starts with 12 items in the bar (the maximum) (`fullinv-game`, `fullinv-deploy`) |
 | `make vmtest` | Script VM test of the game state commands in VICE (`tools/vm_test.py`): flags, variables, `has`/`taken`, `all_`/`any_` |
-| `make deploy` | Send the cartridge to René's C64 Ultimate over the network (`tools/c64u.sh crt`, REST `runners:run_crt`, IP in `.c64u`). No password needed. |
+| `make deploy` | Send the cartridge to René's C64 Ultimate over the network (`tools/c64u.sh crt`, REST `runners:run_crt`, IP in `.c64u`). No password needed. For now the dev build. |
 
 Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot at `/Applications/Godot.app`.
+
+**Tutorial:** `make game` and `make deploy` run the dev build, which skips the tutorial (phone message and fridge), so René can test without it. `make game TUTORIAL=1` / `make deploy TUTORIAL=1` run the release build `build/cosmoblue.crt` with the tutorial; to switch back for good, set `TUTORIAL ?= 1` in the Makefile. `make` alone always builds the release build.
 
 **VICE: always pass `-config vicerc` (the repo's file). Never touch `~/.config/vice/vicerc`.** When another session runs a VICE test at the same time, use another monitor port: `VICE_PORT=6520 make gametest`.
 

@@ -337,6 +337,14 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         sta VARS,x
         dex
         bpl @vi
+        ldx start_flags         ; dev build (SKIP_TUTORIAL=1): the tutorial is passed
+        beq @sfd
+@sf:    ldy start_flags,x
+        lda #1
+        sta FLAGS,y
+        dex
+        bne @sf
+@sfd:
         lda #0
         ldx #0
         ldx #0

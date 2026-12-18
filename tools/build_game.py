@@ -586,6 +586,12 @@ def main():
     for it, (nt, dt) in zip(GAME.items, item_texts):
         key = f"{it.room.name}/{it.obj}" if it.room else f"test/{it.name}"
         out.append(f"  .word {nt}, {dt}, tile_{it.name}, {gid[key]}")
+    start_flags = []
+    if os.environ.get("SKIP_TUTORIAL") == "1":       # dev build: the tutorial is passed
+        start_flags = [f.num for f in sys.modules["state"].TUTORIAL_DONE]
+        print("SKIP_TUTORIAL: start flags", [f.name for f in sys.modules["state"].TUTORIAL_DONE])
+    out.append("start_flags:               ; count, then the flags set at boot (SKIP_TUTORIAL=1)")
+    out.append("  .byte " + ", ".join(str(i) for i in [len(start_flags)] + start_flags))
     out.append("start_items:")
     out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
