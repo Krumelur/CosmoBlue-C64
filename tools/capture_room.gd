@@ -42,11 +42,31 @@ func _c64_texture(tex: Texture2D) -> Texture2D:
 	print("no C64 version for ", name)
 	return null
 
+# Where Godot really draws a node: with "snap 2D transforms to pixel" every level of the
+# tree is rounded on its own (floor(parent + position + 0.5)), so a parent at x=-6.5 ends
+# up at -7, not -6.5. Node2D chain only, no scaling or rotation (true for the rooms).
+func _drawn_origin(node: Node) -> Vector2:
+	var chain: Array = []
+	var n := node
+	while n != null and n is Node2D:
+		chain.push_front(n)
+		n = n.get_parent()
+	var o := Vector2.ZERO
+	for c in chain:
+		o = (o + (c as Node2D).position + Vector2(0.5, 0.5)).floor()
+	return o
+
+# Moves a sprite so that its left edge is on an even screen x (its C64 pixels line up with
+# the screen). Works on the drawn (snapped) x: with the unsnapped global position the sprite
+# could land one pixel off, and every C64 pixel was smeared over two. y as before.
 func _snap(node: Node2D, width: float, centered: bool, offset: Vector2) -> void:
-	var gx: float = node.global_position.x + offset.x - (width / 2.0 if centered else 0.0)
 	var gy: float = node.global_position.y + offset.y
-	var tx: float = 2.0 * round(gx / 2.0)
-	node.global_position += Vector2(tx - gx, round(gy) - gy)
+	node.global_position.y += round(gy) - gy
+	offset.x = round(offset.x)
+	node.set("offset", Vector2(offset.x, node.get("offset").y))
+	var left: float = offset.x - (width / 2.0 if centered else 0.0)
+	var tx: float = 2.0 * round((node.global_position.x + left) / 2.0)
+	node.position.x = tx - left - _drawn_origin(node.get_parent()).x
 
 func _replace(node: Node) -> void:
 	if node is Sprite2D and not node.region_enabled:
