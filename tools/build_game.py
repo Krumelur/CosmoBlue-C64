@@ -324,8 +324,12 @@ def ensure_project():
 def main():
     ensure_project()
     for path in sys.argv[1:]:
-        spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
+        name = os.path.basename(path)[:-3]
+        if name in sys.modules:        # already imported by another room script
+            continue
+        spec = importlib.util.spec_from_file_location(name, path)
         mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod        # so room scripts can import items from each other
         spec.loader.exec_module(mod)
 
     out = []                       # assembler lines
@@ -445,6 +449,7 @@ def main():
             return best[1], best[2]
         # objects
         recs = []
+        zeros = 0                  # size of the zero mask of objects with hidden sprites
         for i, o in enumerate(objs):
             name = o["name"]
             mpath = room.base + f"_o_{name}.png"
@@ -453,7 +458,14 @@ def main():
             if m is None or ox > 330 or oy > 200 + room.shift:
                 m = (0, 0, 0, 0, 0, b"", b"")
             x0, y0, w, h, rb, mdata, hdata = m
-            if mdata:
+            if mdata and o.get("hidden_sprite"):
+                # clickable, but hides nothing: the mask points to zero bytes
+                zeros = max(zeros, len(mdata))
+                out.append(f"mask_{R}_{name} = zeros_{R}")
+                out.append(f"hit_{R}_{name}:")
+                for k in range(0, len(hdata), 32):
+                    out.append("  .byte " + by(hdata[k:k + 32]))
+            elif mdata:
                 out.append(f"mask_{R}_{name}:")
                 for k in range(0, len(mdata), 32):
                     out.append("  .byte " + by(mdata[k:k + 32]))
@@ -472,7 +484,14 @@ def main():
             door_room, door_marker = 0xFF, 0
             if name.startswith("DoorTo"):
                 dest = name[6:]
-                if dest in room_by_name:
+                if dest in room_by_name and "MarkerDoorTo" + R not in rd[dest]["markers"]:
+                    # e.g. GarageDark -> LivingRoom, which has only MarkerDoorToGarage:
+                    # the room script must catch the arrival and use goroom()
+                    if not any(e[0] == cbscript.EV_ARRIVE and e[1] == name for e in room.events):
+                        raise SystemExit(f"{R}/{name}: {dest} has no MarkerDoorTo{R}; "
+                                         f"add an on_arrive({name!r}) handler with goroom()")
+                    door_room = 0xFE
+                elif dest in room_by_name:
                     door_room = room_by_name[dest].id
                     door_marker = marker_index(dest, "MarkerDoorTo" + R)
                 else:
@@ -483,6 +502,8 @@ def main():
                          *near_cell(tx, ty),
                          f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb,
                          gid[f"{R}/{name}"]))
+        if zeros:
+            out.append(f"zeros_{R}:  .res {zeros}, 0")
         # object record: field order = the O_* tables in src/engine/main.s
         out.append(f"room_{R}_objs:")
         for o, (nt, it, vm, vf, sy, x0, y0, w, h, tx, ty, ml, dr, dm, rb, g) in zip(objs, recs):

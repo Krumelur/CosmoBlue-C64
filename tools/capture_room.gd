@@ -157,8 +157,25 @@ func _export_objects(scene: Node, prefix: String) -> void:
 		info["markers"] = ms
 		for c in saved.keys():
 			c.visible = (c == o)
+		# An object whose sprites are all hidden (the dark garage: you feel your way around)
+		# is still clickable in the original, so its hidden sprite is rendered for the click
+		# area; "hidden_sprite" tells the build not to hide the player behind it.
+		var forced := []
+		var any_shown := false
+		for ch in o.get_children():
+			if (ch is Sprite2D or ch is AnimatedSprite2D) and ch.visible:
+				any_shown = true
+		if not any_shown:
+			for ch in o.get_children():
+				if ch is Sprite2D:
+					ch.visible = true
+					forced.append(ch)
+			if forced:
+				info["hidden_sprite"] = true
 		await _frames(3)
 		root.get_texture().get_image().save_png(prefix + "_o_" + String(o.name) + ".png")
+		for ch in forced:
+			ch.visible = false
 		data["objects"].append(info)
 	for c in saved.keys():
 		c.visible = saved[c]

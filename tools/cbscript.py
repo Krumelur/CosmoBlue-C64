@@ -10,7 +10,8 @@ Example:
 
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
-goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end().
+goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end(),
+die(title, message, room, marker), halt(text).
 
 Game state (#9) is global, like in SCUMM; nothing is stored per room. It is declared once,
 in scripts/state.py, and every room imports the names from there:
@@ -40,7 +41,7 @@ ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
 
-OP_LET, OP_ADD, OP_JMPV = 13, 14, 15
+OP_LET, OP_ADD, OP_JMPV, OP_HALT = 13, 14, 15, 16
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -372,6 +373,20 @@ class Script:
         with self.if_not(seen):
             self.set(seen)
             self.say(*texts)
+
+    def die(self, title, message, room, marker):
+        """Godot's die() until the death screen exists (#11): say the title and the
+        message, then 'retry' at once by entering room at marker again. The original's
+        "Retry or give up?" is left out of message (there is no choice yet)."""
+        self.say(title, message)
+        self.goroom(room, marker)
+        self.end()
+
+    def halt(self, text):
+        """Show text (one line, at most 40 characters) in the window and stop the
+        game: the end of what is ported so far (end of chapter 1)."""
+        assert len(text) <= 40, text
+        self.emit(("b", OP_HALT), ("w", GAME.text(text)))
 
     def active(self, obj):
         """Make obj the object the player is standing at (like setting active_room_object)."""

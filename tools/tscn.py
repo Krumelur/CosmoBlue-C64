@@ -135,6 +135,8 @@ class Scene:
                          for o in nav["outlines"])
         m = re.search(r'\[sub_resource type="NavigationPolygon"[^\n]*\n(.*?)(?=\n\[)', self.text, re.S)
         body = m.group(1)
+        if not re.search(r"^vertices = ", body, re.M):   # never baked (only the outline)
+            body = "vertices = \npolygons = \n" + body
         body = re.sub(r"^vertices = .*$", f"vertices = PackedVector2Array({verts})", body, flags=re.M)
         body = re.sub(r"^polygons = .*$", f"polygons = Array[PackedInt32Array]([{polys}])", body, flags=re.M)
         body = re.sub(r"^outlines = .*$", f"outlines = Array[PackedVector2Array]([{outs}])", body, flags=re.M)

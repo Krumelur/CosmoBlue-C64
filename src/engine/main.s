@@ -2982,7 +2982,7 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv
+        .word op_jmpv, op_halt
 
 op_end: sec
         rts
@@ -3183,6 +3183,13 @@ op_jmpv:
 @jump:  jmp op_jmp2
 @hold:  clc
         rts
+; HALT text.w: the text in the one-line window, then nothing more happens (the end of
+; what is ported so far: end of chapter 1). The IRQ keeps the screen up.
+op_halt:
+        jsr fetchw
+        jsr show_status
+@h:     jsr waitframe
+        jmp @h
 op_active:
         jsr fetch
         sta active
