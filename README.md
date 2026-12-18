@@ -12,18 +12,32 @@ This is an early, playable prototype. It runs on a stock C64 (1 MHz, no RAM or C
 
 ## Yes, this is an AI port. No, it is not AI slop.
 
-I made Cosmo Blue myself over five years, from about 2020 until I finished it in December 2025. I came up with the story, the characters, the rooms and the puzzles. I programmed it in Godot and pixeled the graphics. In the original game, AI only helped with the German translation and produced a draft for the title screen. You can find the complete game in [CosmoBlue-Godot-OSS](https://github.com/Krumelur/CosmoBlue-Godot-OSS) and on [Steam](https://store.steampowered.com/app/4244430/Cosmo_Blue_A_Space_Odor_Mystery/).
+*A personal note from René*
 
-Cosmo Blue always looked like a C64 game. It uses the C64 palette at 320×200. It never ran on one, though. My first computer was a C64, and I wanted to know whether the game could really make it back there, but I did not want to spend another few years writing 6502 assembler. So this port was written by **Claude Code** (Anthropic, Claude Opus 5.5). It works from my original game: the Godot scenes, the artwork, the GDScript logic and every line of text come from there.
+I spent countless days of my life in front of a C64. With friends I shook joysticks to pieces chasing new records in Track & Field, Summer Games and Decathlon. I cursed at brutally hard games when I once again failed to reach the next level, and I laughed at the funny puzzles of Maniac Mansion. My game collection was catalogued down to the last disk. I wrote simple games in BASIC, but I never touched machine code or the C64's internals. I was the typical kid who needed the C64 "really, really urgently for homework!"
 
-My part in this repo: I set the goals and the rules, decide what matters, play the results on real hardware and ask for changes. Claude's part: the 6502 engine, the conversion tools and the reworked C64 graphics.
+Games never let go of me. Later, on the PC, I kept making games in Turbo Pascal, x86 assembler, C, C++, Java, C#, Python and Godot: at school, while studying computer science, and in my spare time. Today I am 50, and I still find it fascinating.
 
-The rules I set:
+I made Cosmo Blue by hand over five years, from about 2020 until I finished it in December 2025: the story, the characters, the rooms, the puzzles, the code and the pixel art. AI played only a tiny part: it helped check the translations and produced a draft for the title screen. Partly that was because AI in early 2025 was not what it is at the end of 2026; back then I often found I could do it better myself. You can find the complete game in [CosmoBlue-Godot-OSS](https://github.com/Krumelur/CosmoBlue-Godot-OSS) and on [Steam](https://store.steampowered.com/app/4244430/Cosmo_Blue_A_Space_Odor_Mystery/).
+
+Just as I finished Cosmo Blue, the C64 Ultimate came out, and I tried to get back into game programming on the breadbin, this time "properly": sprites, machine code and everything. Cosmo Blue already looks like a C64 game, so I wanted to bring it to the real thing. And I failed. I no longer had the time I had back then. I had to admit that I would either put all my energy into becoming a decent C64 coder and give up my other hobbies, or not do it at all.
+
+Then one day I had an idea: let Claude look at the Godot project and tell me whether a port would be possible. A prototype was up quickly, and it worked.
+
+I did not want to just throw a prompt at it and say "go!". I wanted to stay in control and be the producer, so to speak. I knew the limits of the old Commodore, I knew Maniac Mansion's SCUMM engine, and I had played enough games to tell what would work and what would not. After a lot of back and forth we ended up with an art style, a conversion pipeline and a way to port the rooms of my game one by one, repeatably and at a consistent quality.
+
+So the port is written by **Claude Code** (Anthropic, Claude Opus 5.5): the 6502 engine, the conversion tools and the reworked C64 graphics. It works from my original game: the Godot scenes, the artwork, the logic and every line of text come from there. I test and question every decision. I am fascinated by all those lines of machine code I don't understand, and I have made my peace with that. I don't have to understand them. I have to be able to point out that something seems off with the raster interrupt, that there is a colour clash here or there, or that a feature should not be ported 1:1 because it would get too complex. I am happy with that role, and I hope other retro gamers enjoy the port as much as I do.
+
+Is it AI slop? For some people it certainly is; the term is broad. For me it isn't. I try to find the balance: too much AI destroys my creativity, too little limits it. That's how I see it.
+
+Happy retro gaming! – René
+
+### The rules I set for the port
 
 - It has to run on a **real C64**, not an accelerated emulator.
 - 160×200 multicolor, the standard C64 font, English only, no sound for now.
 - A **joystick cursor** in the style of Maniac Mansion. There are no verbs: you click an object, or an inventory item that is then used with the object you walked to.
-- The player must be able to **walk behind things**. That mattered more to me than anything else.
+- The player must be able to **walk behind things**. That mattered more to me than anything else. It completes the illusion of a 3D game using 2D technique and is what I find so fascinating about isometric games.
 - It does not have to be a 1:1 copy. Simplifying is fine where the C64 needs it.
 
 | The story start | The kitchen |
@@ -32,7 +46,7 @@ The rules I set:
 | **The inventory bar** | **The answering machine** |
 | ![The inventory bar with the wire and the coffee mug](media/inventory.png) | ![Jean-Claude's message on the answering machine](media/phone.png) |
 | **Walking behind furniture** | |
-| ![The player half hidden behind the lounge chair](media/occlusion.png) | |
+| ![The player behind the TV and armchair, only the upper body is visible](media/occlusion.png) | |
 
 ## Play
 
@@ -68,7 +82,7 @@ The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, 
 
 **The game logic is a small script language.** [scripts/home.py](scripts/home.py) is a nearly line-by-line translation of `livingroom.gd` and `kitchen.gd`. It is a Python DSL that [tools/cbscript.py](tools/cbscript.py) compiles into bytecode for the engine's interpreter.
 
-**The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. So the text covers less of the room, every room sits 24 pixels lower than in the original. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
+**The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. The text window has at most two rows, and every room is centred between the text window and the inventory bar. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
 
 The engine is about 4.5 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype, engine and two rooms, fits into three of the cartridge's 64 banks of 16 KB.
 
