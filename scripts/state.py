@@ -1,0 +1,102 @@
+"""Global game state of Cosmo Blue 64 (#9): every flag and variable of the whole game,
+declared once. Room scripts import the names from here (`from state import ...`).
+
+Like SCUMM, all state is global: the original's global memory (Global.set_global_memory)
+and its per-room memory (Room.set_room_memory) both become global flags and variables
+here. Where an object is in the original is not here but in the object's state byte
+(owner: in its room / player / gone, see taken() and has() in tools/cbscript.py).
+
+  flag(name)              one byte, 0 or 1, starts at 0 (Godot's "NO"/"YES" strings)
+  var(name, v0, v1, ...)  one byte with named values; v0 (0) is the start value unless
+                          start= says otherwise. Without names: a counter 0..255.
+
+The order below fixes the numbers in the engine; build/gen/state.txt lists the addresses.
+Chapter codes (#10) do not store these numbers (see docs/GAME_STATE.md), so the order
+may change. Paths in the notes are relative to godot/scenes/rooms/; "room" = room memory
+in the original, "global" = global memory. The survey is docs/GAME_STATE.md.
+
+Flags that only control which version of an object is shown (Godot's set_is_in_scene,
+e.g. Lever / LeverBroken) are declared next to the room's states when the room is ported.
+Room intros (say_room_introduction, room memory SKIP_INTRO) declare their flag SEEN_<room>
+themselves (Script.intro in cbscript.py).
+"""
+from cbscript import flag, var
+
+# ---------------------------------------------------------------- chapter 1: Earth ----
+HAS_CHECKED_PHONE = flag("HAS_CHECKED_PHONE", "room HomeOnPlanetEarth/living_room/livingroom.gd:12,152")
+HAS_COMPLETED_TUTORIAL = flag("HAS_COMPLETED_TUTORIAL", "global HomeOnPlanetEarth/kitchen/kitchen.gd:61; read by living room, kitchen, bedroom")
+BADGE_STATUS = var("BADGE_STATUS", "NONE", "CAN_BE_FOUND_IN_BED", "COLLECTED",
+                   note="room HomeOnPlanetEarth/bedroom/bedroom.gd:45-70")
+HAS_USED_TOILET = flag("HAS_USED_TOILET", "global HomeOnPlanetEarth/bathroom/bathroom.gd:28; read livingroom.gd:51, garage.gd:19")
+HAS_WASHED_HANDS_AFTER_TOILET = flag("HAS_WASHED_HANDS_AFTER_TOILET", "global bathroom.gd:17; read livingroom.gd:51")
+CRAPTCHA_SOLVED = flag("CRAPTCHA_SOLVED", "global HomeOnPlanetEarth/craptcha/craptcha.gd:27,32; read office.gd:38,50")
+MEMORY_CARD_IS_UPDATED = flag("MEMORY_CARD_IS_UPDATED", "global HomeOnPlanetEarth/office/office.gd:55; read garage.gd:18,61")
+CAN_DISCOVER_GARAGE_PIN_ON_WHITEBOARD = flag("CAN_DISCOVER_GARAGE_PIN_ON_WHITEBOARD", "global HomeOnPlanetEarth/garage/garage.gd:76; read office.gd:14,26")
+NAVIGATION_MEMORY_CARD_STATUS = var("NAVIGATION_MEMORY_CARD_STATUS", "IN_CAR", "TAKEN",
+                                    note="global garage.gd:16,60,67,90")
+HAS_OPENED_GARAGE_DOOR = flag("HAS_OPENED_GARAGE_DOOR", "global garage.gd:23,96,103")
+HAS_ANNOUNCED_ELECTRICITY_BACK = flag("HAS_ANNOUNCED_ELECTRICITY_BACK", "room garage.gd:11")
+FUSEBOX_FIXED = flag("FUSEBOX_FIXED", "room HomeOnPlanetEarth/garage_dark/garage_dark.gd:31,40,71")
+GARAGE_ELECTRICITY_BACK = flag("GARAGE_ELECTRICITY_BACK", "global garage_dark.gd:41; read livingroom.gd:61")
+
+# ---------------------------------------------------------------- chapter 2: flight ---
+# SpaceFlight/spaceflight.gd:42,151 uses room memory SKIP_INTRO -> SEEN_SpaceFlight.
+
+# ---------------------------------------------------------------- chapters 3 and 5: E-17
+# floor 1
+HAS_BELONGINGS = flag("HAS_BELONGINGS", "room SpaceStationFloor1/hangar/hangar.gd:41")
+VACUUMBOT_CODE_STATUS = var("VACUUMBOT_CODE_STATUS", "UNKNOWN", "CODE_CORRECT", "CODE_INCORRECT", "FINISHED",
+                            note="global SpaceStationFloor1/disablevacuumbot/disablevacuumbot.gd:32,35; control_room.gd:9-19,49")
+VACUUMBOT_STATE = var("VACUUMBOT_STATE", "CLEANING", "IDLING",
+                      note="global (spelt VACCUMBOT_STATE) control_room.gd:12,17,32; wasteprocessing.gd:13; reception.gd:137")
+KINAMO_MAINFRAME_STATUS = var("KINAMO_MAINFRAME_STATUS", "UNKNOWN", "DISCOVERED",
+                              note="room SpaceStationFloor1/control_room/control_room.gd:53,71")
+READ_ABOUT_KINAMO_CHEAT_CODE = flag("READ_ABOUT_KINAMO_CHEAT_CODE", "global personal_pod.gd:51; read control_room.gd:63,72. control_room.gd:35 reads it as room memory, which is never set there: that branch never runs in the original")
+HAS_CLONED_CHUCK = flag("HAS_CLONED_CHUCK", "room SpaceStationFloor1/personal_pod/personal_pod.gd:25")
+FOUND_RUBBER_BALL = flag("FOUND_RUBBER_BALL", "room SpaceStationFloor1/waste_processing/wasteprocessing.gd:37,61")
+# power core: which plant runs in which reactor (room memory PLANT_OBJECTS, a JSON list,
+# power_core.gd:24-29, start ["", "ChuckThePlant2", ""])
+PLANTS = ("NONE", "CHUCK1", "CHUCK2", "CHUCK3")
+REACTOR1 = var("REACTOR1", *PLANTS, note="room power_core.gd:29 PLANT_OBJECTS[0]")
+REACTOR2 = var("REACTOR2", *PLANTS, start="CHUCK2", note="room power_core.gd:29 PLANT_OBJECTS[1]")
+REACTOR3 = var("REACTOR3", *PLANTS, note="room power_core.gd:29 PLANT_OBJECTS[2]")
+POWER_CORE_FIXED = flag("POWER_CORE_FIXED", "global power_core.gd:70,74; read MainAisle/main_aisle_floor1.gd:6")
+# floor 2
+HAS_SEEN_CREW_BATHROOM_MESS = flag("HAS_SEEN_CREW_BATHROOM_MESS", "global SpaceStationFloor2/CrewBathroom/crew_bathroom.gd:20; read dormitory.gd:66")
+BOOKS_CHECKED = var("BOOKS_CHECKED", note="room SpaceStationFloor2/RecreationRoom/recreation_room.gd:39-62 (counter)")
+JERRICK_SLEEPING = flag("JERRICK_SLEEPING", "room JERRICK_STATUS DEFAULT/SLEEPING, SpaceStationFloor2/Dormitory/dormitory.gd:8,63")
+ICICLE_MELT_COUNT = var("ICICLE_MELT_COUNT", note="global, set to 3 mess_hall.gd:31, counted down on room changes room.gd:68-84. Original start is -1 (no icicle); here 0 = no icicle")
+SNACK_INDEX = var("SNACK_INDEX", note="room SpaceStationFloor2/MessHall/mess_hall.gd:37,49 (counter)")
+DRANK_COFFEE = flag("DRANK_COFFEE", "room SpaceStationFloor2/MedicalBay/medical_bay.gd:31,56")
+KNOWS_ABOUT_TRIPLESEC = flag("KNOWS_ABOUT_TRIPLESEC", "global SpaceStationFloor3/SecurityLock/security_lock.gd:17,28; read master_cabin.gd:14,36")
+# LunarLander: LUNARLANDER_HISCORE (global) and IS_RETRYING (room) belong to the mini-game
+# and are not game state; they are not in chapter codes.
+# floor 3
+A38_STATUS = var("A38_STATUS", "NONE", "INFORMED", "CREATED", "HANDED_OVER", "DOOR_UNLOCKED",
+                 note="room SpaceStationFloor3/Reception/reception.gd:11,38,151,176,221-236 (in this order)")
+SECRETARY_DISTRACTED = flag("SECRETARY_DISTRACTED", "room reception.gd:24,143")
+TOOK_PUNCHCARD_TEMPLATE = flag("TOOK_PUNCHCARD_TEMPLATE", "room reception.gd:78,83")
+HAS_PRESENTED_PORTRAIT = flag("HAS_PRESENTED_PORTRAIT", "room reception.gd:103,111")
+FOUND_OUT_ABOUT_BADGE_NOT_WORKING = flag("FOUND_OUT_ABOUT_BADGE_NOT_WORKING", "room reception.gd:158,206")
+PUNCHCARD_MACHINE_FIXED = flag("PUNCHCARD_MACHINE_FIXED", "room reception.gd:172,182")
+PLAYER_WEARS_TIN_FOIL_HAT = flag("PLAYER_WEARS_TIN_FOIL_HAT", "global SpaceStationFloor3/VRDeck/vrdeck.gd:10-49; OribtalInvadersVR.gd:8; ChompChampVR.gd:8")
+VR_VISIT_COUNTER = var("VR_VISIT_COUNTER", note="global vrdeck.gd:40; ChompChampVR.gd:14,26 (counter)")
+SPACE_STATION_TELEPORTER_STATUS = var("SPACE_STATION_TELEPORTER_STATUS", "NONE", "FAILED", "SUCCESS",
+                                      note="global Moon/TeleporterMiniGame/teleporter_mini_game.gd:111,132; space_station_teleporter.gd:9,71")
+HAS_SAID_CALIBRATION_SUCCESS_MESSAGE = flag("HAS_SAID_CALIBRATION_SUCCESS_MESSAGE", "room SpaceStationFloor3/SpaceStationTeleporter/space_station_teleporter.gd:11,13,73")
+HAS_SAID_BACK_FROM_MOON_MESSAGE = flag("HAS_SAID_BACK_FROM_MOON_MESSAGE", "room space_station_teleporter.gd:16,18")
+HAS_CHECKED_RADIOACTIVE_WASTE = flag("HAS_CHECKED_RADIOACTIVE_WASTE", "room SpaceStationFloor3/CrewGalley/crew_galley.gd:49,251")
+INTAKE_EJECT_COUNTER = var("INTAKE_EJECT_COUNTER", note="room crew_galley.gd:55,83 (counter)")
+HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE = flag("HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE", "room crew_galley.gd:189,199,251")
+KNOWS_DIP_SWITCH_COMBO = flag("KNOWS_DIP_SWITCH_COMBO", "room crew_galley.gd:253,258")
+
+# ---------------------------------------------------------------- chapter 4: Moon -----
+MOON_HAS_FOUND_NOTE = flag("MOON_HAS_FOUND_NOTE", "global Moon/MoonStorageTunnel/moon_storage_tunnel.gd:31; read moon_teleporter.gd:73,80, space_station_teleporter.gd, main_aisle_floor3.gd:9")
+MOON_HAS_FIXED_TELEPORTER = flag("MOON_HAS_FIXED_TELEPORTER", "room Moon/MoonTeleporter/moon_teleporter.gd:20,72")
+MOON_DJ_STATUS = var("MOON_DJ_STATUS", "DISABLED", "HAS_TRIED_TO_PLAY_MUSIC", "ENABLED_LOW_VOLUME", "ENABLED_MAX_VOLUME",
+                     note="global Moon/MoonPartyArea/moon_party_area.gd:33-98; moon_secret_cave.gd:20,29,68,143")
+MOON_FOUND_CRATER_CRACK = flag("MOON_FOUND_CRATER_CRACK", "global moon_secret_cave.gd:72,113,147; read moon_party_area.gd:71,91")
+MOON_SAUNA_BLUR_ENABLED = flag("MOON_SAUNA_BLUR_ENABLED", "global moon_secret_cave.gd:15,122; moon_secret_cave2.gd:9")
+SAUNA_ROCKS = var("SAUNA_ROCKS", note="room Moon/MoonSecretCave/moon_secret_cave.gd:44,47 (counter, 4 needed)")
+FUNGUS_IS_ON_CRATER = flag("FUNGUS_IS_ON_CRATER", "room moon_secret_cave.gd:93,118")
+HAS_EXPLAINED_HIGH_LUNOLOTL = flag("HAS_EXPLAINED_HIGH_LUNOLOTL", "room Moon/MoonSecretCave2/moon_secret_cave2.gd:11")

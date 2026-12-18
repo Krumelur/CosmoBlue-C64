@@ -46,6 +46,8 @@ So the engine does not need Godot, only the build does. A room drawn by hand wou
 A room is a Godot scene plus a few lines of Python. This is a shortened version of the kitchen from [scripts/home.py](../scripts/home.py):
 
 ```python
+from state import HAS_COMPLETED_TUTORIAL     # global flags and variables: scripts/state.py
+
 KITCHEN = room("Kitchen", "res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.tscn")
 MUG = item("CoffeeMug", "icon_coffee_mug", KITCHEN)
 
@@ -55,9 +57,9 @@ KITCHEN.visible("KitchenTable", when=taken(MUG))
 
 @KITCHEN.on_interact("Fridge")
 def _(s):
-    with s.if_not("HAS_COMPLETED_TUTORIAL"):
+    with s.if_not(HAS_COMPLETED_TUTORIAL):
         s.say("The door opens...", "And the sandwich...", "...IS MISSING!")
-        s.set("HAS_COMPLETED_TUTORIAL")
+        s.set(HAS_COMPLETED_TUTORIAL)
         s.end()
     s.say("The sandwich is not there - I have to get my stuff and be on my way to the station ASAP.")
 
@@ -71,11 +73,13 @@ def _(s):
     s.say("That was the plan. Sit here, have a coffee and a Cosmo-Blue sandwich.")
 ```
 
-Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `if_`/`if_not` for a flag or `taken(item)`, `give`/`take`/`pickup` for items, `goroom`, `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
+Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `let`/`inc`/`dec` for variables, `if_`/`if_not` for a condition (a flag, `taken(item)`, `has(item)`, a comparison like `A38_STATUS == "CREATED"`, combined with `~`, `all_`, `any_`), `give`/`take`/`pickup` for items, `intro` for a text on the first visit, `goroom`, `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
 
 ### Game state
 
-All game state is global, as in SCUMM; nothing is stored per room. There are the flags (one byte each) and one state byte per object. Every object of the game has a global ID, which the build assigns once and keeps in [scripts/object_ids.txt](../scripts/object_ids.txt) (new objects are appended, IDs never change). The state byte holds the object's **owner**: in its room, the player, or gone. Picking something up only changes the owner: the object disappears from its room, and `taken(item)` becomes true. A second bit (`ST_INSPECTED`) is reserved for "inspected once"; the engine does not use it any more, because a single click inspects every time (see below). With about 650 objects in the whole game this is 650 bytes.
+All game state is global, as in SCUMM; nothing is stored per room. It is one block of 1 KB at $6E00: the **flags** (one byte each, 0 or 1), the **variables** (one byte each, for states with several values and for counters) and one **state byte per object**. Flags and variables of the whole game are declared once, with names, in [scripts/state.py](../scripts/state.py); every room script imports them from there, so the logic of one room can test what another room did. What the original game remembers (its global memory, its per-room memory, the objects it shows or hides) and how each part maps to these three is in [GAME_STATE.md](GAME_STATE.md), together with what a chapter code has to carry.
+
+Every object of the game has a global ID, which the build assigns once and keeps in [scripts/object_ids.txt](../scripts/object_ids.txt) (new objects are appended, IDs never change). The state byte holds the object's **owner**: in its room, the player, or gone. Picking something up only changes the owner: the object disappears from its room, `taken(item)` becomes true, and `has(item)` while the player holds it. A second bit (`ST_INSPECTED`) is reserved for "inspected once"; the engine does not use it any more, because a single click inspects every time (see below). With about 480 objects in the whole game this is 480 bytes, and the whole state about 600 of the 1024 bytes.
 
 ## A new room, or a different game
 

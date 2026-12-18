@@ -2,15 +2,13 @@
 Translated from Godot/scenes/rooms/HomeOnPlanetEarth/living_room/livingroom.gd and kitchen/kitchen.gd.
 """
 from cbscript import room, item, taken
+from state import HAS_COMPLETED_TUTORIAL as TUT, HAS_CHECKED_PHONE as PHONE
 
 LIVING = room("LivingRoom", "res://scenes/rooms/HomeOnPlanetEarth/living_room/living_room.tscn")
 KITCHEN = room("Kitchen", "res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.tscn")
 
 WIRE = item("ElectricWire", "icon_wire", LIVING)
 MUG = item("CoffeeMug", "icon_coffee_mug", KITCHEN)
-
-TUT = "HAS_COMPLETED_TUTORIAL"
-PHONE = "HAS_CHECKED_PHONE"
 
 # ---------------------------------------------------------------- living room ----------
 LIVING.visible("PhoneBlinking", unless=PHONE)

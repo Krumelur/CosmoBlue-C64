@@ -9,7 +9,7 @@
 ; copied from the cartridge when it is shown. flash_read is the only routine that
 ; switches the cartridge on.
 ;
-; Memory:  $0800 engine code + global data, then BSS (global game state)
+; Memory:  $0800 engine code + global data
 ;          $4000 ROOMBUF: resident part of the current room (up to ROOMEND, $5800)
 ;          $5800 walk map (46 rows x 41)        VIC bank 3:
 ;          $6000 BFS queue (256-entry ring)     $C000 bitmap colour screen
@@ -18,7 +18,8 @@
 ;          $6560 icon bar colours, $6600 inv.   $CC00 sprites (slots 48..63)
 ;          $6680 text buffer, $6880 text source $E000 bitmap
 ;          $6A00 colour buffer
-;          $6E00-$BFFF free (20.5 KB). While flash_read runs, $8000-$BFFF is the
+;          $6E00 global game state (STATE, 1 KB): flags, variables, object states
+;          $7200-$BFFF free (19.5 KB). While flash_read runs, $8000-$BFFF is the
 ;          cartridge, so nothing the IRQ uses may live there.
 ;          $4000-$61FF is the scratch buffer for the packed pictures on a room change.
 ; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
@@ -87,8 +88,11 @@ OWNER    = $03              ; owner bits: 0 in its room, 1 the player, 2 gone
 OWN_ROOM = 0
 OWN_PLAYER = 1
 OWN_GONE = 2
-ST_INSPECTED = $80          ; the player has walked to it once (auto-inspect done)
-COND_OBJ = $8000            ; condition word: flag number, or COND_OBJ | object ID
+ST_INSPECTED = $80          ; reserved ("inspected once"), unused since #77
+; condition word (test_cond): a flag number (0-255), COND_OBJ | object ID ("has left its
+; room": the player has it or it is gone), or COND_HAS | object ID ("the player has it")
+COND_OBJ = $8000
+COND_HAS = $c000
 
 EV_ENTER    = 1
 EV_ARRIVE   = 2
@@ -237,7 +241,7 @@ mkey_x = $c8                ; MASKROWS was built for this px, py (mkey_ok = 0: r
 mkey_y = $c9
 mkey_ok = $ca
 
-.import __BSS_RUN__, __BSS_SIZE__
+.import __STATE_RUN__, __STATE_SIZE__
 
 ; =====================================================================================
 .segment "CODE"
@@ -305,15 +309,15 @@ start:                          ; $0800: the boot code jumps here (cartridge off
 @zp:    sta $00,x
         inx
         bne @zp
-        ; global state (BSS)
-        lda #<__BSS_RUN__
+        ; global game state (STATE)
+        lda #<__STATE_RUN__
         sta ptr0
-        lda #>__BSS_RUN__
+        lda #>__STATE_RUN__
         sta ptr0+1
 @bss:   lda ptr0
-        cmp #<(__BSS_RUN__+__BSS_SIZE__)
+        cmp #<(__STATE_RUN__+__STATE_SIZE__)
         lda ptr0+1
-        sbc #>(__BSS_RUN__+__BSS_SIZE__)
+        sbc #>(__STATE_RUN__+__STATE_SIZE__)
         bcs @bssd
         lda #0
         tay
@@ -322,7 +326,12 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         bne @bss
         inc ptr0+1
         bne @bss
-@bssd:  lda #0
+@bssd:  ldx #NUM_VARS-1         ; start values of the variables
+@vi:    lda var_init,x
+        sta VARS,x
+        dex
+        bpl @vi
+        lda #0
         ldx #0
         ldx #0
 @cl:    sta ICONCOL - <ICONCOL,x  ; icon colours, inventory
@@ -1005,25 +1014,37 @@ obj_visible:
         rts
 
 ; A = condition lo, Y = hi -> A = 0 (Z set) false, else true. Keeps X.
-; Below COND_OBJ a flag number; COND_OBJ | ID: "the object has left its room".
+; Below COND_OBJ a flag number; COND_OBJ | ID: "the object has left its room";
+; COND_HAS | ID: "the player has it".
 test_cond:
         cpy #>COND_OBJ
         bcs @obj
         tay
         lda FLAGS,y
         rts
-@obj:   jsr ostate_ptr
+@obj:   cpy #>COND_HAS
+        bcs @has
+        jsr ostate_ptr
         lda (cptr),y
         and #OWNER
         rts
+@has:   jsr ostate_ptr
+        lda (cptr),y
+        and #OWNER
+        cmp #OWN_PLAYER
+        beq @y
+        lda #0
+        rts
+@y:     lda #1
+        rts
 
-; A = object ID lo, Y = hi (bit 7 ignored) -> cptr = its OSTATE byte, Y = 0. Keeps X.
+; A = object ID lo, Y = hi (bits 6-7 ignored) -> cptr = its OSTATE byte, Y = 0. Keeps X.
 ostate_ptr:
         clc
         adc #<OSTATE
         sta cptr
         tya
-        and #$7f
+        and #$3f
         adc #>OSTATE
         sta cptr+1
         ldy #0
@@ -2748,7 +2769,8 @@ vm_run:
 @call:  jmp (jv)
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
-        .word op_goroom, op_give, op_take, op_default, op_active
+        .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
+        .word op_jmpv
 
 op_end: sec
         rts
@@ -2888,6 +2910,56 @@ set_owner:
 op_default:
         jsr do_default
         clc
+        rts
+; LET var value: VARS[var] = value
+op_let: jsr fetch
+        tax
+        jsr fetch
+        sta VARS,x
+        clc
+        rts
+; ADD var delta: VARS[var] += delta (mod 256; 255 counts down)
+op_add: jsr fetch
+        tax
+        jsr fetch
+        clc
+        adc VARS,x
+        sta VARS,x
+        clc
+        rts
+; JMPV var cmp value label.w: jump unless VARS[var] <cmp> value holds.
+; cmp: 0 =, 1 <>, 2 < , 3 >= (unsigned)
+op_jmpv:
+        jsr fetch
+        tax
+        lda VARS,x
+        sta t9
+        jsr fetch
+        sta t5
+        jsr fetch
+        sta t6
+        jsr fetchw
+        ldx t5
+        lda t9
+        cpx #2
+        bcs @ord
+        cmp t6                  ; = or <>
+        beq @e
+        txa                     ; not equal: holds for <>
+        bne @hold
+        beq @jump
+@e:     txa                     ; equal: holds for =
+        beq @hold
+        bne @jump
+@ord:   cmp t6                  ; < or >=: C = var >= value
+        bcs @ge
+        cpx #2
+        beq @hold
+        bne @jump
+@ge:    cpx #3
+        beq @hold
+@jump:  jmp op_jmp2
+@hold:  clc
         rts
 op_active:
         jsr fetch
@@ -3051,7 +3123,10 @@ room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tool
 playerspr:
         .incbin "player.spr"
 
-; global game state: not in the cartridge image, cleared at start
-.segment "BSS"
-FLAGS:  .res NUM_FLAGS
+; Global game state (#9): one fixed 1 KB block at $6E00, not in the cartridge image,
+; cleared at start. Everything a room script can change lives here, nothing per room.
+; The build declares the names (scripts/state.py) and writes build/gen/state.txt.
+.segment "STATE"
+FLAGS:  .res NUM_FLAGS              ; one byte per flag, 0 or 1
+VARS:   .res NUM_VARS               ; one byte per variable (states, counters)
 OSTATE: .res NUM_OBJECT_IDS         ; per global object ID: owner bits + ST_INSPECTED

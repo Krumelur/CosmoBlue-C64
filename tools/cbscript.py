@@ -8,14 +8,26 @@ Example:
     def _(s):
         s.say("There's enough light in here.")
 
-Builder ops: say(*texts), sayq(text), set(flag), clr(flag), if_(cond) / if_not(cond) (context
-managers, with .else_()), goroom(room, marker), give(item), take(item), pickup(item),
-default(), end().
+Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
+dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
+goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end().
 
-A condition (cond) is a flag name or taken(item): true once the item's object has left its
-room (the player has it, or it is gone). Every object of the game has a global ID and one
-state byte in the engine (owner: in its room / player / gone, and an "inspected" bit);
-give/take/pickup change the owner, like SCUMM's object owner.
+Game state (#9) is global, like in SCUMM; nothing is stored per room. It is declared once,
+in scripts/state.py, and every room imports the names from there:
+    TUTORIAL_DONE = flag("HAS_COMPLETED_TUTORIAL")          # 0 or 1
+    A38 = var("A38_STATUS", "NONE", "INFORMED", "CREATED")  # a byte with named values
+    BOOKS = var("BOOKS_CHECKED")                            # a byte counter
+Flags and variables live in the engine's STATE block, next to one state byte per object
+(owner: in its room / player / gone); give/take/pickup change the owner.
+
+A condition (cond) is
+    a flag                      set
+    taken(item)                 the item's object has left its room (player has it, or gone)
+    has(item)                   the player has it now (Godot's has_inventory_item)
+    A38 == "CREATED", BOOKS >= 3, ... (==, !=, <, >=, >, <= on a variable)
+    ~cond, all_(c1, c2, ...), any_(c1, c2, ...)
+Visibility conditions (Room.visible) must be a flag or taken(item): the engine redraws a
+room when one of those changes.
 """
 import re
 
@@ -28,10 +40,105 @@ ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
 
-COND_OBJ = 0x8000      # condition word: flag number, or COND_OBJ | object ID ("not in its room")
+OP_LET, OP_ADD, OP_JMPV = 13, 14, 15
+CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
+CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
+
+# condition word: flag number, COND_OBJ | object ID ("not in its room"),
+# COND_HAS | object ID ("the player has it")
+COND_OBJ = 0x8000
+COND_HAS = 0xC000
+
+MAX_FLAGS = 256        # SET/CLR take a byte; the STATE block is 1 KB in all
+MAX_VARS = 64
 
 
-class Taken:
+class Cond:
+    """Base of all conditions: ~c, all_(...), any_(...)."""
+    def __invert__(self):
+        return Not(self)
+
+
+class Flag(Cond):
+    """A global flag (one byte in FLAGS, 0 or 1). Declare with flag()."""
+    def __init__(self, name, num):
+        self.name, self.num = name, num
+        self.key = name                 # name of the render variant
+
+    def __repr__(self):
+        return f"flag({self.name})"
+
+
+class Var:
+    """A global byte variable (VARS). values: names for 0, 1, 2, ...; 0 is the start value."""
+    def __init__(self, name, num, values):
+        self.name, self.num, self.values = name, num, list(values)
+
+    def val(self, v):
+        if isinstance(v, str):
+            if v not in self.values:
+                raise ValueError(f"{self.name} has no value {v!r} (has {self.values})")
+            return self.values.index(v)
+        assert isinstance(v, int) and 0 <= v <= 255, (self.name, v)
+        return v
+
+    def __eq__(self, v):
+        return VarCond(self, CMP_EQ, self.val(v))
+
+    def __ne__(self, v):
+        return VarCond(self, CMP_NE, self.val(v))
+
+    def __lt__(self, v):
+        return VarCond(self, CMP_LT, self.val(v))
+
+    def __ge__(self, v):
+        return VarCond(self, CMP_GE, self.val(v))
+
+    def __gt__(self, v):
+        n = self.val(v)
+        assert n < 255
+        return VarCond(self, CMP_GE, n + 1)
+
+    def __le__(self, v):
+        n = self.val(v)
+        assert n < 255
+        return VarCond(self, CMP_LT, n + 1)
+
+    __hash__ = object.__hash__
+
+    def __repr__(self):
+        return f"var({self.name})"
+
+
+class VarCond(Cond):
+    def __init__(self, var, cmp, value):
+        self.var, self.cmp, self.value = var, cmp, value
+
+
+class Not(Cond):
+    def __init__(self, c):
+        self.c = c
+
+
+class All(Cond):
+    def __init__(self, cs):
+        self.cs = cs
+
+
+class Any(Cond):
+    def __init__(self, cs):
+        self.cs = cs
+
+
+def all_(*cs):
+    return All(cs)
+
+
+def any_(*cs):
+    return Any(cs)
+
+
+class Taken(Cond):
     """Condition: the object has left its room (picked up, given or gone)."""
     def __init__(self, room, obj):
         self.room, self.obj = room, obj
@@ -44,26 +151,51 @@ class Taken:
         return hash((self.room, self.obj))
 
 
+class Has(Cond):
+    """Condition: the player has the item now (owner = player)."""
+    def __init__(self, room, obj):
+        self.room, self.obj = room, obj
+
+
 def taken(it):
     return Taken(it.room.name, it.obj)
 
 
+def has(it):
+    return Has(it.room.name, it.obj)
+
+
 def cond_key(c):
-    return c.key if isinstance(c, Taken) else c
+    return c.key
 
 
 class Game:
     def __init__(self):
         self.rooms = []
         self.items = []
-        self.flags = {}
+        self.flags = {}         # name -> Flag
+        self.vars = {}          # name -> Var
         self.texts = {}
 
-    def flag(self, name):
-        if name not in self.flags:
-            self.flags[name] = len(self.flags)
-            assert len(self.flags) < 250
-        return self.flags[name]
+    def flag(self, name, note=""):
+        """Declare a global flag (once, in scripts/state.py)."""
+        if name in self.flags or name in self.vars:
+            raise ValueError(f"state {name} declared twice")
+        f = Flag(name, len(self.flags))
+        f.note = note
+        self.flags[name] = f
+        assert len(self.flags) <= MAX_FLAGS
+        return f
+
+    def var(self, name, *values, start=0, note=""):
+        if name in self.flags or name in self.vars:
+            raise ValueError(f"state {name} declared twice")
+        v = Var(name, len(self.vars), values)
+        v.start = v.val(start)
+        v.note = note
+        self.vars[name] = v
+        assert len(self.vars) <= MAX_VARS
+        return v
 
     def text(self, s):
         if s not in self.texts:
@@ -72,6 +204,36 @@ class Game:
 
 
 GAME = Game()
+
+
+def flag(name, note=""):
+    """Declare a global flag. note: where the original sets/reads it (file:line)."""
+    return GAME.flag(name, note)
+
+
+def var(name, *values, start=0, note=""):
+    """Declare a global byte variable; values name 0, 1, 2, ...; start: its value at the
+    start of the game (a name or a number, default 0)."""
+    return GAME.var(name, *values, start=start, note=note)
+
+
+def _flag(f):
+    if not isinstance(f, Flag):
+        raise TypeError(f"{f!r} is not a declared flag (declare it in scripts/state.py)")
+    return f.num
+
+
+def _var(v):
+    if not isinstance(v, Var):
+        raise TypeError(f"{v!r} is not a declared variable (declare it in scripts/state.py)")
+    return v.num
+
+
+def _simple(c):
+    """A condition that is one condition word (flag, taken, has)."""
+    if isinstance(c, (Flag, Taken, Has)):
+        return c
+    raise TypeError(f"{c!r} is not a condition (declare flags in scripts/state.py)")
 
 
 def to_screen(s):
@@ -129,10 +291,63 @@ class Script:
         self.emit(("b", OP_SAYQ), ("w", GAME.text(text)))
 
     def set(self, flag):
-        self.emit(("b", OP_SET), ("b", GAME.flag(flag)))
+        self.emit(("b", OP_SET), ("b", _flag(flag)))
 
     def clr(self, flag):
-        self.emit(("b", OP_CLR), ("b", GAME.flag(flag)))
+        self.emit(("b", OP_CLR), ("b", _flag(flag)))
+
+    def let(self, var, value):
+        self.emit(("b", OP_LET), ("b", _var(var)), ("b", var.val(value)))
+
+    def add(self, var, n):
+        self.emit(("b", OP_ADD), ("b", _var(var)), ("b", n & 0xFF))
+
+    def inc(self, var):
+        self.add(var, 1)
+
+    def dec(self, var):
+        self.add(var, -1)
+
+    # ---- conditions: jump to label if cond is false / true ----
+    def jump_false(self, c, label):
+        if isinstance(c, Not):
+            return self.jump_true(c.c, label)
+        if isinstance(c, All):
+            for x in c.cs:
+                self.jump_false(x, label)
+            return
+        if isinstance(c, Any):
+            ok = self._new()
+            for x in c.cs[:-1]:
+                self.jump_true(x, ok)
+            self.jump_false(c.cs[-1], label)
+            self.emit(("label", ok))
+            return
+        if isinstance(c, VarCond):
+            self.emit(("b", OP_JMPV), ("b", c.var.num), ("b", c.cmp), ("b", c.value),
+                      ("w", label))
+            return
+        self.emit(("b", OP_JMPNF), ("cond", _simple(c)), ("w", label))
+
+    def jump_true(self, c, label):
+        if isinstance(c, Not):
+            return self.jump_false(c.c, label)
+        if isinstance(c, Any):
+            for x in c.cs:
+                self.jump_true(x, label)
+            return
+        if isinstance(c, All):
+            no = self._new()
+            for x in c.cs[:-1]:
+                self.jump_false(x, no)
+            self.jump_true(c.cs[-1], label)
+            self.emit(("label", no))
+            return
+        if isinstance(c, VarCond):
+            self.emit(("b", OP_JMPV), ("b", c.var.num), ("b", CMP_NOT[c.cmp]), ("b", c.value),
+                      ("w", label))
+            return
+        self.emit(("b", OP_JMPF), ("cond", _simple(c)), ("w", label))
 
     def goroom(self, room, marker):
         self.emit(("b", OP_GOROOM), ("room", room), ("marker", (room, marker)))
@@ -148,6 +363,15 @@ class Script:
     def pickup(self, item):
         """Godot's pickup(): item into the inventory, object leaves the scene."""
         self.give(item)
+
+    def intro(self, *texts):
+        """say_room_introduction(): say texts on the first visit of the room only (in
+        on_enter). Declares the flag SEEN_<room>; like every flag it is global."""
+        name = f"SEEN_{self.room.name}"
+        seen = GAME.flags.get(name) or GAME.flag(name, "room.gd:64 SKIP_INTRO (room memory)")
+        with self.if_not(seen):
+            self.set(seen)
+            self.say(*texts)
 
     def active(self, obj):
         """Make obj the object the player is standing at (like setting active_room_object)."""
@@ -174,10 +398,10 @@ class _If:
 
     def __enter__(self):
         # jump to else-part if condition does not hold
-        op = OP_JMPNF if self.positive else OP_JMPF
-        if not isinstance(self.flag, Taken):
-            GAME.flag(self.flag)
-        self.s.emit(("b", op), ("cond", self.flag), ("w", self.l_else))
+        if self.positive:
+            self.s.jump_false(self.flag, self.l_else)
+        else:
+            self.s.jump_true(self.flag, self.l_else)
         return self
 
     def __exit__(self, *a):
@@ -220,10 +444,12 @@ class Room:
         self.vis = {}           # object -> ("when"/"unless", cond)
 
     def visible(self, obj, when=None, unless=None):
-        self.vis[obj] = ("when", when) if when else ("unless", unless)
-        c = when or unless
-        if not isinstance(c, Taken):
-            GAME.flag(c)
+        c = when if when is not None else unless
+        if not isinstance(c, (Flag, Taken)):
+            raise TypeError(f"{self.name}.visible({obj}): condition must be a flag or "
+                            f"taken(item), not {c!r}")
+        self.vis[obj] = ("when", when) if when is not None else ("unless", unless)
+
 
     def _handler(self, ev, a=ANY, b=ANY):
         def deco(fn):

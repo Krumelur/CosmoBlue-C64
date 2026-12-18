@@ -25,6 +25,7 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 | `make game` | Start the cartridge in VICE (joystick: host pad on port 1, cursor keys + space on port 2) |
 | `make gametest` | Automated story playthrough in VICE (`tools/story_test.py`), screenshots in `build/st_NN_tag.png`. Run after every change and look at the screenshots. |
 | `make fullinv` | Test cartridge `build/cosmoblue_fullinv.crt` that starts with 12 items in the bar (the maximum) (`fullinv-game`, `fullinv-deploy`) |
+| `make vmtest` | Script VM test of the game state commands in VICE (`tools/vm_test.py`): flags, variables, `has`/`taken`, `all_`/`any_` |
 | `make deploy` | Send the cartridge to René's C64 Ultimate over the network (`tools/c64u.sh crt`, REST `runners:run_crt`, IP in `.c64u`). No password needed. |
 
 Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot at `/Applications/Godot.app`.
@@ -48,22 +49,23 @@ A session can only start sessions with the same or a cheaper model, so the coord
 ## Layout
 
 - `src/engine/main.s`: the whole engine in one ca65 file (IRQ, cursor, walking, occlusion, script VM, text, inventory bar). `src/engine/game.cfg`: memory map.
+- `scripts/state.py`: every flag and variable of the whole game, declared once with the file:line of the original. Room scripts import the names from it.
 - `scripts/home.py`: game logic of the living room and kitchen, written in the Python DSL from `tools/cbscript.py`.
 - `tools/build_game.py`: renders the rooms with Godot (`tools/capture_room.gd`), converts them to multicolor (`tools/mcstyle.py`), and writes `build/gen/game_data.s` (rooms, objects, masks, walk grids, patches, scripts, texts, icons). Renders are cached in `build/gen/<Room>/s<shift>/`; delete that folder to re-render.
 - `tools/playerspr.py`: player sprites from the original sprite sheet.
 - `tools/vicetest.py`: drives VICE over its remote monitor (cursor, fire, click, peek, screenshot). Used by `story_test.py`.
-- `docs/ENGINE.md`: how the engine works, for readers (diagram, DSL example, own rooms, path finding); update it when the engine changes. `docs/SCUMM_NOTES.md`: what we learned from SCUMM. The README only links to them.
+- `docs/ENGINE.md`: how the engine works, for readers (diagram, DSL example, own rooms, path finding); update it when the engine changes. `docs/GAME_STATE.md`: what the original remembers, how it maps to the C64, what a chapter code carries. `docs/SCUMM_NOTES.md`: what we learned from SCUMM. The README only links to them.
 - `art/objects/{auto,fixed}`, `art/icons/{auto,fixed,src}`: C64 versions of the graphics. `fixed/` (hand-made) wins over `auto/`. Hand-drawn icons live as ASCII in `art/icons/src/*.txt` and are built with `tools/asciiart.py build <txt> <png>`.
 
 ## How the engine works (short)
 
 - **Cartridge:** the game is a 1 MB EasyFlash `.crt` (no PRG/D64 any more; a disk version is milestone 8). Bank 0 ROMH holds the boot code (`src/engine/boot.s`, at $E000 in Ultimax mode after reset). From bank 1 on: the engine image (copied to $0800 at boot), then one block per room, each starting on a page and allowed to run into the next bank. `tools/make_crt.py` packs it and patches the engine's `room_dir` (bank and page per room). The cartridge is off while the game runs. **`flash_read` is the only routine that switches it on** (16K mode, $01=$37): it copies bytes from the current room's block (address as linked from `ROOMBUF`, across bank boundaries) to RAM. Interrupts stay on: with the KERNAL in, the IRQ goes through the KERNAL entry and `($0314)` to `irq_body`. While it runs, $8000–$BFFF is the cartridge, so nothing the IRQ uses (later: the sound player and its data) may live there.
 - **Room blocks:** `build_game.py` puts each room into its own ld65 segment (`ROOM_<name>`), all linked from `ROOMBUF` ($4000; constants at the top of `build_game.py`, linker template `src/engine/game.cfg` → `build/gen/game.cfg`). Order in the block: descriptor (with the sizes of the parts), resident part (objects, masks, walk grid, markers, patches, events, scripts), packed pictures, texts. Only the resident part is copied to `ROOMBUF` (it must end below `ROOMEND`, $5800). On a room change the packed pictures are copied to `SCRATCH` ($4000–$61FF, before the resident part and the walk map are loaded there) and unpacked from it. Texts stay on the cartridge: `say` and the status line copy a room text (any text address from `ROOMBUF` up) to `TXTSRC`/`NAMEBUF` when it is shown. Texts the engine itself uses (messages, default phrases, item names) are global, in the engine; all other texts are copied into every room block that uses them. The disk version (#73) needs its own way to get texts and pictures.
-- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800, then the global game state (segment `BSS`: flags, object states; not in the image, cleared at start), all below $4000; then the buffers and **20.5 KB free from $6E00 to $BFFF**. See the constants at the top of `main.s`:
+- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800, below $4000; then the buffers, the global game state (segment `STATE`, 1 KB at $6E00; not in the image, cleared at start) and **19.5 KB free from $7200 to $BFFF**. See the constants at the top of `main.s`:
 
   | Address | What |
   |---|---|
-  | $0800–$3FFF | engine code, global data (texts, icons, player sprites), BSS (flags, object states) |
+  | $0800–$3FFF | engine code, global data (texts, icons, player sprites) |
   | $4000–$57FF | resident part of the current room (`ROOMBUF`–`ROOMEND`) |
   | $5800–$5FFF | walk map (46 rows × 41 bytes) |
   | $6000–$61FF | BFS queue (ring of 256 cells) |
@@ -73,15 +75,16 @@ A session can only start sessions with the same or a cheaper model, so the coord
   | $6560 / $6600 | icon bar colours / inventory |
   | $6680 / $6880 / $6980 | text buffer (512) / room text from the cartridge (256) / object name (128) |
   | $6A00–$6DE7 | colour buffer |
-  | **$6E00–$BFFF** | **free (20.5 KB)**; cartridge while `flash_read` runs |
+  | $6E00–$71FF | global game state `STATE`: flags, variables, object states (`build/gen/state.txt`) |
+| **$7200–$BFFF** | **free (19.5 KB)**; cartridge while `flash_read` runs |
   | $C000–$FFFF | VIC bank 3: colour screen, text screen, charset, sprites, bitmap |
 - **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 1 or 2 rows: the status line has 1, messages 2; longer messages are paged, the next page comes after a click, #76). A second IRQ switches back to bitmap mode below the window, timed to the cycle so the writes land in the border before the badline (#83, see `docs/ENGINE.md`).
 - **Room position:** `room(..., shift="auto")`, the default, centres each room vertically between the 2 text rows (line 16) and the bar (line 176): the build renders the room at a probe shift and computes its shift (living room 16, kitchen 7). A room taller than 160 px loses the same number of lines at the top (under the text window, visible while no text is shown) and at the bottom (behind the bar). `build_game.py` shifts all coordinates from Godot by the same amount and prints both numbers per room. A fixed `shift=N` (pixels) overrides it per room, e.g. when René wants a room higher or lower.
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
 - **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.
 - **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target. One map, one byte per cell ($ff blocked, 0 free, 1–8 next step, 9 target), rows of 41 bytes; the BFS queue is a ring of 256 cells, and the build checks that every room fits (`bfs_queue_max`).
-- **Game state is global (like SCUMM):** flags plus one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit (unused since #77: a single click inspects every time, a double click or the hand tile interacts). The build assigns the IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Conditions (IF, visibility, patches) are a 16-bit word: a flag number, or `$8000 | ID` for `taken(item)`.
-- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF condition, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
+- **Game state is global (like SCUMM, #9):** one 1 KB block at $6E00 with flags (`FLAGS`, a byte each), variables (`VARS`, a byte each, named values or counters, start values from the build) and one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit (unused since #77). Flags and variables are declared only in `scripts/state.py` (a plain string is not a flag); the original's global *and* per-room memory both map there, see `docs/GAME_STATE.md`. The build assigns the object IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Condition words (IF, visibility, patches): a flag number, `$8000 | ID` for `taken(item)`, `$C000 | ID` for `has(item)`; variables are compared with `JMPV`; `~`, `all_`, `any_` are compiled to jumps. Visibility only takes a flag or `taken(item)`.
+- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, LET/ADD variable, IF condition, JMPV variable comparison, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
 - **Visibility conditions** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table once `taken(MUG)`.
 
 ## Changing a room for the C64 (conversion workflow)
@@ -99,11 +102,11 @@ The pipeline: scene in `godot/` → Godot renders it (`tools/capture_room.gd`) �
 ## Adding a room
 
 1. Read the room's `.tscn` and `.gd` in `godot/`.
-2. Add `room("Name", "res://...tscn")` and translate its logic into the DSL, as in `scripts/home.py`. Doors are objects named `DoorTo<Room>`, the target marker `MarkerDoorTo<Room>`.
+2. Add `room("Name", "res://...tscn")` and translate its logic into the DSL, as in `scripts/home.py`. Doors are objects named `DoorTo<Room>`, the target marker `MarkerDoorTo<Room>`. Global and room memory of the original become the names in `scripts/state.py` (declare missing ones there, with file:line); `has_inventory_item` becomes `has(item)`, `say_room_introduction` becomes `s.intro(...)`, object pairs switched with `set_is_in_scene` become one flag and `ROOM.visible(...)`.
 3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
 4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).
 
-**Limits:** the engine, its global data and the global state must stay below `ROOMBUF` ($4000). A room's resident part must end below `ROOMEND` ($5800, 6 KB), its packed pictures must fit into `SCRATCH` (8.5 KB), the whole block into 32 KB (ld65 reports each). At most 32 objects per room. A text is at most 249 bytes.
+**Limits:** the engine and its global data must stay below `ROOMBUF` ($4000). A room's resident part must end below `ROOMEND` ($5800, 6 KB), its packed pictures must fit into `SCRATCH` (8.5 KB), the whole block into 32 KB (ld65 reports each). At most 32 objects per room. A text is at most 249 bytes. The game state (`STATE`, 1 KB) holds at most 256 flags, 64 variables and one byte per object; the build prints its size.
 
 ## Rules
 

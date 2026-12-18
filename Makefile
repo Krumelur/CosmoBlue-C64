@@ -4,6 +4,7 @@
 #   make            build the EasyFlash cartridge build/cosmoblue.crt
 #   make game       build it and start VICE with the cartridge
 #   make gametest   automated play-through in VICE (screenshots build/st_*.png)
+#   make vmtest     script VM test of the game state commands in VICE
 #   make deploy     send the game to a C64 Ultimate over the network and run it
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #
@@ -31,7 +32,7 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-$(CRT): build.sh src/engine/main.s src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg scripts/home.py tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+$(CRT): build.sh src/engine/main.s src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 	./build.sh
 
 game: $(CRT)
@@ -51,6 +52,10 @@ fullinv-deploy: fullinv
 
 gametest: $(CRT)
 	$(PY) tools/story_test.py
+
+# Script VM test of the game-state commands (#9): flags, variables, has/taken, all_/any_
+vmtest: $(CRT)
+	$(PY) tools/vm_test.py
 
 deploy: $(CRT)
 	tools/c64u.sh crt $(CRT)
@@ -72,4 +77,4 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all setup game gametest deploy review hello clean fullinv fullinv-game fullinv-deploy
+.PHONY: all setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy

@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image                                         # noqa: E402
 import cbscript                                               # noqa: E402
-from cbscript import GAME, ANY, Taken, cond_key, to_screen                    # noqa: E402
+from cbscript import GAME, ANY, Taken, Has, Flag, cond_key, to_screen        # noqa: E402
 import room_style  # noqa: E402
 from c64lib import load_indexed, reduce_cells, to_index, PAL  # noqa: E402
 import lz                                                     # noqa: E402
@@ -48,6 +48,8 @@ PROBE_SHIFT = 48
 # Global object IDs ("Room/Object" -> ID), kept in git so IDs stay the same between builds.
 # New objects get the next free ID; an ID is never reused.
 OBJECT_IDS = os.path.join(ROOT, "scripts", "object_ids.txt")
+sys.path.insert(0, os.path.join(ROOT, "scripts"))   # room scripts import scripts/state.py
+STATE, STATE_SIZE = 0x6E00, 0x400   # global game state block (src/engine/game.cfg)
 GRID_W, GRID_H, CELL_W, CELL_H = 40, 44, 8, 4
 
 DEFAULT_INTERACT = [
@@ -353,10 +355,14 @@ def main():
             gid[f"test/{it.name}"] = max(gid.values()) + 1
 
     def cond_value(c):
-        """Condition word: flag number, or $8000 | object ID ("has left its room")."""
+        """Condition word: flag number, $8000 | object ID ("has left its room") or
+        $C000 | object ID ("the player has it")."""
         if isinstance(c, Taken):
             return cbscript.COND_OBJ | gid[f"{c.room}/{c.obj}"]
-        return GAME.flag(c)
+        if isinstance(c, Has):
+            return cbscript.COND_HAS | gid[f"{c.room}/{c.obj}"]
+        assert isinstance(c, Flag), c
+        return c.num
 
     def marker_index(room_name, marker):
         names = list(rd[room_name]["markers"].keys())
@@ -586,7 +592,10 @@ def main():
     out.append(f"ROOMEND = ${ROOMEND:04x}")
     out.append(f"START_ROOM = 0")
     out.append(f"START_MARKER = {marker_index(GAME.rooms[0].name, 'MarkerDefault')}")
-    out.append(f"NUM_FLAGS = {len(GAME.flags)}")
+    out.append(f"NUM_FLAGS = {max(1, len(GAME.flags))}")
+    out.append(f"NUM_VARS = {max(1, len(GAME.vars))}")
+    out.append("var_init:                  ; start values of the variables (VARS)")
+    out.append("  .byte " + ", ".join([str(v.start) for v in GAME.vars.values()] or ["0"]))
     out.append(f"NUM_OBJECT_IDS = {max(gid.values()) + 1}")
     for k, v in msg_texts.items():
         out.append(f"msg_{k} = {v}")
@@ -622,10 +631,23 @@ def main():
     with open(os.path.join(GEN, "game.cfg"), "w") as f:
         f.write(tmpl.replace("@ROOMBUF@", f"${ROOMBUF:04x}").replace("@ROOMS_MEMORY@", mem)
                 .replace("@ROOMS_SEGMENTS@", seg))
-    with open(os.path.join(GEN, "flags.txt"), "w") as f:
+    # map of the STATE block ($6E00, see main.s): for tools/story_test.py and debugging
+    nobj = max(gid.values()) + 1
+    with open(os.path.join(GEN, "state.txt"), "w") as f:
+        a = STATE
+        f.write(f"; STATE block: flags at ${a:04x}, vars at ${a + len(GAME.flags):04x}, "
+                f"object states at ${a + len(GAME.flags) + len(GAME.vars):04x}\n")
         for k, v in GAME.flags.items():
-            f.write(f"{v:3d} {k}\n")
+            f.write(f"${a + v.num:04x} flag {v.num:3d} {k}\n")
+        a += max(1, len(GAME.flags))
+        for k, v in GAME.vars.items():
+            f.write(f"${a + v.num:04x} var  {v.num:3d} {k} {' '.join(v.values)}\n")
+        a += max(1, len(GAME.vars))
+        f.write(f"${a:04x} ostate {nobj} objects\n")
+    used = max(1, len(GAME.flags)) + max(1, len(GAME.vars)) + nobj
+    assert used <= STATE_SIZE, f"game state {used} bytes > {STATE_SIZE}"
     print(f"rooms={len(GAME.rooms)} items={len(GAME.items)} flags={len(GAME.flags)} "
+          f"vars={len(GAME.vars)} objects={nobj} state={used}/{STATE_SIZE} bytes "
           f"texts={len(GAME.texts)} ({tbytes} bytes)")
 
 
