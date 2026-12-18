@@ -11,8 +11,9 @@ From that render:
     dark grey ($D026); the original's hires dither of white and light grey becomes
     double-wide pixels, the few grey pixels go to the nearest of the three.
   - the shuttle becomes 3 hires sprites, one per colour (red, light red, cyan); the menu
-    lets it bob like main_menu.gd does.
-  - everything else (stars, the shuttle's exhaust) and the three buttons
+    lets it bob like main_menu.gd does. Its exhaust is not in the render: it is the
+    intro's animated exhaust sprite (tools/intro_gfx.py, 12 frames), bobbing along.
+  - everything else (the stars) and the three buttons
     (godot/assets/mainmenu/button_background.png at the buttons' places) is a hires
     bitmap with its colour screen.
 The texts (button labels, copyright line, hint) are drawn at run time with the C64 font
@@ -37,6 +38,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from c64lib import PAL, to_index  # noqa: E402
 from cbscript import to_screen  # noqa: E402
+from intro_gfx import exhaust_frames, EXHAUST_OFS  # noqa: E402
 
 GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
 GODOT_PROJECT = os.path.join(ROOT, "godot")
@@ -64,6 +66,9 @@ MOON_BOX = (8, 0, 100, 84)          # where the moon is in the render (with a ma
 SHUTTLE_BOX = (38, 84, 70, 112)
 MOON_COLS = {0b01: LGREY, 0b10: WHITE, 0b11: DGREY}
 SHUTTLE_COLS = [2, 10, 3]           # red, light red, cyan: one hires sprite each
+SHUTTLE_POS = (53, 100)             # main_menu.tscn ObjectShuttleTopView (the texture's centre)
+EXHAUST_COL = WHITE                 # the exhaust: one hires sprite, 12 frames as in the intro,
+                                    # at the intro's offset under the nozzle (EXHAUST_OFS)
 
 ABOUT_W = 38                        # text columns (column 1-38)
 ABOUT_TOP, ABOUT_ROWS = 2, 21       # text rows 2-22; row 0 title, row 24 page number
@@ -87,7 +92,8 @@ def by(b):
 
 def render():
     bg = os.path.join(CACHE, "menu_bg.png")
-    if not os.path.exists(bg):
+    gd = os.path.join(ROOT, "tools", "capture_menu.gd")
+    if not os.path.exists(bg) or os.path.getmtime(bg) < os.path.getmtime(gd):
         os.makedirs(CACHE, exist_ok=True)
         print("  menu: rendering godot/scenes/main_menu/main_menu.tscn")
         subprocess.run([GODOT, "--path", GODOT_PROJECT, "-s",
@@ -284,6 +290,11 @@ def main():
     lines.append(f"MN_SHUTTLE_COL1 = {SHUTTLE_COLS[0]}")
     lines.append(f"MN_SHUTTLE_COL2 = {SHUTTLE_COLS[1]}")
     lines.append(f"MN_SHUTTLE_COL3 = {SHUTTLE_COLS[2]}")
+    ex = round(SHUTTLE_POS[0] + EXHAUST_OFS[0] - 12)    # the exhaust sprite's top left
+    ey = round(SHUTTLE_POS[1] + EXHAUST_OFS[1] - 10)
+    lines.append(f"MN_EXH_DX = {ex - sx}               ; exhaust - shuttle sprite")
+    lines.append(f"MN_EXH_DY = {ey - sy}")
+    lines.append(f"MN_EXH_COL = {EXHAUST_COL}")
     lines.append(f"MN_MC1 = {MOON_COLS[0b01]}")
     lines.append(f"MN_MOONCOL = {MOON_COLS[0b10]}")
     lines.append(f"MN_MC2 = {MOON_COLS[0b11]}")
@@ -334,9 +345,12 @@ def main():
     lines.append("mn_bob: .byte " + ", ".join(str(round(2 * math.sin(2 * math.pi * i / 100)) & 0xFF)
                                              for i in range(100)))
     lines.append("mn_acute: .byte $0c, $18, $3c, $66, $7e, $60, $3c, $00")
-    sprites = moon + shuttle
+    exhaust = [list(f[:63]) for f in exhaust_frames()]
+    sprites = moon + shuttle + exhaust
     lines.append(f"MN_NSPR = {len(sprites)}")
-    lines.append("mn_sprites:          ; 12 moon (band by band), 3 shuttle; 64 bytes each")
+    lines.append(f"MN_EXH_FIRST = {len(moon) + len(shuttle)}   ; first exhaust sprite")
+    lines.append(f"MN_EXH_N = {len(exhaust)}")
+    lines.append("mn_sprites:          ; 12 moon (band by band), 3 shuttle, 12 exhaust; 64 bytes each")
     for s in sprites:
         lines.append(f"  .byte {by(s + [0])}")
 

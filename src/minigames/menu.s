@@ -15,8 +15,8 @@
 ; Screen: hires bitmap (buttons, stars, the shuttle's exhaust; the texts are drawn into
 ; it with the C64 font at start), the moon as 12 multicolor sprites (3 wide, 4 bands of
 ; 21 lines, sprites 2-4 and 5-7 take turns), the shuttle as 3 hires sprites (one per
-; colour) that bob like in the original. A raster IRQ moves the sprites from band to
-; band. Data: build/gen/Menu.inc (tools/menu_gfx.py, from a Godot render of the menu);
+; colour) that bob like in the original, and below them its exhaust, the intro's 12
+; frames as one hires sprite. A raster IRQ moves the sprites from band to band. Data: build/gen/Menu.inc (tools/menu_gfx.py, from a Godot render of the menu);
 ; the bitmap, its colours and the About pages stay on the cartridge (segment CART).
 ; =====================================================================================
 .include "mgapi.inc"
@@ -51,6 +51,8 @@ page    = MG_ZP_FREE+18
 hp      = MG_ZP_FREE+19     ; word
 cnt     = MG_ZP_FREE+21
 ntext   = MG_ZP_FREE+22     ; texts drawn: MN_NTEXT, or MN_ALLTEXT with the hint
+ex_c    = MG_ZP_FREE+23     ; exhaust: frames left of this picture
+ex_f    = MG_ZP_FREE+24     ; exhaust: picture 0..MN_EXH_N-1
 
 .segment "HEADER"
         .word mg_end - MG_BASE  ; resident part: code and RODATA (not CART)
@@ -64,6 +66,8 @@ ntext   = MG_ZP_FREE+22     ; texts drawn: MN_NTEXT, or MN_ALLTEXT with the hint
         sta $d015
         sta $d010
         sta bob
+        sta ex_c
+        sta ex_f
         lda #$0b
         sta $d011
         ldx #7                  ; e acute (René) into the font
@@ -75,7 +79,7 @@ ntext   = MG_ZP_FREE+22     ; texts drawn: MN_NTEXT, or MN_ALLTEXT with the hint
         sta $01
         ldx #0
 @sp:
-.repeat 4, i                     ; 1 KB: up to 16 sprites
+.repeat 7, i                     ; 1.75 KB: up to 28 sprites
         lda mn_sprites+i*256,x
         sta SPRRAM+i*256,x
 .endrepeat
@@ -408,11 +412,14 @@ draw_text:
 ;   I_BAND2        (band 0 over) sprites 2-4: band 2
 ;   I_BAND3        (band 1 over) sprites 5-7: band 3
 ;   I_SHUTTLE      (band 2 over) sprites 2-4: the shuttle, hires, bobbing
+;   I_EXHAUST      (band 3 over) sprite 5: the exhaust, hires, a new frame every 3 frames
 MOON_Y   = MN_MOON_Y
 I_BAND2  = MOON_Y + 21 + 2
 I_BAND3  = MOON_Y + 42 + 2
 I_SHUTTLE = MOON_Y + 63 + 2
+I_EXHAUST = MOON_Y + 84 + 1
         .assert I_SHUTTLE + 2 < MN_SHUTTLE_Y - 2, error, "shuttle too close to the moon"
+        .assert I_EXHAUST + 3 < MN_SHUTTLE_Y + MN_EXH_DY - 2, error, "exhaust too close to the moon"
 irq:    pha
         txa
         pha
@@ -427,6 +434,9 @@ irq:    pha
 :       dex
         bne :+
         jmp @band3
+:       dex
+        beq :+
+        jmp @exh
 :
         lda #%11100000          ; the shuttle
         sta $d01c
@@ -453,6 +463,34 @@ irq:    pha
         sta SCRBM+$3fb
         lda #SPRSLOT+14
         sta SCRBM+$3fc
+        lda #I_EXHAUST
+        ldx #4
+        jmp @next
+@exh:   lda #%11000000          ; the exhaust: sprite 5, hires, behind the shuttle
+        sta $d01c
+        lda #MN_EXH_COL
+        sta $d02c
+        lda #MN_SHUTTLE_X+MN_EXH_DX
+        sta $d00a
+        ldx bob
+        lda mn_bob,x
+        clc
+        adc #MN_SHUTTLE_Y+MN_EXH_DY
+        sta $d00b
+        dec ex_c
+        bpl @exf
+        lda #2
+        sta ex_c
+        ldx ex_f
+        inx
+        cpx #MN_EXH_N
+        bcc :+
+        ldx #0
+:       stx ex_f
+@exf:   lda ex_f
+        clc
+        adc #SPRSLOT+MN_EXH_FIRST
+        sta SCRBM+$3fd
         lda #251
         ldx #0
         jmp @next
@@ -545,4 +583,5 @@ row_hi: .repeat 25, i
 mg_end:
         .assert mg_end <= MG_END, lderror, "resident part too big"
         .assert MN_MOON_X + 48 < 256 && MN_SHUTTLE_X < 256, error, "sprite x above 255"
-        .assert MN_NSPR <= 16, error, "more sprites than the copy loop moves"
+        .assert MN_SHUTTLE_X + MN_EXH_DX < 256, error, "exhaust x above 255"
+        .assert MN_NSPR <= 28, error, "more sprites than the copy loop moves"

@@ -3,8 +3,9 @@ extends SceneTree
 # C64 main menu (#17, tools/menu_gfx.py), without its script.
 # Usage: Godot --path godot -s <this file> -- <out_prefix>
 # Writes <out_prefix>_bg.png (moon, shuttle, stars: no buttons, no texts, no HUD) and
-# <out_prefix>_full.png (everything, for comparison). The particles of the star field and
-# of the shuttle's exhaust get a fixed seed, so every render shows the same stars.
+# <out_prefix>_full.png (everything, for comparison). The particles of the star field get
+# a fixed seed, so every render shows the same stars. The shuttle's exhaust is left out
+# of the background: the menu animates it as a sprite (frames from tools/intro_gfx.py).
 
 func _initialize() -> void:
 	capture.call_deferred()
@@ -31,7 +32,7 @@ func capture() -> void:
 	var scene: Node = (load("res://scenes/main_menu/main_menu.tscn") as PackedScene).instantiate()
 	_strip(scene)
 	root.add_child(scene)
-	for n in ["MenuRoot", "Copyright"]:
+	for n in ["MenuRoot", "Copyright", "ObjectShuttleTopView/Exhausts"]:
 		(scene.get_node(n) as CanvasItem).visible = false
 	(scene.get_node("HUD") as CanvasLayer).visible = false
 	await _frames(4)

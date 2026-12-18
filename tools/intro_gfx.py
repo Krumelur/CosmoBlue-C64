@@ -206,6 +206,12 @@ def sprites():
                         cs.append(c)
             if cs:
                 body[y * 3 + f // 4] |= mc[cs[0]] << (6 - 2 * (f % 4))
+    return outline, body, exhaust_frames(), (w, h)
+
+
+def exhaust_frames():
+    """The shuttle's exhaust as 12 hires sprites (64 bytes each), the particles' centre at
+    sprite pixel (12, 10); shown for 3 video frames each. Also used by the main menu."""
     # exhaust: 15 particles (intro.tscn, Exhausts), emitted in a sphere of radius 4 and
     # pushed outward (radial_accel 23.66-77.86) for 0.75 s; 12 frames of 3 video frames
     rnd = random.Random(20)
@@ -225,7 +231,7 @@ def sprites():
             if 0 <= x < 24 and 0 <= y < 21:
                 spr[y * 3 + x // 8] |= 0x80 >> (x % 8)
         frames.append(spr)
-    return outline, body, frames, (w, h)
+    return frames
 
 
 # ---------------------------------------------------------------- tables
