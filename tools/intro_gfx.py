@@ -55,10 +55,11 @@ LETTER = 1                    # glyph colour (colour RAM), white
 # intro.tscn
 SCROLL_TEXT = ("*** It's time to press play on tape *** Respect to all retro game lovers *** "
                "COSMO BLUE - A SPACE ODOR MYSTERY *** Another fine release by Krumelur in the "
-               "year 2025 *** This game has been almost five years in the making *** Enjoy "
+               "year 2026 *** This game took almost five years in the making - and then Claude "
+               "Code ported it to the C64 in less than a week. Kudos, silicon friend! *** Enjoy "
                "pure retro feeling and teleport yourself back to the 1980s *** Experience "
-               "unfair puzzles and die unexpected deaths -  but all with a smile on your face. "
-               "*** Special greetz to the crew: HK, L!A, R@pHi *** Tap screen to continue or "
+               "unfair puzzles and die unexpected deaths - but all with a smile on your face. "
+               "*** Special greetz to the crew: HK, L!A, R@pHi *** Press fire to continue or "
                "stay around until the beat stops! ***")
 SHUTTLE_X = 51.4318           # ObjectShuttleTopView (centre)
 EXHAUST_OFS = (0, 12.8952)   # x: under the nozzle (René; the original has 2.9)

@@ -1,0 +1,38 @@
+= Story =
+"Cosmo Blue - A Space Odor Mystery" is an isometric pixel retro adventure, now on a real Commodore 64.
+After a wild party night, you wake up on Saturday craving nothing more than a strong cup of coffee - only to discover that something you brought home, something with a legendary reputation, has gone missing. What begins as a quiet weekend spirals into a race against an escalating olfactory biohazard aboard Orbital Station E-17.
+Navigate 8-bit corridors, decipher retro-futuristic mishaps, and try to contain the crisis before the crew returns on Monday. Good luck!
+
+= Controls =
+Use a joystick in port 1 or 2.
+Point at an object and press fire to walk there and look at it.
+To use something, first pick the hand or an item in the bar at the bottom, then the object. A double click uses an object directly.
+Pick the selected item again to look at it and put it away.
+There are no inventory-combination puzzles. Mini-games explain their own controls.
+Note: In some situations, your character may require a bit of persuasion before agreeing to perform an action.
+
+= C64 Version =
+Runs on a stock PAL C64 from an EasyFlash cartridge.
+Ported from the original by Claude Code (AI), with René as producer and play tester.
+Title music and C64 sound effects by Claude (AI).
+github.com/Krumelur/CosmoBlue-C64
+
+= Developer =
+René Ruppert
+
+= Inspiration =
+The year was 1986 and I was around 10 years old when my first computer found me.
+It was a Commodore C64 and this game is my homage to the wonderful "breadbox" which gave me endless hours of joy.
+However, I never learned to code on the C64 - in retrospective that's a real bummer. But not all was lost.
+When the first PCs hit the market my grandfather gave me one for Xmas. It was a slow XT with CGA graphics but it had "BASIC". This is when I started coding.
+Later, at school we learned Turbo Pascal and pretty soon were more proficient programmers than our teachers. Then, the VGA/MCGA graphics card was introduced and suddenly: 256 colors!
+Using Pascal I coded small games and enjoyed it quite a bit. That was back in the early 1990s.
+Over the years I never lost interest in games, particularly anything "retro" with blocky pixels would inspire me.
+For a long while I've been playing around with GodotEngine and eventually decided to program an isometric game like it could have existed on the C64.
+It started around the year 2020 and now, five years later, you are able to play the result. Thank You and enjoy playing the game!
+
+= Based on =
+Cosmo Blue for PC and Mac, made with Godot Engine - godotengine.org
+Aseprite - www.aseprite.org
+Jerrick sprites - bluecarrot16 and AntumDeluge, CC BY 3.0
+See THIRD_PARTY_NOTICES.md in the source repository for full credits.

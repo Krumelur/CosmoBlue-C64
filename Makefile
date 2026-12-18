@@ -44,7 +44,7 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 
 $(CRT): $(GAME_DEPS)
 	./build.sh

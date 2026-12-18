@@ -20,8 +20,8 @@ The texts (button labels, copyright line, hint) are drawn at run time with the C
 into the bitmap; this script only reserves their colours (light grey text, white for the
 button under the cursor, like the original's hover colour).
 
-About: the original's About text (godot/assets/about_en.txt.json, by René), plus one section
-on the C64 port, wrapped to 38 columns and split into text-mode pages (1000 screen codes
+About: art/text/about_c64.txt (René's About text from godot/assets/about_en.txt.json, with
+the controls, the C64 version and the credits for the C64), wrapped to 38 columns and split into text-mode pages (1000 screen codes
 and 1000 colours each, read from the cartridge when shown).
 
 Also writes build/review/menu.png (the menu as the C64 shows it) and
@@ -72,8 +72,8 @@ EXHAUST_COL = WHITE                 # the exhaust: one hires sprite, 12 frames a
 
 ABOUT_W = 38                        # text columns (column 1-38)
 ABOUT_TOP, ABOUT_ROWS = 2, 21       # text rows 2-22; row 0 title, row 24 page number
-C64_SECTION = ["", "= C64 Version =",
-               "Ported to the C64 by Claude Code (AI), github.com/Krumelur/CosmoBlue-C64"]
+ABOUT_TEXT = os.path.join(ROOT, "art", "text", "about_c64.txt")   # René's About text
+# (godot/assets/about_en.txt.json) adapted for the C64: controls, C64 version, credits
 
 
 def scr(text):
@@ -232,12 +232,9 @@ def wrap(text, width):
 
 
 def about_pages():
-    with open(os.path.join(ASSETS, "about_en.txt.json"), encoding="utf-8") as f:
+    with open(ABOUT_TEXT, encoding="utf-8") as f:
         text = f.read().strip("\n")
-    paras = text.split("\n")
-    at = paras.index("= Inspiration =") - 1    # after "= Developer =" / René Ruppert
-    paras[at:at] = C64_SECTION
-    lines = wrap("\n".join(paras), ABOUT_W)
+    lines = wrap(text, ABOUT_W)
     pages, page = [], []
     for i, ln in enumerate(lines):
         if not page and not ln:
