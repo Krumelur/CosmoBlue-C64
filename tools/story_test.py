@@ -33,6 +33,7 @@ def wait_walk(v, t=15):
 
 
 def bar(v, slot):
+    """Bar tile: 0 = hand, 1..12 = items."""
     v.click(slot * 24 + 12, 188)
 
 
@@ -40,11 +41,8 @@ v = Vice("build/cosmoblue.crt")
 v.wait(4)
 shot(v, "intro")
 finish_text(v)
-v.click(210, 76)           # phone
+v.double(210, 76)          # phone: double click = walk there and interact
 wait_walk(v)
-shot(v, "at_phone")
-finish_text(v)
-bar(v, 1)                  # interact
 v.wait(0.5)
 shot(v, "phone_msg")
 print("phone pages", finish_text(v))
@@ -57,21 +55,22 @@ print("room", v.peek(0x50)[0])
 finish_text(v)
 v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84)  # fridge
 wait_walk(v)
-shot(v, "at_fridge")
+shot(v, "at_fridge")       # single click: inspect
 finish_text(v)
-bar(v, 1)
+bar(v, 0)                  # hand, then the fridge: interact
+v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84)
+wait_walk(v)
 v.wait(0.4)
 print("fridge pages", finish_text(v))
 shot(v, "after_fridge")
-v.click(163, 133)          # table with mug
+bar(v, 0)                  # hand, then the table with the mug
+v.click(163, 133)
 wait_walk(v)
-finish_text(v)
-bar(v, 1)
 v.wait(0.4)
 finish_text(v)
 shot(v, "mug_taken")
 print("inv", v.peek(0x5a)[0], v.peek(0x6600, 2))
-bar(v, 2)                  # use mug with table
+bar(v, 1)                  # use mug with table
 v.wait(0.4)
 shot(v, "use_mug")
 finish_text(v)
@@ -80,14 +79,18 @@ wait_walk(v)
 v.wait(2.5)
 finish_text(v)
 shot(v, "back_living")
-v.click(51, 125)           # cardboard box
+v.click(51, 125)           # cardboard box: inspect
 wait_walk(v)
+v.wait(0.4)
+shot(v, "box_inspect")
 finish_text(v)
-bar(v, 1)
+v.double(51, 125)          # double click: interact, the wire
+wait_walk(v)
 v.wait(0.4)
 finish_text(v)
 shot(v, "wire")
-bar(v, 2)                  # use the mug with the box: phrase with {item} and {obj}
+print("inv", v.peek(0x5a)[0], v.peek(0x6600, 2))
+bar(v, 1)                  # use the mug with the box: phrase with {item} and {obj}
 v.wait(0.4)
 shot(v, "combine")
 finish_text(v)

@@ -54,6 +54,8 @@ NAMEBUF  = $6980            ; 128: object name copied from the cartridge
 COLBUF   = $6A00            ; 1000
 SCRATCH  = $4000            ; packed pictures during a room change (up to $6200)
 SCRATCH_END = $6200
+NSLOTS   = 12               ; item slots in the bar (tiles 1-12, tile 0 is the hand)
+DBLCLICK = 25               ; double click window in frames (0.5 s PAL)
 
 O_NAMEL  = OBJTAB + 0*32
 O_NAMEH  = OBJTAB + 1*32
@@ -223,6 +225,10 @@ fl_len = $bd                ; byte count, or $ffxx: up to and including a 0 byte
 fl_bank = $bf
 rb_bank = $c0               ; where the current room block starts on the cartridge
 rb_page = $c1
+walk_ev = $c2               ; event when the player reaches walk_obj: EV_INSPECT or EV_INTERACT
+dbl_timer = $c3             ; frames left in which a 2nd click on dbl_obj is a double click
+dbl_obj = $c4
+hand_mode = $c5             ; 1 = hand tile clicked, the next object gets EV_INTERACT
 
 .import __BSS_RUN__, __BSS_SIZE__
 
@@ -389,6 +395,14 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         sta $d019
         cli
 
+        ; items the game starts with (only the full-inventory test build has any)
+        ldx #0
+@stit:  lda start_items,x
+        bmi @stdn
+        sta INV,x
+        inx
+        bne @stit
+@stdn:  stx ninv
         lda #START_ROOM
         ldx #START_MARKER
         jsr load_room
@@ -402,6 +416,8 @@ mainloop:
 @nofire:
         lda arrived
         beq @noarr
+        lda dbl_timer           ; a 2nd click may still turn inspect into interact
+        bne @noarr
         lda #0
         sta arrived
         jsr on_arrived
@@ -511,6 +527,10 @@ waitframe:
 
 frame:
         jsr waitframe
+        lda dbl_timer
+        beq :+
+        dec dbl_timer
+:
         jsr read_joy
         jsr walk_update
         jsr compose_player
@@ -649,7 +669,10 @@ update_ui:
         lda #7
         bne @col
 @white: lda #1
-@col:   sta $d027
+@col:   ldy hand_mode
+        beq :+
+        lda #10                 ; hand mode: light red cursor
+:       sta $d027
         lda hover
         cmp status_cur
         beq @r
@@ -669,7 +692,10 @@ update_ui:
 @bar:   lda #$ff
         sta hover
         lda #1
-        sta $d027
+        ldy hand_mode
+        beq :+
+        lda #10
+:       sta $d027
         ; slot = cx / 24
         lda cx_lo
         sta t0
@@ -694,17 +720,11 @@ update_ui:
         sta status_cur
         cpx #0
         bne :+
-        lda #<msg_inspect
-        ldy #>msg_inspect
-        jmp @show
-:       cpx #1
-        bne :+
         lda #<msg_interact
         ldy #>msg_interact
         jmp @show
-:       txa
-        sec
-        sbc #2
+:       dex
+        txa
         cmp ninv
         bcs @none
         tax
@@ -794,6 +814,28 @@ click:
         cmp #$ff
         beq @floor
         tax
+        ; the same object again within DBLCLICK frames: double click -> interact
+        cpx dbl_obj
+        bne @new
+        lda dbl_timer
+        beq @new
+        lda #EV_INTERACT
+        sta walk_ev
+        lda #0
+        sta dbl_timer
+        rts
+@new:   stx dbl_obj
+        lda hand_mode
+        bne @hand
+        lda #DBLCLICK
+        sta dbl_timer
+        lda #EV_INSPECT
+        bne @ev
+@hand:  lda #0
+        sta hand_mode
+        sta dbl_timer
+        lda #EV_INTERACT
+@ev:    sta walk_ev
         lda O_TGX,x
         sta t0
         lda O_TGY,x
@@ -818,6 +860,9 @@ click:
         lda (cp),y
         cmp #$ff
         beq @r
+        lda #0
+        sta hand_mode
+        sta dbl_timer
         lda #$ff
         jmp walk_to
 @r:     rts
@@ -838,14 +883,13 @@ click:
         inx
         jmp @div
 @slot:  cpx #0
-        beq @insp
-        cpx #1
-        beq @inter
-        cpx #13
+        beq @hnd
+        cpx #NSLOTS+1
         bcs @r
+        lda #0
+        sta hand_mode
+        dex
         txa
-        sec
-        sbc #2
         cmp ninv
         bcs @r
         tax
@@ -857,21 +901,10 @@ click:
         ldy #$fe
 @u:     lda #EV_USE
         jmp run_event
-@insp:  lda #EV_INSPECT
-        bne @withobj
-@inter: lda #EV_INTERACT
-@withobj:
-        ldx active
-        cpx #$ff
-        beq @nothing
-        ldy #$ff
-        jmp run_event
-@nothing:
-        lda #<msg_nothing_here
-        sta ptr0
-        lda #>msg_nothing_here
-        sta ptr0+1
-        jmp say
+@hnd:   lda hand_mode         ; hand tile: the next object clicked gets interact
+        eor #1
+        sta hand_mode
+        rts
 
 on_arrived:
         lda walk_obj
@@ -1092,6 +1125,7 @@ walk_to:
         sta walk_obj
         lda #0
         sta walking
+        sta arrived
         ldx t0
         ldy t1
         jsr cell_addr
@@ -2127,17 +2161,11 @@ draw_bar:
 @s:     stx t7x
         cpx #0
         bne :+
-        lda #<tile_inspect
-        ldy #>tile_inspect
-        jmp @d
-:       cpx #1
-        bne :+
         lda #<tile_interact
         ldy #>tile_interact
         jmp @d
-:       txa
-        sec
-        sbc #2
+:       dex
+        txa
         cmp ninv
         bcs @empty
         tax
@@ -2729,13 +2757,28 @@ op_goroom:
 op_give:
         jsr fetch
         sta itm
-        lda #OWN_PLAYER
+        ldx ninv
+        cpx #NSLOTS
+        bcc @room
+@inbar: dex                     ; bar full: fine if the item is already in it
+        bmi @full
+        cmp INV,x
+        bne @inbar
+        beq @had
+@room:  lda #OWN_PLAYER
         jsr set_owner
         cmp #OWN_PLAYER
         beq @had
         lda itm
         jsr add_item
 @had:   clc
+        rts
+@full:  lda #<msg_pockets_full  ; the bar is full: say so and end the script,
+        sta ptr0                ; so the object stays where it is
+        lda #>msg_pockets_full
+        sta ptr0+1
+        jsr say
+        sec
         rts
 ; TAKE item: out of the bar, the object is gone
 op_take:
@@ -2817,16 +2860,8 @@ do_default:
         lda O_DMARK,x
         sta pend_marker
         rts
-@nodoor:                        ; first arrival at an object: inspect it once
-        ldx ev_a
-        lda O_GIDL,x
-        ldy O_GIDH,x
-        jsr ostate_ptr
-        lda (cptr),y
-        bmi @r
-        ora #ST_INSPECTED
-        sta (cptr),y
-        lda #EV_INSPECT
+@nodoor:
+        lda walk_ev             ; single click: inspect, double click / hand: interact
         ldx ev_a
         ldy #$ff
         jmp run_event

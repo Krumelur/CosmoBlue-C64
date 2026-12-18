@@ -53,6 +53,15 @@ DEFAULT_COMBINE = [
     "{item} and {obj} don't seem to go together.", "Nope, I can't think of how {item} would work with {obj}.",
     "What would I even do with {item} and {obj} together?", "I don't see how {item} would help with {obj}.",
     "No idea how {item} and {obj} would interact."]
+# Test build (make fullinv, issue #77): the bar starts full with 12 items, the most a player
+# can hold (see #9 and #35): the worst case of chapter 3. Wire and clip stand in for EmptyGlass
+# and Uniform, which have no icon of their own yet.
+FULLINV_ITEMS = [
+    ("Badge", "icon_badge"), ("Towel", "icon_towel"), ("CoffeeMug", "icon_coffee_mug"),
+    ("RubberBall", "icon_rubber_ball"), ("NasaMedal", "icon_medal"),
+    ("AstralBodyNote", "icon_note_astral_body"), ("PortraitOfCommander", "icon_portrait"),
+    ("Fingerprint", "icon_finger"), ("ZeroGummiesBag", "icon_gummibear_torn_open"),
+    ("Icicle", "icon_icicle"), ("ElectricWire2", "icon_wire"), ("Clip", "icon_clip")]
 MSG = {
     "goto": "go to {obj}",
     "nothing_here": "I don't see anything interesting here.",
@@ -60,6 +69,7 @@ MSG = {
     "no_room": "(This room is not part of the C64 prototype yet.)",
     "inspect": "inspect",
     "interact": "interact",
+    "pockets_full": "My pockets are full.",
 }
 
 
@@ -278,6 +288,9 @@ def main():
     out = []                       # assembler lines
     rd = {}                        # room name -> exported json
     room_by_name = {r.name: r for r in GAME.rooms}
+    start_items = []
+    if os.environ.get("FULLINV"):
+        start_items = [cbscript.item(name, icon).id for name, icon in FULLINV_ITEMS]
 
     # pass 1: renders and json
     for room in GAME.rooms:
@@ -291,6 +304,9 @@ def main():
             room.variants[cond] = capture(room, "var_" + cond_key(cond), h, s)
 
     gid = load_object_ids(rd)
+    for it in GAME.items:              # test items of the full-inventory build: IDs after the
+        if it.room is None:            # real ones, not written to scripts/object_ids.txt
+            gid[f"test/{it.name}"] = max(gid.values()) + 1
 
     def cond_value(c):
         """Condition word: flag number, or $8000 | object ID ("has left its room")."""
@@ -306,6 +322,9 @@ def main():
     # is copied into each room block that uses it.
     item_texts = []
     for it in GAME.items:
+        if it.room is None:                         # test item of the full-inventory build
+            item_texts.append((GAME.text(it.name), GAME.text(it.name + " (test item)")))
+            continue
         o = next(o for o in rd[it.room.name]["objects"] if o["name"] == it.obj)
         desc = (o.get("inventory_description") or o.get("inspect_message") or "").strip() or o["display_name"]
         item_texts.append((GAME.text(o["display_name"]), GAME.text(desc)))
@@ -505,8 +524,7 @@ def main():
 
     # items + icon tiles
     out.append("; ---------------- items")
-    tiles = {"empty": icon_tile(None), "inspect": icon_tile("icon_inspect"),
-             "interact": icon_tile("icon_interact")}
+    tiles = {"empty": icon_tile(None), "interact": icon_tile("icon_interact")}
     for it in GAME.items:
         tiles[it.name] = icon_tile(it.icon)
     for k, t in tiles.items():
@@ -515,7 +533,10 @@ def main():
             out.append("  .byte " + by(t[q:q + 30]))
     out.append("item_table:")
     for it, (nt, dt) in zip(GAME.items, item_texts):
-        out.append(f"  .word {nt}, {dt}, tile_{it.name}, {gid[f'{it.room.name}/{it.obj}']}")
+        key = f"{it.room.name}/{it.obj}" if it.room else f"test/{it.name}"
+        out.append(f"  .word {nt}, {dt}, tile_{it.name}, {gid[key]}")
+    out.append("start_items:")
+    out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"ROOMBUF = ${ROOMBUF:04x}")
     out.append(f"ROOMEND = ${ROOMEND:04x}")

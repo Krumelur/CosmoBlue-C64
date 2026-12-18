@@ -46,9 +46,9 @@ The game is an **EasyFlash cartridge image**, `cosmoblue.crt`. Download it from 
 | --- | --- |
 | Move the cursor | Joystick in port 1 or 2 (in VICE also cursor keys) |
 | Walk to an object or spot / confirm / next text page | Fire (in VICE also Space) |
-| Inspect, interact, use an item | Click the magnifier, the hand or an item in the bar at the bottom |
+| Inspect, interact, use an item | Click an object once (inspect) or twice (interact), or the hand and then the object; click an item in the bar at the bottom to use it |
 
-When you point at an object, the cursor turns yellow and its name appears at the top. Point at an icon in the bar to see what it is. The first time you reach an object, you inspect it automatically. An inventory item is always used with the object you are standing at.
+When you point at an object, the cursor turns yellow and its name appears at the top. Point at an icon in the bar to see what it is. Click an object once to walk there and inspect it; double-click it (or click the hand first) to interact with it. An inventory item is always used with the object you are standing at.
 
 ## How the port works
 

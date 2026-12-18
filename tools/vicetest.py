@@ -17,7 +17,9 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 class Vice:
-    def __init__(self, image, port=6510, warp=False):
+    def __init__(self, image, port=None, warp=False):
+        # VICE_PORT: another monitor port, when a second session runs its own VICE test
+        port = port or int(os.environ.get("VICE_PORT", 6510))
         self.port = port
         args = [X64, "-config", os.path.join(ROOT, "vicerc"), "-pal",
                 "+sound", "-remotemonitor", "-remotemonitoraddress", f"ip4://127.0.0.1:{port}"]
@@ -39,13 +41,13 @@ class Vice:
             except OSError:
                 time.sleep(0.2)
 
-    def mon(self, *cmds):
+    def mon(self, *cmds, timeout=0.3):
         s = socket.create_connection(("127.0.0.1", self.port), timeout=3)
         out = b""
         for c in list(cmds) + ["x"]:
             s.sendall((c + "\n").encode())
             time.sleep(0.05)
-        s.settimeout(0.3)
+        s.settimeout(timeout)
         try:
             while True:
                 d = s.recv(65536)
@@ -82,6 +84,15 @@ class Vice:
         self.poke(0x2f0, 0x10)
         time.sleep(0.15)
         self.poke(0x2f0, 0x00)
+        time.sleep(0.1)
+
+    def double(self, x, y, settle=0.3):
+        """Double click: two fire presses about 0.3 s apart (the engine allows 0.5 s)."""
+        self.cursor(x, y)
+        time.sleep(settle)
+        for v in (0x10, 0x00, 0x10, 0x00):
+            self.mon(f"> 02f0 {v:02x}", timeout=0.05)
+            time.sleep(0.05)
         time.sleep(0.1)
 
     def click(self, x, y, settle=0.3):

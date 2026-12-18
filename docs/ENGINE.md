@@ -23,7 +23,7 @@ flowchart LR
     crt --> boot
 ```
 
-Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** (magnifier), **interact** (hand) or **use** with the selected item. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
+Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** after a single click, **interact** after a double click (or after the hand tile). An item clicked in the bar is **used** with the object you stand at. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
 
 ### What comes from Godot, and what does not
 
@@ -75,7 +75,7 @@ Object names, positions, inspect messages and walk targets are not in the script
 
 ### Game state
 
-All game state is global, as in SCUMM; nothing is stored per room. There are the flags (one byte each) and one state byte per object. Every object of the game has a global ID, which the build assigns once and keeps in [scripts/object_ids.txt](../scripts/object_ids.txt) (new objects are appended, IDs never change). The state byte holds the object's **owner**: in its room, the player, or gone. Picking something up only changes the owner: the object disappears from its room, and `taken(item)` becomes true. A second bit remembers that the player has walked to the object once (the first time, the engine shows its inspect text). With about 650 objects in the whole game this is 650 bytes.
+All game state is global, as in SCUMM; nothing is stored per room. There are the flags (one byte each) and one state byte per object. Every object of the game has a global ID, which the build assigns once and keeps in [scripts/object_ids.txt](../scripts/object_ids.txt) (new objects are appended, IDs never change). The state byte holds the object's **owner**: in its room, the player, or gone. Picking something up only changes the owner: the object disappears from its room, and `taken(item)` becomes true. A second bit (`ST_INSPECTED`) is reserved for "inspected once"; the engine does not use it any more, because a single click inspects every time (see below). With about 650 objects in the whole game this is 650 bytes.
 
 ## A new room, or a different game
 
@@ -93,6 +93,25 @@ The engine has limits, though. A room has at most 32 objects; the part of its bl
 RAM is scarce, flash is not: the cartridge has 1 MB and reads as fast as RAM. So a room block is in three parts. The **resident part** (objects, masks, walk grid, markers, patches, events, scripts) is copied to RAM when you enter the room; in the prototype that is 2.4 KB for the living room. The **packed pictures** are copied to a scratch buffer only while the room is being set up and unpacked from there. The **texts** stay on the cartridge: when the player says something or you point at an object, the engine copies just that text to a small buffer. A room in RAM shrank from 8 KB to 2.4 KB this way, and together with the smaller walk buffers 20 KB of RAM are free for the rest of the game.
 
 One routine, `flash_read`, switches the cartridge on and off. While it is on, the KERNAL ROM is visible, so the raster interrupt goes through the KERNAL's IRQ entry to the engine's handler; interrupts stay on and the text window does not flicker.
+
+## Clicks and the inventory bar
+
+There are no verb buttons for inspect. What a click on an object does depends on how you click:
+
+| Click | Result |
+|---|---|
+| Single click on an object | Walk there and **inspect** it, every time |
+| Double click on an object | Walk there and **interact** with it |
+| Hand tile, then an object | Walk there and **interact** (the cursor turns light red until you click the object; a click on the floor or the hand again cancels) |
+| Item in the bar | **Use** the item with the object you are standing at |
+
+The double click costs no waiting: the player starts walking on the first click. The click remembers the object and starts a window of 25 frames (half a second, `DBLCLICK` in `main.s`). A second click on the same object inside that window turns the pending inspect into interact. Only the arrival waits for the window: if the player already stands at the object, its inspect text comes after half a second. The same logic works for a joystick fire button now and for a mouse button later.
+
+On arrival the engine runs the object's ARRIVE event. A room script can catch it (for example to stop the player during the tutorial); without one, or when the script calls `default`, the engine runs the event the click asked for (`walk_ev`): inspect or interact. Doors change the room instead.
+
+The bar fills the bottom three character rows (rows 22–24) of the bitmap: **13 tiles of 3×3 characters** (24×24 pixels), the hand and 12 item slots, 39 of the 40 columns. Twelve is the most items a player can hold at once ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9), [#35](https://github.com/Krumelur/CosmoBlue-C64/issues/35)), so everything fits on one screen without scrolling. If a script still gives a 13th item, the player says "My pockets are full." and the script ends, so the object stays where it was. `make fullinv` builds a test cartridge that starts with all 12 slots filled.
+
+Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (`icon_tile()` in [tools/build_game.py](../tools/build_game.py)) stores each tile as 72 bitmap bytes, 9 screen bytes and 9 colour bytes.
 
 ## Path finding
 

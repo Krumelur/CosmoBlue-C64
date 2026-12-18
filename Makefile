@@ -5,6 +5,7 @@
 #   make game       build it and start VICE with the cartridge
 #   make gametest   automated play-through in VICE (screenshots build/st_*.png)
 #   make deploy     send the game to a C64 Ultimate over the network and run it
+#   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
 # The rooms are rendered from the Godot working copy in godot/.
@@ -30,11 +31,23 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-$(CRT): build.sh src/engine/main.s src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg scripts/home.py tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr
+$(CRT): build.sh src/engine/main.s src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg scripts/home.py tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 	./build.sh
 
 game: $(CRT)
 	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(CRT) &
+
+# Test build for issue #77: starts with a full bar (12 items) as build/cosmoblue_fullinv.crt.
+fullinv:
+	FULLINV=1 ./build.sh
+	cp $(CRT) build/cosmoblue_fullinv.crt
+	rm -f $(CRT)
+
+fullinv-game: fullinv
+	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt build/cosmoblue_fullinv.crt &
+
+fullinv-deploy: fullinv
+	tools/c64u.sh crt build/cosmoblue_fullinv.crt
 
 gametest: $(CRT)
 	$(PY) tools/story_test.py
@@ -59,4 +72,4 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all setup game gametest deploy review hello clean
+.PHONY: all setup game gametest deploy review hello clean fullinv fullinv-game fullinv-deploy

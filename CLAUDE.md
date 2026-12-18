@@ -24,11 +24,12 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 | `make` | Build the EasyFlash cartridge `build/cosmoblue.crt` |
 | `make game` | Start the cartridge in VICE (joystick: host pad on port 1, cursor keys + space on port 2) |
 | `make gametest` | Automated story playthrough in VICE (`tools/story_test.py`), screenshots in `build/st_NN_tag.png`. Run after every change and look at the screenshots. |
+| `make fullinv` | Test cartridge `build/cosmoblue_fullinv.crt` that starts with 12 items in the bar (the maximum) (`fullinv-game`, `fullinv-deploy`) |
 | `make deploy` | Send the cartridge to René's C64 Ultimate over the network (`tools/c64u.sh crt`, REST `runners:run_crt`, IP in `.c64u`). No password needed. |
 
 Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot at `/Applications/Godot.app`.
 
-**VICE: always pass `-config vicerc` (the repo's file). Never touch `~/.config/vice/vicerc`.**
+**VICE: always pass `-config vicerc` (the repo's file). Never touch `~/.config/vice/vicerc`.** When another session runs a VICE test at the same time, use another monitor port: `VICE_PORT=6520 make gametest`.
 
 ## Plan and issues
 
@@ -79,7 +80,7 @@ A session can only start sessions with the same or a cheaper model, so the coord
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
 - **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.
 - **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target. One map, one byte per cell ($ff blocked, 0 free, 1–8 next step, 9 target), rows of 41 bytes; the BFS queue is a ring of 256 cells, and the build checks that every room fits (`bfs_queue_max`).
-- **Game state is global (like SCUMM):** flags plus one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit. The build assigns the IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Conditions (IF, visibility, patches) are a 16-bit word: a flag number, or `$8000 | ID` for `taken(item)`.
+- **Game state is global (like SCUMM):** flags plus one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit (unused since #77: a single click inspects every time, a double click or the hand tile interacts). The build assigns the IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Conditions (IF, visibility, patches) are a 16-bit word: a flag number, or `$8000 | ID` for `taken(item)`.
 - **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF condition, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
 - **Visibility conditions** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table once `taken(MUG)`.
 
