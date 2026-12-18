@@ -34,3 +34,11 @@
   31 Bedroom/Bed
   32 Bedroom/Badge
   33 Bedroom/Chair
+  34 Bathroom/DoorToLivingRoom
+  35 Bathroom/DoorToBedroom
+  36 Bathroom/BathroomTable
+  37 Bathroom/Sink
+  38 Bathroom/Toilet
+  39 Bathroom/Towel
+  40 Bathroom/ShowerSeparator
+  41 Bathroom/Shower
