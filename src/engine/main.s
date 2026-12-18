@@ -1,8 +1,13 @@
 ; =====================================================================================
 ; CosmoBlue C64 engine (prototype)
 ;
-; Memory:  $0801-$8EFF code + data (PRG)       VIC bank 3:
-;          $8F00 mask rows                      $C000 bitmap colour screen
+; Runs from an EasyFlash cartridge (src/engine/boot.s, tools/make_crt.py):
+;   the boot code copies the engine to $0800; on every room change copy_room copies
+;   the room's block (descriptor, pictures, objects, scripts, texts) to ROOMBUF.
+;
+; Memory:  $0800 engine code + global data      VIC bank 3:
+;          ROOMBUF ($4000) current room block   $C000 bitmap colour screen
+;          $8F00 mask rows
 ;          $9000 walk map  (46 rows x 64)       $C400 text screen (bar rows 22-24)
 ;          $9C00 path map  (46 rows x 64)       $C800 charset (copy of ROM set 2)
 ;          $A800 BFS queue                      $CC00 sprites (slots 48..63)
@@ -19,6 +24,9 @@ SPRBASE  = $CC00
 BITMAP   = $E000
 COLRAM   = $D800
 DBGJOY   = $02f0            ; test hook: OR-ed into the joystick bits
+
+EF_BANK  = $de00            ; EasyFlash bank register
+EF_CTRL  = $de02            ; EasyFlash control: $04 cartridge off, $07 16K mode
 
 MASKROWS = $8F00
 WALKMAP  = $9000
@@ -177,15 +185,8 @@ wincol = $99
 wend = $9a
 
 ; =====================================================================================
-.segment "LOADADDR"
-        .word $0801
-
 .segment "CODE"
-        .word basend, 10
-        .byte $9e, "2061", 0
-basend: .word 0
-
-start:
+start:                          ; $0800: the boot code jumps here (cartridge off)
         sei
         cld
         ldx #$ff
@@ -196,6 +197,10 @@ start:
         sta $fffa
         lda #>nmi
         sta $fffb
+        lda #<nmi               ; RESTORE while copy_room has the KERNAL in: KERNAL NMI -> ($0318)
+        sta $0318
+        lda #>nmi
+        sta $0319
         lda #<irq
         sta $fffe
         lda #>irq
@@ -1560,11 +1565,10 @@ load_room:
         jsr waitframe
         jsr waitframe
         lda cur_room
-        asl
-        tax
-        lda room_table,x
+        jsr copy_room
+        lda #<ROOMBUF
         sta ptr0
-        lda room_table+1,x
+        lda #>ROOMBUF
         sta ptr0+1
         ldy #19
 @d:     lda (ptr0),y
@@ -1746,6 +1750,62 @@ load_room:
         ldx #$ff
         ldy #$ff
         jmp run_event
+
+; A = room: copy its block from the cartridge to ROOMBUF.
+; room_dir (3 bytes per room: bank, first page $80..$bf, pages) is filled in by
+; tools/make_crt.py. Blocks start on a page and may run on into the next bank.
+; With $01 = $37 and 16K mode the bank is visible at $8000-$bfff (KERNAL at $e000,
+; so interrupts are off; the screen is blanked during a room change anyway).
+copy_room:
+        sta t0
+        asl
+        adc t0
+        tax
+        lda room_dir,x
+        sta t1
+        lda room_dir+1,x
+        sta ptr0+1
+        lda room_dir+2,x
+        sta t2
+        lda #0
+        sta ptr0
+        sta ptr1
+        lda #>ROOMBUF
+        sta ptr1+1
+        php
+        sei
+        lda #$37
+        sta $01
+        lda t1
+        sta EF_BANK
+        lda #$07
+        sta EF_CTRL
+        ldy #0
+@l:     lda (ptr0),y
+        sta (ptr1),y
+        iny
+        lda (ptr0),y
+        sta (ptr1),y
+        iny
+        bne @l
+        inc ptr1+1
+        inc ptr0+1
+        lda ptr0+1
+        cmp #$c0
+        bne @n
+        lda #$80
+        sta ptr0+1
+        inc t1
+        lda t1
+        sta EF_BANK
+@n:     dec t2
+        bne @l
+        lda #$04
+        sta EF_CTRL
+        lda #$35
+        sta $01
+        plp
+        rts
 
 ; A = flag that changed, or $ff = apply all set flags (room load)
 patches_update:
@@ -2648,6 +2708,7 @@ cursor_outline:
         .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
 
 .include "game_data.s"
+room_dir: .res NUM_ROOMS*3, 0   ; patched by tools/make_crt.py
 
 .segment "PLAYER"
 playerspr:

@@ -1,7 +1,9 @@
 """Drive VICE through its remote monitor for automated tests.
 
     from vicetest import Vice
-    v = Vice("build/game.prg"); v.wait(8); v.shot("build/t1.png"); v.quit()
+    v = Vice("build/cosmoblue.crt"); v.wait(8); v.shot("build/t1.png"); v.quit()
+
+A .crt is attached as cartridge (EasyFlash), a .prg is autostarted.
 """
 import os
 import socket
@@ -13,13 +15,18 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 class Vice:
-    def __init__(self, prg, port=6510, warp=False):
+    def __init__(self, image, port=6510, warp=False):
         self.port = port
-        args = [X64, "-config", os.path.join(ROOT, "vicerc"), "-pal", "-autostartprgmode", "1",
+        args = [X64, "-config", os.path.join(ROOT, "vicerc"), "-pal",
                 "+sound", "-remotemonitor", "-remotemonitoraddress", f"ip4://127.0.0.1:{port}"]
         if warp:
             args.append("-warp")
-        self.proc = subprocess.Popen(args + ["-autostart", os.path.join(ROOT, prg)],
+        path = os.path.join(ROOT, image)
+        if image.endswith(".crt"):
+            args += ["-cartcrt", path]
+        else:
+            args += ["-autostartprgmode", "1", "-autostart", path]
+        self.proc = subprocess.Popen(args,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(50):
             try:

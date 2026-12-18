@@ -35,8 +35,8 @@ def bar(v, slot):
     v.click(slot * 24 + 12, 188)
 
 
-v = Vice("build/game.prg")
-v.wait(7)
+v = Vice("build/cosmoblue.crt")
+v.wait(4)
 shot(v, "intro")
 finish_text(v)
 v.click(210, 76)           # phone

@@ -21,10 +21,10 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 | | |
 |---|---|
 | `make setup` | Python venv with Pillow |
-| `make` | Build `build/game.prg` and `build/cosmoblue.d64` |
-| `make game` | Start the game in VICE (joystick: host pad on port 1, cursor keys + space on port 2) |
+| `make` | Build the EasyFlash cartridge `build/cosmoblue.crt` |
+| `make game` | Start the cartridge in VICE (joystick: host pad on port 1, cursor keys + space on port 2) |
 | `make gametest` | Automated story playthrough in VICE (`tools/story_test.py`), screenshots in `build/st_NN_tag.png`. Run after every change and look at the screenshots. |
-| `make deploy` | Send the game to René's C64 Ultimate over the network (`tools/c64u.sh`, IP in `.c64u`). No password needed. |
+| `make deploy` | Send the cartridge to René's C64 Ultimate over the network (`tools/c64u.sh crt`, REST `runners:run_crt`, IP in `.c64u`). No password needed. |
 
 Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot at `/Applications/Godot.app`.
 
@@ -55,7 +55,9 @@ A session can only start sessions with the same or a cheaper model, so the coord
 
 ## How the engine works (short)
 
-- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). The program runs from $0801 up to $8EFF. Buffers from $8F00 up to $BFFF (walk map, BFS queue, colour buffer, text buffer, object table, flags, inventory). See the constants at the top of `main.s`.
+- **Cartridge:** the game is a 1 MB EasyFlash `.crt` (no PRG/D64 any more; a disk version is milestone 8). Bank 0 ROMH holds the boot code (`src/engine/boot.s`, at $E000 in Ultimax mode after reset). From bank 1 on: the engine image (copied to $0800 at boot), then one block per room, each starting on a page and allowed to run into the next bank. `tools/make_crt.py` packs it and patches the engine's `room_dir` (bank, page, pages per room). The cartridge is off while the game runs; `copy_room` switches it on (16K mode, $01=$37, interrupts off, screen already blanked) only to copy a room block to `ROOMBUF`.
+- **Room blocks:** `build_game.py` puts each room into its own ld65 segment (`ROOM_<name>`), all linked to run at `ROOMBUF` ($4000, max. up to $8EFF; constants at the top of `build_game.py`, linker template `src/engine/game.cfg` → `build/gen/game.cfg`). The descriptor comes first in the block. Texts the engine itself uses (messages, default phrases, item names) are global; all other texts are copied into every room block that uses them.
+- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800 up to $3FFF, current room block $4000–$8EFF. Buffers from $8F00 up to $BFFF (walk map, BFS queue, colour buffer, text buffer, object table, flags, inventory). See the constants at the top of `main.s`.
 - **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 2 or 4 rows). A second IRQ switches back to bitmap mode below the window.
 - **Room position:** rooms are drawn 24 px lower than in Godot (`room(..., shift=24)`) so the text window covers less. `build_game.py` shifts all coordinates from Godot by the same amount.
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
@@ -83,7 +85,7 @@ The pipeline: scene in `godot/` → Godot renders it (`tools/capture_room.gd`) �
 3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
 4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).
 
-**Known limit:** everything is in RAM at once. With more rooms the program will no longer fit below $8F00. The next big step is the EasyFlash cartridge, which holds the rooms in flash banks (see the issues of milestone 1).
+**Limits:** the engine and its global data must stay below `ROOMBUF` ($4000), the biggest room block must fit into $4000–$8EFF (ld65 reports an overflow). `INSPECTED` keeps 32 bytes per room at $BEC0 and is only big enough for two rooms.
 
 ## Rules
 

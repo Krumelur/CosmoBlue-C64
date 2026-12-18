@@ -28,6 +28,9 @@ GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
 GODOT_PROJECT = os.path.join(ROOT, "godot")
 PY = sys.executable
 GEN = os.path.join(ROOT, "build", "gen")
+# RAM area the current room's block is copied to from the cartridge (see src/engine/main.s).
+# The engine (code + global data) lives below ROOMBUF, the engine buffers start at ROOMEND.
+ROOMBUF, ROOMEND = 0x4000, 0x8F00
 ROOM_H = 176
 GRID_W, GRID_H, CELL_W, CELL_H = 40, 44, 8, 4
 
@@ -235,10 +238,41 @@ def main():
         names = list(rd[room_name]["markers"].keys())
         return names.index(marker)
 
-    # pass 2: data
+    # Texts the engine itself uses stay in RAM all the time (global); every other text
+    # is copied into each room block that uses it.
+    item_texts = []
+    for it in GAME.items:
+        o = next(o for o in rd[it.room.name]["objects"] if o["name"] == it.obj)
+        desc = (o.get("inventory_description") or o.get("inspect_message") or "").strip() or o["display_name"]
+        item_texts.append((GAME.text(o["display_name"]), GAME.text(desc)))
+    msg_texts = {k: GAME.text(v) for k, v in MSG.items()}
+    phr_i = [GAME.text(t) for t in DEFAULT_INTERACT]
+    phr_c = [GAME.text(t) for t in DEFAULT_COMBINE]
+    global_texts = set(msg_texts.values()) | set(phr_i) | set(phr_c) | {t for p in item_texts for t in p}
+    room_out = {}
+
+    # pass 2: data (one ld65 segment per room, linked to run at ROOMBUF)
     for room in GAME.rooms:
         j = rd[room.name]
         R = room.name
+        out = room_out[R] = []
+        local = {}
+
+        def T(lab, R=R, local=local):
+            """Label of text lab as seen from room R's block."""
+            if lab in global_texts:
+                return lab
+            local[lab] = f"{lab}_{R}"
+            return local[lab]
+        # descriptor first: the engine finds it at ROOMBUF
+        rname = T(GAME.text(room.name))
+        out.append(f'.segment "ROOM_{R}"')
+        out.append(f"room_{R}:")
+        out.append(f"  .word room_{R}_bm, room_{R}_scr, room_{R}_col")
+        out.append(f"  .byte {len(j['objects'])}")
+        out.append(f"  .word room_{R}_objs, room_{R}_grid")
+        out.append(f"  .byte {len(j['markers'])}")
+        out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
         objs = j["objects"]
         room.objidx = {o["name"]: i for i, o in enumerate(objs)}
         bm, scr, col = kla_parts(room.base + ".kla")
@@ -304,8 +338,8 @@ def main():
                     door_marker = marker_index(dest, "MarkerDoorTo" + R)
                 else:
                     door_room = 0xFE
-            ntext = GAME.text(o["display_name"] or name)
-            itext = GAME.text(o["inspect_message"].strip()) if (o["inspect_message"] or "").strip() else None
+            ntext = T(GAME.text(o["display_name"] or name))
+            itext = T(GAME.text(o["inspect_message"].strip())) if (o["inspect_message"] or "").strip() else None
             recs.append((ntext, itext, vmode, vflag, int(oy), x0, y0, w, h,
                          *near_cell(tx, ty),
                          f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb))
@@ -356,26 +390,17 @@ def main():
             out.append(f"  .byte {ev}, {aa}, {bb}")
             out.append(f"  .word {s.label}")
         out.append("  .byte 0")
-        # descriptor
-        rname = GAME.text(room.name)
-        out.append(f"room_{R}:")
-        out.append(f"  .word room_{R}_bm, room_{R}_scr, room_{R}_col")
-        out.append(f"  .byte {len(objs)}")
-        out.append(f"  .word room_{R}_objs, room_{R}_grid")
-        out.append(f"  .byte {len(j['markers'])}")
-        out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
         assert len(objs) <= 32, R
 
-    # scripts
-    out.append("; ---------------- scripts")
-    for room in GAME.rooms:
+        # scripts
+        out.append("; scripts")
         for _, _, _, s in room.events:
             out.append(f"{s.label}:")
             for kind, v in s.code:
                 if kind == "b":
                     out.append(f"  .byte {v}")
                 elif kind == "w":
-                    out.append(f"  .word {v}")
+                    out.append(f"  .word {T(v) if v.startswith('txt_') else v}")
                 elif kind == "label":
                     out.append(f"{v}:")
                 elif kind == "room":
@@ -386,6 +411,14 @@ def main():
                     out.append(f"  .byte {next(it.id for it in GAME.items if it.name == v)}")
                 elif kind == "obj":
                     out.append(f"  .byte {room.objidx[v]}")
+        # texts of this room
+        out.append("; texts")
+        for t, lab in GAME.texts.items():
+            if lab in local:
+                out.append(f"{local[lab]}:  .byte " + by(to_screen(t) + [0]))
+
+    # ---------------- global data (stays in RAM)
+    out = ['.segment "RODATA"']
 
     # items + icon tiles
     out.append("; ---------------- items")
@@ -398,39 +431,48 @@ def main():
         for q in range(0, len(t), 30):
             out.append("  .byte " + by(t[q:q + 30]))
     out.append("item_table:")
-    for it in GAME.items:
-        o = next(o for o in rd[it.room.name]["objects"] if o["name"] == it.obj)
-        desc = (o.get("inventory_description") or o.get("inspect_message") or "").strip() or o["display_name"]
-        out.append(f"  .word {GAME.text(o['display_name'])}, {GAME.text(desc)}, tile_{it.name}, 0")
-    out.append("room_table:")
-    for room in GAME.rooms:
-        out.append(f"  .word room_{room.name}")
+    for it, (nt, dt) in zip(GAME.items, item_texts):
+        out.append(f"  .word {nt}, {dt}, tile_{it.name}, 0")
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
+    out.append(f"ROOMBUF = ${ROOMBUF:04x}")
+    out.append(f"ROOMEND = ${ROOMEND:04x}")
     out.append(f"START_ROOM = 0")
     out.append(f"START_MARKER = {marker_index(GAME.rooms[0].name, 'MarkerDefault')}")
     out.append(f"NUM_FLAGS = {len(GAME.flags)}")
-    for k, v in MSG.items():
-        out.append(f"msg_{k} = {GAME.text(v)}")
+    for k, v in msg_texts.items():
+        out.append(f"msg_{k} = {v}")
     out.append("phr_interact:")
-    out.append("  .word " + ", ".join(GAME.text(t) for t in DEFAULT_INTERACT))
+    out.append("  .word " + ", ".join(phr_i))
     out.append(f"PHR_INTERACT_N = {len(DEFAULT_INTERACT)}")
     out.append("phr_combine:")
-    out.append("  .word " + ", ".join(GAME.text(t) for t in DEFAULT_COMBINE))
+    out.append("  .word " + ", ".join(phr_c))
     out.append(f"PHR_COMBINE_N = {len(DEFAULT_COMBINE)}")
 
     # texts
-    out.append("; ---------------- texts")
+    out.append("; ---------------- global texts")
     tbytes = 0
     for t, lab in GAME.texts.items():
         sc = to_screen(t) + [0]
         assert len(sc) < 250, t
         tbytes += len(sc)
-        out.append(f"{lab}:  .byte " + by(sc))
+        if lab in global_texts:
+            out.append(f"{lab}:  .byte " + by(sc))
+    for room in GAME.rooms:
+        out += room_out[room.name]
+    out.append('.segment "RODATA"')
 
     os.makedirs(GEN, exist_ok=True)
     with open(os.path.join(GEN, "game_data.s"), "w") as f:
         f.write("; generated by tools/build_game.py - do not edit\n")
         f.write("\n".join(out) + "\n")
+    # linker config: the engine at $0800, every room block at ROOMBUF in its own file
+    tmpl = open(os.path.join(ROOT, "src", "engine", "game.cfg")).read()
+    mem = "\n".join(f'    ROOM{r.id:02d}: start = ${ROOMBUF:04x}, size = ${ROOMEND - ROOMBUF:04x}, '
+                    f'file = "build/gen/room_{r.id:02d}.bin";' for r in GAME.rooms)
+    seg = "\n".join(f"    ROOM_{r.name}: load = ROOM{r.id:02d}, type = ro;" for r in GAME.rooms)
+    with open(os.path.join(GEN, "game.cfg"), "w") as f:
+        f.write(tmpl.replace("@ROOMBUF@", f"${ROOMBUF:04x}").replace("@ROOMS_MEMORY@", mem)
+                .replace("@ROOMS_SEGMENTS@", seg))
     with open(os.path.join(GEN, "flags.txt"), "w") as f:
         for k, v in GAME.flags.items():
             f.write(f"{v:3d} {k}\n")

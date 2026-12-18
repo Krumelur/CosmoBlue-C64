@@ -1,6 +1,9 @@
 #!/bin/sh
+# Build the EasyFlash cartridge build/cosmoblue.crt (see tools/make_crt.py).
 set -e
 cd "$(dirname "$0")"
 .venv/bin/python tools/build_game.py scripts/home.py
-ca65 -I build/gen --bin-include-dir build -o build/game.o src/engine/main.s
-ld65 -C src/engine/game.cfg -o build/game.prg -m build/game.map build/game.o
+rm -f build/gen/room_*.bin
+ca65 -g -I build/gen --bin-include-dir build -o build/game.o src/engine/main.s
+ld65 -C build/gen/game.cfg -o build/engine.bin -m build/game.map -Ln build/game.lbl build/game.o
+.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl build/gen/room_*.bin build/cosmoblue.crt

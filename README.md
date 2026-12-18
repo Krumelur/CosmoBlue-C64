@@ -36,10 +36,11 @@ The rules I set:
 
 ## Play
 
-Download `cosmoblue.d64` (or `game.prg`) from the [releases](../../releases), or [build it yourself](#build-it-yourself).
+The game is an **EasyFlash cartridge image**, `cosmoblue.crt`. Download it from the [releases](../../releases), or [build it yourself](#build-it-yourself).
 
-- **On a C64 or C64 Ultimate:** mount the D64, then `LOAD "*",8,1` and `RUN`.
-- **In VICE:** drag the D64 or PRG onto `x64sc`.
+- **On a C64 Ultimate or Ultimate II+:** open `cosmoblue.crt` in the Ultimate menu and choose *Run cartridge*, or [send it over the network](#send-it-to-a-c64-ultimate-over-the-network).
+- **On a real C64:** write it to an EasyFlash cartridge (for example with EasyProg).
+- **In VICE:** drag the CRT onto `x64sc`, or start `x64sc -cartcrt cosmoblue.crt`.
 
 | Action | Control |
 | --- | --- |
@@ -56,6 +57,8 @@ The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, 
 **Rooms are rendered by Godot itself.** [tools/capture_room.gd](tools/capture_room.gd) loads each room scene from the original project. It renders the full room, separate masks for floor, walls and objects, one image per object, and variants for objects that change state, such as the blinking phone. It also exports the object data, markers and the navigation polygon as JSON.
 
 **Graphics are redrawn for multicolor, not just halved.** [tools/mcstyle.py](tools/mcstyle.py) shades walls and floors with calm C64-style patterns and adds contact shadows. Then it chooses the colors per 4×8 cell. Objects that did not survive halving were redrawn by hand in [art/objects](art/objects).
+
+**The game runs from a cartridge.** All rooms together will not fit into 64 KB, so the game is built as a 1 MB EasyFlash cartridge. At power-on, [src/engine/boot.s](src/engine/boot.s) copies the engine into RAM and switches the cartridge off. Every room is a separate block in the cartridge's flash memory: picture, objects, walk area, scripts and texts. When you walk through a door, the engine copies that room's block into RAM, which takes about a tenth of a second. [tools/make_crt.py](tools/make_crt.py) packs the engine and the rooms into the `.crt` file.
 
 **The player is four sprites.** Two multicolor sprites hold the body and two hires sprites draw the black outline on top. [tools/playerspr.py](tools/playerspr.py) converts the original sprite sheet.
 
@@ -84,17 +87,17 @@ The rooms are rendered from [godot/](godot), a copy of the original Godot projec
 git clone https://github.com/Krumelur/CosmoBlue-C64.git
 cd CosmoBlue-C64
 make setup     # Python venv with Pillow
-make game      # builds build/game.prg and build/cosmoblue.d64, starts VICE
+make game      # builds build/cosmoblue.crt and starts VICE with it
 ```
 
-The paths to Godot and VICE are variables in the [Makefile](Makefile) (`GODOT`, `VICE`, `C1541`).
+The paths to Godot and VICE are variables in the [Makefile](Makefile) (`GODOT`, `VICE`).
 
 - `make gametest` plays through the story start automatically in VICE, using its remote monitor, and saves screenshots to `build/st_*.png`.
 - `make deploy` sends the game over the network to a **C64 Ultimate** and starts it. See [the next section](#send-it-to-a-c64-ultimate-over-the-network).
 
 ## Send it to a C64 Ultimate over the network
 
-You don't need a USB stick. The C64 Ultimate (and the Ultimate 64 / Ultimate II+) has a small web API that takes a program, resets the machine and runs it. That's how I test new versions: one command on the computer, and a second later the game runs on the C64.
+You don't need a USB stick. The C64 Ultimate (and the Ultimate 64 / Ultimate II+) has a small web API that takes a program or a cartridge image, resets the machine and runs it. That's how I test new versions: one command on the computer, and a second later the game runs on the C64.
 
 **Set up the C64 Ultimate once:**
 
@@ -109,21 +112,21 @@ You don't need a USB stick. The C64 Ultimate (and the Ultimate 64 / Ultimate II+
 curl http://192.168.178.142/v1/version
 ```
 
-**Send a program and run it. On macOS or Linux:**
+**Send the cartridge and start it. On macOS or Linux:**
 
 ```sh
-curl -X POST --data-binary @cosmoblue.prg http://192.168.178.142/v1/runners:run_prg
+curl -X POST --data-binary @cosmoblue.crt http://192.168.178.142/v1/runners:run_crt
 ```
 
 **On Windows**, in PowerShell or the command prompt (Windows 10 and 11 include curl, so type `curl.exe`):
 
 ```powershell
-curl.exe -X POST --data-binary "@cosmoblue.prg" http://192.168.178.142/v1/runners:run_prg
+curl.exe -X POST --data-binary "@cosmoblue.crt" http://192.168.178.142/v1/runners:run_crt
 ```
 
 With a network password, add `-H "X-Password: yourpassword"` to the command.
 
-**From this repo:** put the IP address in a file named `.c64u` (git ignores it), then `make deploy` builds the game and sends it. For a password, set the variable `C64U_PASSWORD` first. `tools/c64u.sh reset` resets the C64.
+**From this repo:** put the IP address in a file named `.c64u` (git ignores it), then `make deploy` builds the game and sends it. For a password, set the variable `C64U_PASSWORD` first. `tools/c64u.sh reset` resets the C64, `tools/c64u.sh run <file.prg>` runs a program.
 
 ## Status
 
