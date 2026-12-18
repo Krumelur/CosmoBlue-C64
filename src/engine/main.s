@@ -56,6 +56,7 @@ COLBUF   = $6A00            ; 1000
 SCRATCH  = $4000            ; packed pictures during a room change (up to $6200)
 SCRATCH_END = $6200
 NSLOTS   = 12               ; item slots in the bar (tiles 1-12, tile 0 is the hand)
+HLSPR    = 58               ; sprite slots 58/59: frame around the selected bar tile
 DBLCLICK = 25               ; double click window in frames (0.5 s PAL)
 
 O_NAMEL  = OBJTAB + 0*32
@@ -231,15 +232,20 @@ fl_len = $bd                ; byte count, or $ffxx: up to and including a 0 byte
 fl_bank = $bf
 rb_bank = $c0               ; where the current room block starts on the cartridge
 rb_page = $c1
-walk_ev = $c2               ; event when the player reaches walk_obj: EV_INSPECT or EV_INTERACT
+walk_ev = $c2               ; event when the player reaches walk_obj: EV_INSPECT, EV_INTERACT, EV_USE
 dbl_timer = $c3             ; frames left in which a 2nd click on dbl_obj is a double click
 dbl_obj = $c4
-hand_mode = $c5             ; 1 = hand tile clicked, the next object gets EV_INTERACT
+mode = $c5                  ; what a click on an object does (#86): 0 look, 1 hand (use), 2 item
 lastf = $c6                 ; fctr at the last frame() (#75)
 nfr  = $c7                  ; frames to catch up in this frame()
 mkey_x = $c8                ; MASKROWS was built for this px, py (mkey_ok = 0: rebuild)
 mkey_y = $c9
 mkey_ok = $ca
+sel_item = $cb              ; mode 2: the selected item
+walk_item = $cc             ; walk_ev = EV_USE: the item to use with walk_obj
+hl_en = $cd                 ; sprites 6/7 (frame around the selected tile): enable and x msb
+hl_msb = $ce
+statlen = $cf               ; length of the text in STATBUF
 
 .import __STATE_RUN__, __STATE_SIZE__
 
@@ -379,6 +385,14 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         sta sptr
         lda #57
         sta sptr+1
+        ldx #127
+@hl:    lda hl_spr,x
+        sta SPRBASE+(HLSPR-48)*64,x
+        dex
+        bpl @hl
+        lda #10
+        sta $d02d
+        sta $d02e
 
         ; variables
         lda #160
@@ -501,8 +515,10 @@ irq_body:
         cpx #6
         bne @sl
         lda sx_msb
+        ora hl_msb
         sta $d010
         lda spr_en
+        ora hl_en
         sta $d015
         inc fctr
         lda topwin
@@ -700,6 +716,7 @@ cursor_sprite:
 ; UI: hover, bar mode, clicks
 ; =====================================================================================
 update_ui:
+        jsr highlight
         lda cy
         cmp #176
         bcs @bar
@@ -717,34 +734,151 @@ update_ui:
         lda #7
         bne @col
 @white: lda #1
-@col:   ldy hand_mode
+@col:   ldy mode
         beq :+
-        lda #10                 ; hand mode: light red cursor
+        lda #10                 ; hand or item selected: light red cursor
 :       sta $d027
         lda hover
         cmp status_cur
         beq @r
         sta status_cur
-        cmp #$ff
-        beq @none
-        tax
-        lda O_NAMEL,x
-        sta ptr0
-        lda O_NAMEH,x
-        sta ptr0+1
-        jmp show_status
-@none:  lda #0
-        ldx #STATUSCOL
-        jmp set_topwin
+        jmp room_status
 @r:     rts
 @bar:   lda #$ff
         sta hover
         lda #1
-        ldy hand_mode
+        ldy mode
         beq :+
         lda #10
 :       sta $d027
-        ; slot = cx / 24
+        jsr bar_slot
+        txa
+        ora #$80
+        cmp status_cur
+        beq @r
+        sta status_cur
+        cpx #0
+        bne :+
+        lda #<msg_use           ; the hand tile
+        ldy #>msg_use
+        jmp @show
+:       dex
+        cpx ninv
+        bcs @none
+        lda INV,x
+        ldy mode                ; the selected item: a click looks at it
+        cpy #2
+        bne @name
+        cmp sel_item
+        bne @name
+        lda #0
+        sta statlen
+        lda #<msg_look_at
+        ldy #>msg_look_at
+        jsr stat_addp
+        jsr sel_name
+        jsr stat_add
+        jmp stat_show
+@name:  asl
+        asl
+        asl
+        tax
+        lda item_table,x
+        ldy item_table+1,x
+@show:  sta ptr0
+        sty ptr0+1
+        jmp show_status
+@none:  lda #0
+        ldx #STATUSCOL
+        jmp set_topwin
+
+; Status line in the room (#86): what a click does with the object under the cursor.
+; Look at <obj> / Use <obj> / Use <item> with <obj>; with no object only the mode.
+room_status:
+        lda #0
+        sta statlen
+        lda mode
+        bne @m
+        lda hover
+        cmp #$ff
+        bne @look
+        lda #0                  ; nothing selected, no object: no status line
+        ldx #STATUSCOL
+        jmp set_topwin
+@look:  lda #<msg_look_at
+        ldy #>msg_look_at
+        jsr stat_addp
+        jmp @obj
+@m:     lda #<msg_use
+        ldy #>msg_use
+        jsr stat_addp
+        lda mode
+        cmp #2
+        bne @obj
+        jsr sel_name
+        jsr stat_add
+        lda #<msg_with
+        ldy #>msg_with
+        jsr stat_addp
+@obj:   ldx hover
+        cpx #$ff
+        beq stat_show
+        lda O_NAMEL,x
+        sta ptr0
+        lda O_NAMEH,x
+        sta ptr0+1
+        jsr stat_add
+stat_show:
+        lda #<STATBUF
+        sta ptr0
+        lda #>STATBUF
+        sta ptr0+1
+        jmp show_status
+
+; ptr0 = name of the selected item
+sel_name:
+        lda sel_item
+        asl
+        asl
+        asl
+        tax
+        lda item_table,x
+        sta ptr0
+        lda item_table+1,x
+        sta ptr0+1
+        rts
+
+; A/Y = text -> appended to STATBUF
+stat_addp:
+        sta ptr0
+        sty ptr0+1
+; ptr0 = text (may be a room text) -> appended to STATBUF, at most 40 characters
+stat_add:
+        jsr text_in_ram
+        ldy #0
+        ldx statlen
+@l:     cpx #40
+        bcs @e
+        lda (ptr0),y
+        beq @e
+        sta STATBUF,x
+        inx
+        iny
+        bne @l
+@e:     stx statlen
+        lda #0
+        sta STATBUF,x
+        rts
+
+; A = mode (0 look, 1 hand, 2 item in sel_item); the status line is rebuilt
+set_mode:
+        sta mode
+        lda #$fe
+        sta status_cur
+        jmp highlight           ; at once: a text may follow before the next update_ui
+
+; cursor x -> X = bar tile (0 hand, 1-12 items, 13 the free column)
+bar_slot:
         lda cx_lo
         sta t0
         lda cx_hi
@@ -756,36 +890,51 @@ update_ui:
         tay
         lda t1
         sbc #0
-        bcc @slot
+        bcc @r
         sta t1
         sty t0
         inx
         jmp @div
-@slot:  txa
-        ora #$80
-        cmp status_cur
-        beq @r
-        sta status_cur
-        cpx #0
-        bne :+
-        lda #<msg_interact
-        ldy #>msg_interact
-        jmp @show
-:       dex
-        txa
-        cmp ninv
-        bcs @none
-        tax
-        lda INV,x
-        asl
-        asl
-        asl
-        tax
-        lda item_table,x
-        ldy item_table+1,x
-@show:  sta ptr0
-        sty ptr0+1
-        jmp show_status
+@r:     rts
+
+; Frame around the selected tile: sprites 6 (upper part) and 7 (lower edge), light red.
+; The IRQ ORs hl_en and hl_msb into $d015 and $d010.
+highlight:
+        ldx #0
+        lda mode
+        beq @set
+        ldy #0                  ; hand: tile 0
+        cmp #1
+        beq @pos
+@f:     cpy ninv                ; item: its tile
+        bcs @set
+        lda INV,y
+        cmp sel_item
+        beq @fi
+        iny
+        bne @f
+@fi:    iny
+@pos:   lda hl_x,y
+        sta $d00c
+        sta $d00e
+        lda #0
+        cpy #10
+        bcc :+
+        lda #%11000000
+:       sta hl_msb
+        lda #50+176
+        sta $d00d
+        lda #50+176+3
+        sta $d00f
+        lda #HLSPR
+        sta SCRBM+$3fe
+        sta SCRTX+$3fe
+        lda #HLSPR+1
+        sta SCRBM+$3ff
+        sta SCRTX+$3ff
+        ldx #%11000000
+@set:   stx hl_en
+        rts
 
 ; A = rows of the top text window (0 = none), X = text colour
 set_topwin:
@@ -852,6 +1001,10 @@ show_status:
         bne @p
 @r:     rts
 
+; Clicks (#86, the order of Maniac Mansion): choose the hand or an item in the bar first,
+; then the object. A click on an object walks there; on arrival it is looked at (mode 0),
+; interacted with (hand) or the item is used with it. Then the mode is back to 0. A second
+; click on the same object within DBLCLICK frames (mode 0) interacts instead.
 click:
         lda cy
         cmp #176
@@ -873,17 +1026,19 @@ click:
         sta dbl_timer
         rts
 @new:   stx dbl_obj
-        lda hand_mode
-        bne @hand
-        lda #DBLCLICK
-        sta dbl_timer
-        lda #EV_INSPECT
-        bne @ev
-@hand:  lda #0
-        sta hand_mode
-        sta dbl_timer
-        lda #EV_INTERACT
-@ev:    sta walk_ev
+        ldy mode
+        lda mode_ev,y
+        sta walk_ev
+        lda #0
+        cpy #0
+        bne :+
+        lda #DBLCLICK           ; only a plain click can become a double click
+:       sta dbl_timer
+        lda sel_item
+        sta walk_item
+        lda #0
+        jsr set_mode
+        ldx dbl_obj
         lda O_TGX,x
         sta t0
         lda O_TGY,x
@@ -908,61 +1063,44 @@ click:
         lda (cp),y
         cmp #$ff
         beq @r
-        lda #0
-        sta hand_mode
+        lda #0                  ; the floor: walk there, nothing selected any more
         sta dbl_timer
+        jsr set_mode
         lda #$ff
         jmp walk_to
 @r:     rts
-@bar:   lda cx_lo
-        sta t0
-        lda cx_hi
-        sta t1
-        ldx #0
-@div:   lda t0
-        sec
-        sbc #24
-        tay
-        lda t1
-        sbc #0
-        bcc @slot
-        sta t1
-        sty t0
-        inx
-        jmp @div
-@slot:  cpx #0
+@bar:   jsr bar_slot
+        cpx #0
         beq @hnd
         cpx #NSLOTS+1
         bcs @r
-        lda #0
-        sta hand_mode
         dex
-        txa
-        cmp ninv
+        cpx ninv
         bcs @r
-        tax
         lda INV,x
-        tax
-        ldy active
-        cpy #$ff
-        bne @u
-        ldy #$fe
-@u:     lda #EV_USE
-        jmp run_event
-@hnd:   ldx active            ; hand tile: interact with the object the player stands at,
-        cpx #$fe              ; like an item does
-        bcs @arm
-        jsr obj_visible
-        beq @arm
+        ldy mode
+        cpy #2
+        bne @sel
+        cmp sel_item
+        bne @sel
+        pha                     ; the selected item again: look at it, nothing selected
         lda #0
-        sta hand_mode
-        lda #EV_INTERACT
-        ldy #$ff
+        jsr set_mode
+        pla
+        tax
+        lda #EV_USE
+        ldy #$fe                ; an item without an object (room.gd:373)
         jmp run_event
-@arm:   lda hand_mode         ; at no object: the next object clicked gets interact
-        eor #1
-        sta hand_mode
-        rts
+@sel:   sta sel_item            ; select it (an item on another item only switches)
+        lda #2
+        jmp set_mode
+@hnd:   ldx #1                  ; hand tile: select it, or deselect it
+        lda mode
+        cmp #1
+        bne :+
+        ldx #0
+:       txa
+        jmp set_mode
 
 on_arrived:
         lda walk_obj
@@ -1744,6 +1882,8 @@ load_room:
         sta spr_en
         sta walking
         sta arrived
+        sta mode                ; a new room: nothing selected (#86)
+        sta hl_en
         sta topwin
         jsr waitframe
         jsr waitframe
@@ -2300,6 +2440,7 @@ draw_bar:
         bpl @ic
 @r:     rts
 t7x:    .byte 0
+STATBUF: .res 41                ; status line being built (#86)
 
 ; ptr0 = tile, t7x = slot
 draw_tile:
@@ -2995,8 +3136,13 @@ do_default:
         sta pend_marker
         rts
 @nodoor:
-        lda walk_ev             ; single click: inspect, double click / hand: interact
-        ldx ev_a
+        lda walk_ev             ; look, interact (double click / hand) or use an item
+        cmp #EV_USE
+        bne :+
+        ldx walk_item
+        ldy ev_a
+        jmp run_event
+:       ldx ev_a
         ldy #$ff
         jmp run_event
 @insp:  ldx ev_a
@@ -3066,6 +3212,21 @@ random_mod:
 ; tables
 ; =====================================================================================
 .segment "RODATA"
+mode_ev: .byte EV_INSPECT, EV_INTERACT, EV_USE     ; walk_ev per mode
+hl_x:                           ; sprite x of bar tile 0-12 (low byte)
+.repeat 13, I
+        .byte <(24 + 24*I)
+.endrepeat
+hl_spr:                         ; frame: upper part (rows 0-20), lower part (from row 3)
+        .byte $ff, $ff, $ff, $ff, $ff, $ff
+.repeat 19
+        .byte $c0, $00, $03
+.endrepeat
+        .byte 0
+.repeat 19
+        .byte $c0, $00, $03
+.endrepeat
+        .byte $ff, $ff, $ff, $ff, $ff, $ff
 bitmask: .byte $80, $40, $20, $10, $08, $04, $02, $01
 nb_off:  .byte 0, 1, 2, MAPW, MAPW+2, 2*MAPW, 2*MAPW+1, 2*MAPW+2   ; from cell-MAPW-1
 nb_code: .byte 1, 2, 3, 4, 5, 6, 7, 8

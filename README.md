@@ -36,7 +36,7 @@ Happy retro gaming! – René
 
 - It has to run on a **real C64**, not an accelerated emulator.
 - 160×200 multicolor, the standard C64 font, English only, no sound for now.
-- A **joystick cursor** in the style of Maniac Mansion. There are no verbs: you click an object, or an inventory item that is then used with the object you walked to.
+- A **joystick cursor** in the style of Maniac Mansion. There are no verbs: you click an object to look at it, or first choose the hand or an inventory item and then click the object.
 - The player must be able to **walk behind things**. That mattered more to me than anything else. It completes the illusion of a 3D game using 2D technique and is what I find so fascinating about isometric games.
 - It does not have to be a 1:1 copy. Simplifying is fine where the C64 needs it.
 
@@ -60,9 +60,13 @@ The game is an **EasyFlash cartridge image**, `cosmoblue.crt`. Download it from 
 | --- | --- |
 | Move the cursor | Joystick in port 1 or 2 (in VICE also cursor keys) |
 | Walk to an object or spot / confirm / next text page | Fire (in VICE also Space) |
-| Inspect, interact, use an item | Click an object once (inspect) or twice (interact), or the hand and then the object; click an item in the bar at the bottom to use it |
+| Look at an object | Click it |
+| Interact with an object | Click the hand at the bottom left, then the object (or double-click the object) |
+| Use an item with an object | Click the item in the bar at the bottom, then the object |
+| Look at an item | Click it twice |
+| Cancel the hand or an item | Click it again, or click the floor |
 
-When you point at an object, the cursor turns yellow and its name appears at the top. Point at an icon in the bar to see what it is. Click an object once to walk there and inspect it; double-click it to interact with it. The hand and the inventory items act on the object you are standing at; if you stand at none, click the hand and then the object.
+When you point at an object, the cursor turns yellow and the line at the top says what a click will do: "Look at fridge", or after choosing the hand "Use fridge", or after choosing the towel "Use towel with sink". The chosen hand or item gets a light red frame. The player walks to the object and does it, then nothing is chosen any more. Point at an icon in the bar to see what it is. Items are never combined with each other: clicking a second item just chooses that one instead. The original game did it the other way round (walk to an object, then pick an item) because it was made for touch screens; with a joystick, Maniac Mansion's order is clearer.
 
 ## How the port works
 

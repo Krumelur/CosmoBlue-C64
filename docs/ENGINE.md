@@ -23,7 +23,7 @@ flowchart LR
     crt --> boot
 ```
 
-Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** after a single click, **interact** after a double click (or after the hand tile). The hand tile, like an item clicked in the bar, acts on the object you stand at; an item clicked in the bar is **used** with the object you stand at. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
+Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. As in Maniac Mansion, you first choose what to do in the bar at the bottom (nothing, the hand or an item), then click the object. The player walks there, and on arrival the engine runs the object's event: **inspect** with nothing chosen, **interact** with the hand (or after a double click), and the item is **used** with the object. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
 
 ### What comes from Godot, and what does not
 
@@ -114,19 +114,29 @@ Now the interrupt comes two lines early, waits for the last line of the window i
 
 ## Clicks and the inventory bar
 
-There are no verb buttons for inspect. What a click on an object does depends on how you click:
+The controls follow Maniac Mansion ([#86](https://github.com/Krumelur/CosmoBlue-C64/issues/86)): first choose the hand or an item in the bar, then click the object. The original game did it the other way round (stand at an object, then pick an item), because it was made for touch screens; with a joystick cursor the Maniac Mansion order is clearer. There is one mode (`mode` in `main.s`: 0 look, 1 hand, 2 item), and the status line at the top shows it while you point at an object:
+
+| Mode | Status line | Click on the object |
+|---|---|---|
+| Nothing chosen | "Look at fridge" | Walk there and **inspect** it, every time |
+| Hand chosen | "Use fridge" | Walk there and **interact** with it |
+| Item chosen | "Use towel with sink" | Walk there and **use** the item with it |
+
+A double click on an object, with nothing chosen, is the shortcut for interact. After every action the mode is back to "nothing chosen". The chosen tile has a light red frame (sprites 6 and 7) and the cursor is light red. To cancel:
 
 | Click | Result |
 |---|---|
-| Single click on an object | Walk there and **inspect** it, every time |
-| Double click on an object | Walk there and **interact** with it |
-| Hand tile while standing at an object | **Interact** with that object at once, like an item is used with it |
-| Hand tile at no object, then an object | Walk there and **interact** (the cursor turns light red until you click the object; a click on the floor or the hand again cancels) |
-| Item in the bar | **Use** the item with the object you are standing at |
+| The chosen item again | Look at the item (its inspect message, as the original does for an item without an object, `room.gd:373`), nothing chosen |
+| The hand again | Nothing chosen |
+| Another tile | That tile is chosen. An item on another item never combines them: the original has no item combinations |
+| The floor | Walk there, nothing chosen |
+| Something else while walking | The new target replaces the old one, the old action is dropped |
+
+Room scripts did not change for this: the engine raises the same events as before (INSPECT, INTERACT, USE with item and object). The script command `active` still sets the object the player stands at, but clicks no longer use it.
 
 The double click costs no waiting: the player starts walking on the first click. The click remembers the object and starts a window of 25 frames (half a second, `DBLCLICK` in `main.s`). A second click on the same object inside that window turns the pending inspect into interact. Only the arrival waits for the window: if the player already stands at the object, its inspect text comes after half a second. The same logic works for a joystick fire button now and for a mouse button later.
 
-On arrival the engine runs the object's ARRIVE event. A room script can catch it (for example to stop the player during the tutorial); without one, or when the script calls `default`, the engine runs the event the click asked for (`walk_ev`): inspect or interact. Doors change the room instead.
+On arrival the engine runs the object's ARRIVE event. A room script can catch it (for example to stop the player during the tutorial); without one, or when the script calls `default`, the engine runs the event the click asked for (`walk_ev`): inspect, interact or use (`walk_item` with the object). Doors change the room instead.
 
 The bar fills the bottom three character rows (rows 22–24) of the bitmap: **13 tiles of 3×3 characters** (24×24 pixels), the hand and 12 item slots, 39 of the 40 columns. Twelve is the most items a player can hold at once ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9), [#35](https://github.com/Krumelur/CosmoBlue-C64/issues/35)), so everything fits on one screen without scrolling. If a script still gives a 13th item, the player says "My pockets are full." and the script ends, so the object stays where it was. `make fullinv` builds a test cartridge that starts with all 12 slots filled.
 

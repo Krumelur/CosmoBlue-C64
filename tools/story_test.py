@@ -1,4 +1,5 @@
-"""Automated play-through of the prototype story start (living room + kitchen)."""
+"""Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
+office) with the controls of #86: hand or item first, then the object."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -44,10 +45,21 @@ SH = json.load(open(os.path.join(os.path.dirname(__file__), "..", "build", "gen"
 L, K = SH["LivingRoom"] - 24, SH["Kitchen"] - 24     # y offsets in the living room / kitchen
 FRIDGE = (int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84 + K)
 
+MODE, SEL = 0xc5, 0xcb          # click mode (0 look, 1 hand, 2 item) and the selected item
+
+
+def mode(v, want, what):
+    m = v.peek(MODE)[0]
+    print(f"mode {m} after {what}" + ("" if m == want else f"  <-- expected {want}"))
+
+
 v = Vice("build/cosmoblue.crt")
 v.wait(4)
 shot(v, "intro")
 finish_text(v)
+v.cursor(210, 76 + L)          # pointing at the phone: "Look at phone"
+v.wait(0.4)
+shot(v, "status_look")
 v.double(210, 76 + L)          # phone: double click = walk there and interact
 wait_walk(v)
 v.wait(0.5)
@@ -60,34 +72,59 @@ v.wait(2.5)
 shot(v, "kitchen")
 print("room", v.peek(0x50)[0])
 finish_text(v)
-bar(v, 0)                  # hand at no object: armed (light red cursor)
+bar(v, 0)                      # hand selected: tile framed, light red cursor
 v.wait(0.3)
-shot(v, "hand_armed")
-v.click(*FRIDGE)           # then the fridge: walk there and interact
+shot(v, "hand_selected")
+mode(v, 1, "hand")
+v.cursor(*FRIDGE)              # "Use fridge"
+v.wait(0.4)
+shot(v, "status_use")
+v.click(*FRIDGE)               # walk there and interact
 wait_walk(v)
 v.wait(0.4)
+mode(v, 0, "the action")
 print("fridge pages", finish_text(v))
 shot(v, "after_fridge")
-v.click(163, 133 + K)      # table with the mug: single click = inspect
+v.click(163, 133 + K)          # table with the mug: single click = look at it
 wait_walk(v)
 v.wait(0.4)
 shot(v, "table_inspect")
 finish_text(v)
-bar(v, 0)                  # hand while standing at the table: interact at once (#85)
+bar(v, 0)                      # hand, then the table: take the mug
+v.click(163, 133 + K)
+wait_walk(v)
 v.wait(0.4)
 finish_text(v)
 shot(v, "mug_taken")
 print("inv", v.peek(0x5a)[0], v.peek(0x6600, 2))
-bar(v, 1)                  # use mug with table
+bar(v, 1)                      # mug selected
+v.cursor(163, 133 + K)         # "Use Coffee mug with table"
+v.wait(0.4)
+shot(v, "status_use_with")
+v.click(163, 133 + K)          # use the mug with the table
+wait_walk(v)
 v.wait(0.4)
 shot(v, "use_mug")
 finish_text(v)
-v.click(228, 123 + K)           # door to living room
+mode(v, 0, "the item action")
+bar(v, 1)                      # select the mug, then click it again: look at it, deselect
+v.wait(0.3)
+shot(v, "mug_selected")
+bar(v, 1)
+v.wait(0.4)
+shot(v, "look_mug")
+finish_text(v)
+mode(v, 0, "clicking the selected item again")
+bar(v, 0)                      # hand, then the hand again: deselected
+bar(v, 0)
+v.wait(0.3)
+mode(v, 0, "clicking the hand twice")
+v.click(228, 123 + K)          # door to living room
 wait_walk(v)
 v.wait(2.5)
 finish_text(v)
 shot(v, "back_living")
-v.click(51, 125 + L)           # cardboard box: inspect
+v.click(51, 125 + L)           # cardboard box: look at it
 wait_walk(v)
 v.wait(0.4)
 shot(v, "box_inspect")
@@ -98,16 +135,28 @@ v.wait(0.4)
 finish_text(v)
 shot(v, "wire")
 print("inv", v.peek(0x5a)[0], v.peek(0x6600, 2))
-bar(v, 1)                  # use the mug with the box: phrase with {item} and {obj}
-v.wait(0.4)
+bar(v, 1)                      # the mug with the box: phrase with {item} and {obj}
+v.click(51, 125 + L)
+v.wait(0.6)
 shot(v, "combine")
 finish_text(v)
-v.click(196, 94 + L)           # floor behind the couch
+bar(v, 1)                      # mug, then the wire: no combination, only the selection switches
+bar(v, 2)
+v.wait(0.4)
+shot(v, "switch_item")
+print("in text", v.peek(IN_TEXT)[0], "selected", v.peek(SEL)[0], "(the wire)")
+mode(v, 2, "an item on another item")
+v.click(196, 94 + L)           # floor behind the couch: walk there, deselect
 wait_walk(v)
 shot(v, "behind_couch")
+mode(v, 0, "a floor click")
+bar(v, 0)                      # hand + box, then at once the floor: the old action is dropped
+v.click(51, 125 + L)
+v.wait(0.4)
 v.click(140, 142 + L)          # floor behind/near chairs
 wait_walk(v)
 shot(v, "near_chairs")
+print("in text", v.peek(IN_TEXT)[0], "(0: the box was not used)")
 
 # ------------------------------------------------------------------ helpers for new rooms ----
 def sym(name):
@@ -140,10 +189,13 @@ def at(room, obj):
     return int(x), int(y) + SH[room]          # the build shifts the room down by its shift
 
 
-def click_obj(v, room, obj, double=False, hold=0.4, tag=None):
-    """Click an object (double = interact), wait for the walk and the text; tag: screenshot of
-    the first text page."""
+def click_obj(v, room, obj, double=False, use=None, hold=0.4, tag=None):
+    """Click an object (double = interact; use = bar tile chosen first: 0 hand, 1-12 item),
+    wait for the walk and the text; tag: screenshot of the first text page."""
     finish_text(v)               # a click while a text is shown only turns the page
+    if use is not None:
+        bar(v, use)
+        v.wait(0.2)
     (v.double if double else v.click)(*at(room, obj))
     wait_walk(v)
     v.wait(hold)
@@ -198,17 +250,12 @@ click_obj(v, "Bathroom", "Toilet", double=True, tag="toilet")    # two lines
 print("HAS_USED_TOILET", v.peek(sym("HAS_USED_TOILET"))[0])
 click_obj(v, "Bathroom", "Sink", double=True, tag="sink_wash")   # now washing
 print("HAS_WASHED_HANDS", v.peek(sym("HAS_WASHED_HANDS_AFTER_TOILET"))[0])
-click_obj(v, "Bathroom", "Shower", double=True, tag="shower")
+click_obj(v, "Bathroom", "Shower", use=0, tag="shower")          # hand + shower
 click_obj(v, "Bathroom", "Towel", double=True, tag="towel")      # the small table appears
 shot(v, "towel_taken")
 inv(v)
-for obj in ("Shower", "Sink", "Toilet"):                         # use the towel (5th item) with each
-    click_obj(v, "Bathroom", obj)
-    finish_text(v)
-    bar(v, 5)
-    v.wait(0.5)
-    shot(v, "towel_" + obj.lower())
-    finish_text(v)
+for obj in ("Shower", "Sink", "Toilet"):                         # the towel (5th item) with each
+    click_obj(v, "Bathroom", obj, use=5, tag="towel_" + obj.lower())
 floor(v, 150, 120, "bath_floor")
 room_change(v, "Bathroom", "DoorToLivingRoom")
 shot(v, "back_living2")
