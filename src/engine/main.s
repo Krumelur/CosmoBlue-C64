@@ -357,6 +357,10 @@ start:
         inx
         bne @stit
 @stdn:  stx ninv
+.ifdef INTRO_TEST                       ; test build (make intro): the intro first
+        lda #MG_INTRO
+        jsr run_minigame
+.endif
         lda #START_ROOM
         ldx #START_MARKER
         jsr load_room

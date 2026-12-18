@@ -617,6 +617,8 @@ def main():
     out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
+    for m in GAME.minigames:
+        out.append(f"MG_{m.name.upper()} = {m.id}")
     out.append(f"ROOMBUF = ${ROOMBUF:04x}")
     out.append(f"ROOMEND = ${ROOMEND:04x}")
     out.append(f"START_ROOM = 0")

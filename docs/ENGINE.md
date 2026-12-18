@@ -172,6 +172,7 @@ When the script has ended, the engine turns off its raster IRQ and the sprites, 
 | Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
 | Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
 | Build | `build.sh` assembles every mini-game the scripts declare; an optional Python script (`data=`) writes `build/gen/<name>.inc` first, e.g. graphics from the original's images. `make_crt.py` puts the blocks after the rooms |
+| Linker | `src/minigames/minigame.cfg`, or `src/minigames/<name>.cfg` if there is one: the intro's ([#20](https://github.com/Krumelur/CosmoBlue-C64/issues/20)) adds a segment `CART` after the resident part, data that stays on the cartridge |
 
 The engine offers a small **jump table** at a fixed address, so a mini-game needs nothing else from the engine ([src/minigames/mgapi.inc](../src/minigames/mgapi.inc) has the details). Using it is optional.
 
