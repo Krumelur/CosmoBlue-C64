@@ -15,7 +15,12 @@ def shot(v, tag):
 
 
 def finish_text(v, maxpages=40):
+    """Click the text away on the text window: on the last page a click anywhere else would
+    also be carried out (#86)."""
     pages = 0
+    if v.peek(IN_TEXT)[0]:
+        v.cursor(160, 4)
+        v.wait(0.1)
     while v.peek(IN_TEXT)[0] and pages < maxpages:
         v.fire(); v.wait(0.25); pages += 1
     return pages

@@ -122,7 +122,7 @@ The controls follow Maniac Mansion ([#86](https://github.com/Krumelur/CosmoBlue-
 | Hand chosen | "Use fridge" | Walk there and **interact** with it |
 | Item chosen | "Use towel with sink" | Walk there and **use** the item with it |
 
-A double click on an object, with nothing chosen, is the shortcut for interact. After every action the mode is back to "nothing chosen". The chosen tile has a light red frame (sprites 6 and 7) and the cursor is light red. To cancel:
+A double click on an object, with nothing chosen, is the shortcut for interact: the second click chooses the hand. The mode stays chosen while the player walks, and the status line shows the pending action ("Use phone") instead of the object under the cursor, so you can see what will happen; the mode decides the action on arrival. Then the mode is back to "nothing chosen". A click on a tile while walking changes the pending action; a click on another object makes it the target. The chosen tile has a light red frame (sprites 6 and 7) and the cursor is light red. To cancel:
 
 | Click | Result |
 |---|---|
@@ -131,6 +131,8 @@ A double click on an object, with nothing chosen, is the shortcut for interact. 
 | Another tile | That tile is chosen. An item on another item never combines them: the original has no item combinations |
 | The floor | Walk there, nothing chosen |
 | Something else while walking | The new target replaces the old one, the old action is dropped |
+
+While more pages follow, every click only turns the page, wherever it lands, so a long text (the answering machine) cannot be skipped by accident; a small triangle in the last column says that more follows. That includes the next message of the same script (`op_say` looks whether another SAY comes next). On the last page a click on a tile, an object or the floor closes the text and is carried out at once (`lastpg`, `click_pend` in `wait_fire`); a click on the text window only closes it.
 
 Room scripts did not change for this: the engine raises the same events as before (INSPECT, INTERACT, USE with item and object). The script command `active` still sets the object the player stands at, but clicks no longer use it.
 

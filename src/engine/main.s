@@ -246,6 +246,12 @@ walk_item = $cc             ; walk_ev = EV_USE: the item to use with walk_obj
 hl_en = $cd                 ; sprites 6/7 (frame around the selected tile): enable and x msb
 hl_msb = $ce
 statlen = $cf               ; length of the text in STATBUF
+sobj = $d0                  ; object of the status line: walk_obj while a walk is pending, else hover
+click_pend = $d1            ; a click on a tile or an object closed a text: run it next (#86)
+txt_skip = $d2              ; ... and the rest of the texts of that event are skipped
+lastpg = $d3                ; the page shown is the last one (no more pages, no SAY next)
+more_say = $d4              ; op_say: another SAY follows in the script
+MORECHR = $1f               ; screen code of the "more follows" triangle (never in a text)
 
 .import __STATE_RUN__, __STATE_SIZE__
 
@@ -300,6 +306,11 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         bne @cc
         lda #$35
         sta $01
+        ldx #7                  ; screen code MORECHR becomes a small down triangle
+@mc:    lda more_glyph,x
+        sta CHARS+MORECHR*8,x
+        dex
+        bpl @mc
 
         ; VIC bank 3
         lda $dd02
@@ -445,22 +456,6 @@ start:                          ; $0800: the boot code jumps here (cartridge off
         ldx #START_MARKER
         jsr load_room
 
-mainloop:
-        jsr frame
-        jsr update_ui
-        lda fire_edge
-        beq @nofire
-        jsr click
-@nofire:
-        lda arrived
-        beq @noarr
-        lda dbl_timer           ; a 2nd click may still turn inspect into interact
-        bne @noarr
-        lda #0
-        sta arrived
-        jsr on_arrived
-@noarr:
-        jsr check_pending
         jmp mainloop
 
 ; =====================================================================================
@@ -566,6 +561,30 @@ irq_body:
         tax
         pla
 nmi:    rti
+
+mainloop:                       ; one event per pass, so a kept click comes next
+        jsr frame
+        jsr update_ui
+        lda fire_edge
+        ora click_pend
+        beq @nofire
+        lda #0
+        sta click_pend
+        sta txt_skip
+        jsr click
+        jmp mainloop
+@nofire:
+        lda arrived
+        beq @noarr
+        lda dbl_timer           ; a 2nd click may still turn inspect into interact
+        bne @noarr
+        lda #0
+        sta arrived
+        jsr on_arrived
+        jmp mainloop
+@noarr:
+        jsr check_pending
+        jmp mainloop
 
 ; =====================================================================================
 ; per-frame work
@@ -746,7 +765,11 @@ update_ui:
         beq :+
         lda #10                 ; hand or item selected: light red cursor
 :       sta $d027
+        lda walk_obj            ; while walking to an object the status line shows
+        cmp #$ff                ; the pending action, not the object under the cursor
+        bne :+
         lda hover
+:       sta sobj
         cmp status_cur
         beq @r
         sta status_cur
@@ -807,7 +830,7 @@ room_status:
         sta statlen
         lda mode
         bne @m
-        lda hover
+        lda sobj
         cmp #$ff
         bne @look
         lda #0                  ; nothing selected, no object: no status line
@@ -828,7 +851,7 @@ room_status:
         lda #<msg_with
         ldy #>msg_with
         jsr stat_addp
-@obj:   ldx hover
+@obj:   ldx sobj
         cpx #$ff
         beq stat_show
         lda O_NAMEL,x
@@ -1028,24 +1051,18 @@ click:
         bne @new
         lda dbl_timer
         beq @new
-        lda #EV_INTERACT
-        sta walk_ev
-        lda #0
+        lda #0                  ; as if the hand had been chosen: "Use <obj>"
         sta dbl_timer
-        rts
+        lda #1
+        jmp set_mode
 @new:   stx dbl_obj
-        ldy mode
-        lda mode_ev,y
-        sta walk_ev
         lda #0
-        cpy #0
+        ldy mode
         bne :+
         lda #DBLCLICK           ; only a plain click can become a double click
 :       sta dbl_timer
-        lda sel_item
-        sta walk_item
-        lda #0
-        jsr set_mode
+        lda #$fe                ; the status line shows the new pending action
+        sta status_cur
         ldx dbl_obj
         lda O_TGX,x
         sta t0
@@ -1110,9 +1127,22 @@ click:
 :       txa
         jmp set_mode
 
+; The pending action runs now: the mode decides it (it stays chosen, and shown, while the
+; player walks), then nothing is chosen any more.
 on_arrived:
+        ldy mode
+        lda mode_ev,y
+        sta walk_ev
+        lda sel_item
+        sta walk_item
         lda walk_obj
         sta active
+        pha
+        lda #$ff
+        sta walk_obj
+        lda #0
+        jsr set_mode
+        pla
         tax
         lda #EV_ARRIVE
         ldy #$ff
@@ -2640,7 +2670,10 @@ unlz:
 ; =====================================================================================
 ; ptr0 = text (screen codes, 0-terminated, $f0 = item name, $f1 = object name)
 say:
-        jsr text_in_ram
+        lda txt_skip            ; a click on a tile or an object closed the text
+        beq :+
+        rts
+:       jsr text_in_ram
         lda #1
         sta in_text
         lda #TEXTROWS
@@ -2713,8 +2746,9 @@ say:
         lda #>TEXTBUF
         sta ptr0+1
 @page:  jsr skip_spaces
-        beq @finish
-        lda #32
+        bne :+
+        jmp @finish
+:       lda #32
         ldx #TEXTROWS*40-1
 :       sta SCRTX,x
         dex
@@ -2768,7 +2802,19 @@ say:
         lda t4
         cmp #TEXTROWS
         bne @line
-@wait:  jsr wait_fire
+@wait:  ldx #0                  ; last page: no more pages and no SAY next in the script
+        jsr skip_spaces
+        bne @more
+        lda more_say
+        bne @more
+        inx
+        bne @last
+@more:  lda #MORECHR            ; more follows: a triangle in the last column
+        sta SCRTX+TEXTROWS*40-1
+@last:  stx lastpg
+        jsr wait_fire
+        lda txt_skip
+        bne @finish
         jmp @page
 @finish:
         lda #0
@@ -2792,11 +2838,28 @@ skip_spaces:
 @r:     cmp #0
         rts
 
+; Wait for a click that turns the page. On the last page (lastpg) a click outside the text
+; window also counts as a click in the room or the bar: it is kept for the main loop, which
+; runs it next, and further texts of the running event are skipped (#86). While more pages
+; follow, every click only turns the page, so a long text is not skipped by accident.
 wait_fire:
 @w:     jsr frame
         lda fire_edge
         beq @w
-        rts
+        lda lastpg
+        beq @r
+        lda topwin              ; a click on the text window only closes it
+        asl
+        asl
+        asl
+        sta t0
+        lda cy
+        cmp t0
+        bcc @r
+        lda #1
+        sta click_pend
+        sta txt_skip
+@r:     rts
 
 ; =====================================================================================
 ; script VM
@@ -2924,7 +2987,17 @@ optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
 op_end: sec
         rts
 op_say: jsr fetchw
+        ldy #0                  ; another SAY next: this text is not the last one
+        lda (sp),y
+        cmp #1
+        beq :+
+        cmp #2
+        beq :+
+        tya
+:       sta more_say
         jsr say
+        lda #0
+        sta more_say
         clc
         rts
 op_set: jsr fetch
@@ -3220,6 +3293,7 @@ random_mod:
 ; tables
 ; =====================================================================================
 .segment "RODATA"
+more_glyph: .byte $00, $7e, $7e, $3c, $3c, $18, $18, $00
 mode_ev: .byte EV_INSPECT, EV_INTERACT, EV_USE     ; walk_ev per mode
 hl_x:                           ; sprite x of bar tile 0-12 (low byte)
 .repeat 13, I
