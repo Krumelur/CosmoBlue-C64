@@ -94,6 +94,14 @@ RAM is scarce, flash is not: the cartridge has 1 MB and reads as fast as RAM. So
 
 One routine, `flash_read`, switches the cartridge on and off. While it is on, the KERNAL ROM is visible, so the raster interrupt goes through the KERNAL's IRQ entry to the engine's handler; interrupts stay on and the text window does not flicker.
 
+## The text window
+
+The room is a multicolor bitmap, but text is drawn in the C64's text mode with the standard font, so it reads well and costs almost nothing. When there is text, the top rows of the screen are in text mode and the rest is the bitmap. Two raster interrupts do the split. The first one, at line 251 below the picture, positions the sprites and, if a window is open, switches to text mode for the next frame. The second one switches back to the bitmap at the end of the window.
+
+That second switch has to be exact. The first line below the window is a *badline*: the VIC chip reads the colours of the next character row and stops the processor from cycle 12 of that line on. Three registers have to change (`$D011` bitmap mode, `$D018` memory, `$D016` multicolor), and all three writes have to land in the short invisible stretch between the right edge of the last window line and cycle 12 of the badline. Too early, and the end of the last text line shows the bitmap; too late, and the processor is stopped until the right edge, so part of the first room line is drawn in the wrong mode. Before #83 the switch landed at a different place in every frame, and one line flickered.
+
+Now the interrupt comes two lines early, waits for the last window line in a short polling loop (which sees the new line 0 to 6 cycles late), then waits a fixed 44 cycles and writes the three registers with values loaded beforehand. The first write lands at cycle 57 to 63 of the last window line, the last at cycle 2 to 8 of the badline. Measured in VICE, the switch stays clean from a first write at cycle 54 to a last write at cycle 11, so there are about three cycles to spare on either side. Sprite fetches at the end of a line only halt the processor in between: for the cursor sprites the writes still land in time. Only if the player's sprites reached up to the window edge could the last write come too late, and then only for that one line. The loop must not cross a memory page (a branch across a page takes one cycle more); the linker checks that.
+
 ## Clicks and the inventory bar
 
 There are no verb buttons for inspect. What a click on an object does depends on how you click:

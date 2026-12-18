@@ -440,19 +440,30 @@ irq_body:
         sta $d019
         lda irqstate
         bne @bottom
-        ; end of the text window: last (empty) window row goes black, then bitmap
-        lda v_d011bm
-        ora #$60
-        sta $d011
-        lda #$08
-        sta $d018
-        lda #$18
-        sta $d016
-        lda wend
+        ; End of the text window (#83). The first line below it (wend+1) is a
+        ; badline: from cycle 12 the VIC stops the CPU at its next read. So the
+        ; three writes must all land in the horizontal border between line wend
+        ; and wend+1: after cycle ~57 of wend, before cycle 12 of wend+1. The poll
+        ; loop sees the new line at cycle 0..6, a fixed delay puts the first write
+        ; at cycle 57..63 and the last one at cycle 2..8 of the badline. Measured
+        ; in VICE: clean from a first write at 54 to a last write at 11. Sprite
+        ; DMA at the line end only halts the CPU in between (see docs/ENGINE.md).
+        lda wend                ; last line of the window (not a badline)
+        cmp $d012
+        bcc @late               ; IRQ held up (should not happen): switch at once
 @w:     cmp $d012
         bne @w
-        lda v_d011bm
+        ldx #8                  ; 41 cycles
+@dl:    dex
+        bne @dl
+        bit $ea                 ; 3
+        .assert >@w = >*, lderror, "IRQ timing loops must not cross a page"
+@late:  lda v_d011bm
+        ldx #$08
+        ldy #$18
         sta $d011
+        stx $d018
+        sty $d016
         lda #1
         sta irqstate
         lda #251
@@ -485,11 +496,11 @@ irq_body:
         asl
         tax
         clc
-        adc #47                 ; IRQ in the middle of the last window row
+        adc #48                 ; IRQ two lines before the end of the window
         sta $d012
         txa
         clc
-        adc #51                 ; first line below the window
+        adc #50                 ; last line of the window
         sta wend
         lda #0
         sta irqstate

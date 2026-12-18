@@ -75,7 +75,7 @@ A session can only start sessions with the same or a cheaper model, so the coord
   | $6A00–$6DE7 | colour buffer |
   | **$6E00–$BFFF** | **free (20.5 KB)**; cartridge while `flash_read` runs |
   | $C000–$FFFF | VIC bank 3: colour screen, text screen, charset, sprites, bitmap |
-- **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 2 or 4 rows). A second IRQ switches back to bitmap mode below the window.
+- **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 2 or 4 rows). A second IRQ switches back to bitmap mode below the window, timed to the cycle so the writes land in the border before the badline (#83, see `docs/ENGINE.md`).
 - **Room position:** rooms are drawn 24 px lower than in Godot (`room(..., shift=24)`) so the text window covers less. `build_game.py` shifts all coordinates from Godot by the same amount.
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
 - **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.
