@@ -231,6 +231,11 @@ walk_ev = $c2               ; event when the player reaches walk_obj: EV_INSPECT
 dbl_timer = $c3             ; frames left in which a 2nd click on dbl_obj is a double click
 dbl_obj = $c4
 hand_mode = $c5             ; 1 = hand tile clicked, the next object gets EV_INTERACT
+lastf = $c6                 ; fctr at the last frame() (#75)
+nfr  = $c7                  ; frames to catch up in this frame()
+mkey_x = $c8                ; MASKROWS was built for this px, py (mkey_ok = 0: rebuild)
+mkey_y = $c9
+mkey_ok = $ca
 
 .import __BSS_RUN__, __BSS_SIZE__
 
@@ -538,14 +543,31 @@ waitframe:
         beq @w
         rts
 
+; One main-loop pass. Walking, the cursor and the double-click timer advance once per
+; frame that has passed since the last call (at most MAXCATCH), so the player keeps his
+; speed when a pass takes longer than a frame, e.g. while furniture hides part of him
+; (#75). Only the sprites are then redrawn less often.
+MAXCATCH = 4
 frame:
-        jsr waitframe
-        lda dbl_timer
+@w:     lda fctr
+        cmp lastf
+        beq @w
+        tax
+        sec
+        sbc lastf
+        stx lastf
+        cmp #MAXCATCH+1
+        bcc :+
+        lda #MAXCATCH
+:       sta nfr
+        jsr read_joy
+@f:     lda dbl_timer
         beq :+
         dec dbl_timer
-:
-        jsr read_joy
+:       jsr move_cursor
         jsr walk_update
+        dec nfr
+        bne @f
         jsr compose_player
         jmp cursor_sprite
 
@@ -569,7 +591,11 @@ read_joy:
 @sf:    sta fire_edge
         lda joy
         sta joyprev
-        ; acceleration
+        rts
+
+; cursor: one frame of movement with acceleration
+move_cursor:
+        lda joy
         and #$0f
         bne @held
         sta hold
@@ -1379,13 +1405,45 @@ compose_player:
         sta fp1
         lda set_hi,x
         sta fp1+1
-        ldy #0
+        jsr occlude
+        lda anym
+        bne @msk
+        ldy #0                  ; nothing in front: plain copy
 @cp:    lda (fp0),y
         sta (fp1),y
         iny
         bne @cp
-        jsr occlude
-        ldx backset
+        jmp @done
+@msk:   ; copy and mask in one pass (#75). MASKROWS holds the inverted mask: 63 bytes
+        ; for the upper sprites (outline at +0, body at +128), 63 for the lower ones
+        ; (+64, +192). Byte 63 of each sprite is never shown.
+        ldy #62
+@m0:    lda (fp0),y
+        and MASKROWS,y
+        sta (fp1),y
+        dey
+        bpl @m0
+        ldy #128+62
+@m2:    lda (fp0),y
+        and MASKROWS-128,y
+        sta (fp1),y
+        dey
+        bmi @m2
+        ldy #64+62
+@m1:    lda (fp0),y
+        and MASKROWS+63-64,y
+        sta (fp1),y
+        dey
+        cpy #63
+        bne @m1
+        ldy #192+62
+@m3:    lda (fp0),y
+        and MASKROWS+63-192,y
+        sta (fp1),y
+        dey
+        cpy #191
+        bne @m3
+@done:  ldx backset
         lda set_slot,x
         sta sptr+4
         clc
@@ -1434,13 +1492,32 @@ compose_player:
         rts
 
 ; mask the sprite set at fp1 with all objects in front of the player
+; MASKROWS: inverted mask (0 = hidden), anym = 1 if any object is in front. It only
+; depends on px, py and which objects are visible, so it is kept until one of them
+; changes (mkey_ok = 0 after a room change or a script, #75).
 occlude:
+        lda mkey_ok
+        beq @new
+        lda px
+        cmp mkey_x
+        bne @new
+        lda py
+        cmp mkey_y
+        bne @new
+        rts
+@new:   lda px
+        sta mkey_x
+        lda py
+        sta mkey_y
+        lda #1
+        sta mkey_ok
         ldx #125
-        lda #0
-        sta anym
+        lda #$ff
 @clr:   sta MASKROWS,x
         dex
         bpl @clr
+        lda #0
+        sta anym
         lda py
         sec
         sbc #39
@@ -1584,14 +1661,14 @@ occlude:
         lsr
         lsr
         tax
-        lda expand,x
-        ora MASKROWS,y
+        lda expandinv,x
+        and MASKROWS,y
         sta MASKROWS,y
         lda mb0
         and #$0f
         tax
-        lda expand,x
-        ora MASKROWS+1,y
+        lda expandinv,x
+        and MASKROWS+1,y
         sta MASKROWS+1,y
         lda mb1
         lsr
@@ -1599,8 +1676,8 @@ occlude:
         lsr
         lsr
         tax
-        lda expand,x
-        ora MASKROWS+2,y
+        lda expandinv,x
+        and MASKROWS+2,y
         sta MASKROWS+2,y
         lda mri
         clc
@@ -1619,51 +1696,7 @@ occlude:
 @next:  ldx oi
         inx
         jmp @obj
-@apply: lda anym
-        bne @ap
-        rts
-@ap:    ldx #0
-        ldy #0
-@a1:    lda MASKROWS,x
-        eor #$ff
-        sta u0
-        lda (fp1),y
-        and u0
-        sta (fp1),y
-        tya
-        ora #128
-        tay
-        lda (fp1),y
-        and u0
-        sta (fp1),y
-        tya
-        and #$7f
-        tay
-        iny
-        inx
-        cpx #63
-        bne @a1
-        ldy #64
-@a2:    lda MASKROWS,x
-        eor #$ff
-        sta u0
-        lda (fp1),y
-        and u0
-        sta (fp1),y
-        tya
-        ora #128
-        tay
-        lda (fp1),y
-        and u0
-        sta (fp1),y
-        tya
-        and #$7f
-        tay
-        iny
-        inx
-        cpx #126
-        bne @a2
-        rts
+@apply: rts
 
 ; =====================================================================================
 ; rooms
@@ -2011,6 +2044,8 @@ text_in_ram:
 ; A/X = condition (lo/hi) that changed, or $ff/$ff = apply all true ones (room load)
 ; Patch table: condition word, patch address; ends with $ffff.
 patches_update:
+        ldy #0                  ; visibility may have changed: rebuild the mask
+        sty mkey_ok
         sta c_lo
         stx c_hi
         lda RD_PATCH
@@ -2968,9 +3003,9 @@ maprow_hi:
 .repeat 46, r
         .byte >(WALKMAP + 1 + (r+1)*MAPW)
 .endrepeat
-expand:
+expandinv:                      ; 4 mask bits -> 4 pixel pairs, inverted
 .repeat 16, n
-        .byte ((n & 8) * 24) | ((n & 4) * 12) | ((n & 2) * 6) | ((n & 1) * 3)
+        .byte <~(((n & 8) * 24) | ((n & 4) * 12) | ((n & 2) * 6) | ((n & 1) * 3))
 .endrepeat
 bmrow_lo:
 .repeat 25, r

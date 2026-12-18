@@ -127,6 +127,12 @@ The bar fills the bottom three character rows (rows 22–24) of the bitmap: **13
 
 Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (`icon_tile()` in [tools/build_game.py](../tools/build_game.py)) stores each tile as 72 bitmap bytes, 9 screen bytes and 9 colour bytes.
 
+## Walking behind furniture
+
+Every frame the engine copies the player's four sprites (256 bytes) and cuts out what furniture in front of him hides. Building that mask from the object masks is the expensive part: up to about 15,000 cycles when a chair or table covers him, of the roughly 17,000 a frame leaves for the main loop. Before #75 the player moved one step per pass of the main loop, so when a pass took two frames he walked at half speed behind furniture.
+
+Now walking, the cursor and the double-click timer advance once for every frame that has passed (`fctr`), up to four at a time; only the sprites are then redrawn less often, which is hard to see. The mask is kept until the player's pixel position or the visible objects change (it does not depend on the walking animation or on fractions of a pixel), and the copy and the mask are done in one pass with an inverted mask. Measured in VICE behind the living-room chairs: about 5,700 cycles for a frame that reuses the mask and 15,000 to 17,700 for one that rebuilds it, instead of 19,000 to 20,000 before; behind the couch 4,300 and 8,400 instead of 20,000 to 21,700.
+
 ## Path finding
 
 The walk area of a room is a grid of 40×44 cells. A cell is 4 multicolor pixels wide and 4 lines high, so the grid covers the whole room picture. The build marks every cell whose center lies inside Godot's navigation polygon as walkable.
