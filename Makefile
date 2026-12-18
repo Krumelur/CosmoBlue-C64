@@ -9,6 +9,7 @@
 #   make deploy     send the game to a C64 Ultimate over the network and run it (dev build)
 #                   make game/deploy TUTORIAL=1: the release build, with the tutorial
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
+#   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
 # The rooms are rendered from the Godot working copy in godot/.
@@ -97,3 +98,22 @@ clean:
 	rm -rf build
 
 .PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy
+
+# Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
+MUSIC_TUNE = src/music/cosmo.tune
+build/cosmoblue_theme.sid: $(MUSIC_TUNE) src/music/player.s src/music/psid.s src/music/psid.cfg src/music/loadaddr.s tools/sidtune.py
+	mkdir -p build/gen build/music
+	python3 tools/sidtune.py $(MUSIC_TUNE) build/gen/music_data.s
+	ca65 -I build/gen -o build/music/player.o src/music/player.s
+	ca65 -o build/music/psid.o src/music/psid.s
+	ca65 -o build/music/loadaddr.o src/music/loadaddr.s
+	ld65 -C src/music/psid.cfg -o build/music/theme.bin -m build/music/theme.map build/music/loadaddr.o build/music/psid.o build/music/player.o
+	python3 tools/sidtune.py $(MUSIC_TUNE) build/gen/music_data.s --psid build/music/theme.bin $@
+
+music: build/cosmoblue_theme.sid
+
+# Records the tune with vsid in real time (one loop and a bit) to build/cosmoblue_theme.mp3.
+music-mp3: build/cosmoblue_theme.sid
+	tools/render_sid.sh $< 101 build/cosmoblue_theme
+
+.PHONY: music music-mp3
