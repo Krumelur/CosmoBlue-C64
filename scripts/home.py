@@ -215,16 +215,9 @@ def _(s):
     s.default()
 
 
-@KITCHEN.on_arrive("Fridge")
-def _(s):
-    s.default()
-
-
-@KITCHEN.on_arrive()
-def _(s):
-    with s.if_not(TUT):
-        s.end()                # during the tutorial only the fridge reacts
-    s.default()
+# kitchen.gd:21-22 arrives silently at every other object during the tutorial; there the
+# player then picks inspect or interact and gets the tutorial lines below. On the C64 the
+# click already carries the action, so arriving runs it (otherwise nothing would happen).
 
 
 @KITCHEN.on_inspect("Fridge")

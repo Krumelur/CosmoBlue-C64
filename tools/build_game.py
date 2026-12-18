@@ -312,6 +312,9 @@ def load_object_ids(rd):
 
 
 # ------------------------------------------------------------------ main -----------------
+START_ROOM_NAME, START_MARKER_NAME = "Bedroom", "DefaultPlayerPosition"
+
+
 def ensure_project():
     if not os.path.exists(os.path.join(GODOT_PROJECT, "project.godot")):
         raise SystemExit(f"Godot project not found at {GODOT_PROJECT}")
@@ -619,8 +622,11 @@ def main():
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
     out.append(f"ROOMBUF = ${ROOMBUF:04x}")
     out.append(f"ROOMEND = ${ROOMEND:04x}")
-    out.append(f"START_ROOM = 0")
-    out.append(f"START_MARKER = {marker_index(GAME.rooms[0].name, 'MarkerDefault')}")
+    # A new game starts in the bedroom at its first marker (ingame_main.gd:150 loads
+    # HomeOnPlanetEarth/Bedroom; room.gd:211 puts the player at the first Marker2D).
+    start = room_by_name[START_ROOM_NAME]
+    out.append(f"START_ROOM = {GAME.rooms.index(start)}")
+    out.append(f"START_MARKER = {marker_index(START_ROOM_NAME, START_MARKER_NAME)}")
     out.append(f"NUM_FLAGS = {max(1, len(GAME.flags))}")
     out.append(f"NUM_VARS = {max(1, len(GAME.vars))}")
     out.append("var_init:                  ; start values of the variables (VARS)")

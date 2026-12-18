@@ -62,6 +62,13 @@ v = Vice("build/cosmoblue.crt")
 v.wait(4)
 shot(v, "intro")
 finish_text(v)
+# A new game starts in the bedroom (ingame_main.gd:150): its intro, then to the living room
+# (the click point of the door is HIT[("Bedroom", "DoorToLivingRoom")] below).
+v.click(87, 110)
+wait_walk(v)
+v.wait(2.5)
+shot(v, "living_intro")
+finish_text(v)
 v.cursor(210, 76 + L)          # pointing at the phone: "Look at phone"
 v.wait(0.4)
 shot(v, "status_look")
