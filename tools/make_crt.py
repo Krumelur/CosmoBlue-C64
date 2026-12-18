@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
-  make_crt.py <engine.bin> <labels> <room blocks...> [--mg <mini-game blocks...>] <out.crt>
+  make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
   bank 0, ROML   unused
-  bank 1...      the engine image (RAM image from $0800, copied there at boot), then the
+  bank 1...      the engine image (RAM image from $0800, copied there at boot), the music
+                 service (#72, RAM image from $7200, also copied at boot), then the
                  room blocks one after the other. Every block starts on a 256 byte page and
                  may run on into the next bank. The engine's room_dir table (bank and
                  page per room) is patched into the engine image here. The engine reads
@@ -22,6 +23,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BANKS, BANK = 64, 0x4000
 ENGINE_BASE = 0x0800
+MUSIC_BASE = 0x7200                 # the music service (#72, src/music/music.cfg)
 
 
 def pages(n):
@@ -36,10 +38,11 @@ def label(lbl_file, name):
     raise SystemExit(f"label {name} not found in {lbl_file}")
 
 
-def build_boot(engine_pages):
+def build_boot(engine_pages, music_pages):
     out = os.path.join(ROOT, "build", "boot.bin")
     obj = os.path.join(ROOT, "build", "boot.o")
-    subprocess.run(["ca65", "-D", f"ENGINE_PAGES={engine_pages}", "-o", obj,
+    subprocess.run(["ca65", "-D", f"ENGINE_PAGES={engine_pages}", "-D", f"MUSIC_PAGES={music_pages}",
+                    "-D", f"MUSIC_HI={MUSIC_BASE >> 8}", "-o", obj,
                     os.path.join(ROOT, "src", "engine", "boot.s")], check=True)
     subprocess.run(["ld65", "-C", os.path.join(ROOT, "src", "engine", "boot.cfg"), "-o", out, obj],
                    check=True)
@@ -70,6 +73,11 @@ def crt(banks, name):
 def main():
     eng_path, lbl, *blocks, out_path = sys.argv[1:]
     rooms, mgs = blocks, []
+    music = b""
+    if "--music" in blocks:                 # the music service (#72), copied to MUSIC_BASE at boot
+        i = blocks.index("--music")
+        music = open(blocks[i + 1], "rb").read()
+        del blocks[i:i + 2]
     if "--mg" in blocks:
         i = blocks.index("--mg")
         rooms, mgs = blocks[:i], blocks[i + 1:]
@@ -88,6 +96,9 @@ def main():
     epages = pages(len(engine))
     eng_at = pos
     pos += epages * 256
+    mpages = pages(len(music))
+    if mpages:
+        put(music)                          # right after the engine: the boot code copies both
     for i, r in enumerate(rooms):
         data = open(r, "rb").read()
         at = put(data)
@@ -104,11 +115,11 @@ def main():
     flash[eng_at:eng_at + len(engine)] = engine
     if pos > len(flash):
         raise SystemExit(f"cartridge full: {pos} bytes")
-    flash[0x2000:0x4000] = build_boot(epages)
+    flash[0x2000:0x4000] = build_boot(epages, mpages)
     used = (pos + BANK - 1) // BANK
     banks = [flash[b * BANK:(b + 1) * BANK] for b in range(used)]
     open(out_path, "wb").write(crt(banks, "COSMO BLUE 64"))
-    print(f"{out_path}: engine {len(engine)} bytes ({epages} pages), {len(rooms)} rooms, "
+    print(f"{out_path}: engine {len(engine)} bytes ({epages} pages), music {len(music)} bytes, {len(rooms)} rooms, "
           f"{len(mgs)} mini-games, {pos} of {BANKS * BANK} bytes used ({used} of {BANKS} banks)")
 
 

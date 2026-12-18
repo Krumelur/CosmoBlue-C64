@@ -8,7 +8,6 @@
 #   make vmtest     script VM test of the game state commands in VICE
 #   make deploy     send the game to a C64 Ultimate over the network and run it (dev build)
 #                   make game/deploy TUTORIAL=1: the release build, with the tutorial
-#   make intro      build/cosmoblue_intro.crt: boots into the intro (intro-game, intro-deploy)
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
 #
@@ -45,7 +44,7 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard art/font/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 
 $(CRT): $(GAME_DEPS)
 	./build.sh
@@ -70,19 +69,6 @@ fullinv-game: fullinv
 
 fullinv-deploy: fullinv
 	tools/c64u.sh crt build/cosmoblue_fullinv.crt
-
-# Test build for issue #20: boots into the intro (then the game) as build/cosmoblue_intro.crt.
-INTRO_CRT = build/cosmoblue_intro.crt
-$(INTRO_CRT): $(GAME_DEPS)
-	CA65FLAGS="-D INTRO_TEST" SKIP_TUTORIAL=1 CRT_OUT=$@ ./build.sh
-
-intro: $(INTRO_CRT)
-
-intro-game: $(INTRO_CRT)
-	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(INTRO_CRT) &
-
-intro-deploy: $(INTRO_CRT)
-	tools/c64u.sh crt $(INTRO_CRT)
 
 gametest: $(CRT)
 	$(PY) tools/story_test.py
@@ -111,7 +97,7 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy intro intro-game intro-deploy
+.PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune

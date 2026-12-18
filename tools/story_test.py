@@ -59,7 +59,14 @@ def mode(v, want, what):
 
 
 v = Vice("build/cosmoblue.crt")
-v.wait(4)
+v.wait(2)
+shot(v, "load_screen")
+v.fire()                       # skips the load screen (#17)
+v.wait(3)
+shot(v, "title")
+v.fire()                       # skips the intro (#20)
+v.wait(3)
+shot(v, "menu")
 v.fire()                       # main menu (#17): the cursor starts on "Start New Game"
 v.wait(3)
 shot(v, "intro")

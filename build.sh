@@ -7,6 +7,12 @@ cd "$(dirname "$0")"
 rm -f build/gen/room_*.bin build/gen/mg_*.bin
 ca65 -g $CA65FLAGS -I build/gen -I src/minigames --bin-include-dir build -o build/game.o src/engine/main.s
 ld65 -C build/gen/game.cfg -o build/engine.bin -m build/game.map -Ln build/game.lbl build/game.o
+# the music service (#72): player, tune and entry points at $7200 (src/music/music.cfg)
+.venv/bin/python tools/sidtune.py src/music/cosmo.tune build/gen/music_data.s
+ca65 -g -I build/gen -I src/minigames -o build/gen/mus_player.o src/music/player.s
+ca65 -g -I build/gen -I src/minigames -o build/gen/mus_service.o src/music/service.s
+ld65 -C src/music/music.cfg -o build/gen/music.bin -m build/gen/music.map -Ln build/gen/music.lbl \
+     build/gen/mus_service.o build/gen/mus_player.o
 # mini-games (#28): one block each, linked to run at MG_BASE (src/minigames/mgapi.inc)
 MGS=""
 while read -r id name src data; do
@@ -20,4 +26,4 @@ while read -r id name src data; do
          -Ln "build/gen/mg_$id.lbl" "build/gen/mg_$id.o"
     MGS="$MGS build/gen/mg_$id.bin"
 done < build/gen/minigames.txt
-.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl build/gen/room_*.bin --mg $MGS "${CRT_OUT:-build/cosmoblue.crt}"
+.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS "${CRT_OUT:-build/cosmoblue.crt}"

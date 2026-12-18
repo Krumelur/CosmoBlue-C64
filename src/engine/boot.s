@@ -3,9 +3,11 @@
 ; mode: this 8K appear at $e000 and the CPU sees RAM only at $0000-$0fff.
 ; The boot code copies a small stub to $0100 and runs it there. The stub switches to
 ; 16K mode, initialises the I/O like the KERNAL, copies the engine image (banks 1..,
-; from $8000) to $0800, turns the cartridge off and starts the engine at $0800.
+; from $8000) to $0800 and the music service (#72), which follows it on the cartridge,
+; to MUSIC_HI*256 ($7200), turns the cartridge off and starts the engine at $0800.
 ;
-; ENGINE_PAGES (number of 256 byte pages of the engine image) is set by tools/make_crt.py.
+; ENGINE_PAGES and MUSIC_PAGES (256 byte pages of the two images) and MUSIC_HI are set
+; by tools/make_crt.py.
 ; =====================================================================================
 .import __STUB_LOAD__, __STUB_RUN__, __STUB_SIZE__
 
@@ -53,7 +55,17 @@ stub:
         lda #$08
         sta dst+1
         ldx #ENGINE_PAGES
-        ldy #0
+        jsr copy
+        lda #MUSIC_HI           ; the music service follows the engine on the cartridge
+        sta dst+1
+        ldx #MUSIC_PAGES
+        jsr copy
+        lda #$04                ; cartridge off: RAM everywhere
+        sta EF_CTRL
+        jmp $0800
+
+; X pages from src (banks from 'bank' on) to dst
+copy:   ldy #0
 @l:     lda (src),y
         sta (dst),y
         iny
@@ -70,9 +82,7 @@ stub:
         sta EF_BANK
 @n:     dex
         bne @l
-        lda #$04                ; cartridge off: RAM everywhere
-        sta EF_CTRL
-        jmp $0800
+        rts
 bank:   .byte 0
 
 .segment "VECTORS"

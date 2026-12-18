@@ -19,7 +19,8 @@
 ;          $6680 text buffer, $6880 text source $E000 bitmap
 ;          $6A00 colour buffer
 ;          $6E00 global game state (STATE, 1 KB): flags, variables, object states
-;          $7200-$BFFF free (19.5 KB). While flash_read runs, $8000-$BFFF is the
+;          $7200 music service (#72, src/music/service.s, MUS_* in mgapi.inc)
+;          $7A00-$BFFF free (17.5 KB). While flash_read runs, $8000-$BFFF is the
 ;          cartridge, so nothing the IRQ uses may live there.
 ;          $4000-$61FF is the scratch buffer for the packed pictures on a room change.
 ; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
@@ -357,8 +358,13 @@ start:
         inx
         bne @stit
 @stdn:  stx ninv
-        lda #MG_MENU            ; the main menu (#17) returns on "Start New Game"
-        jsr run_minigame        ; (the intro, #20, will come next)
+        ; start flow as in the original (docs/ENGINE.md): load screen and intro (#20,
+        ; which starts the music, #72), main menu (#17, returns on "Start New Game")
+        lda #MG_INTRO
+        jsr run_minigame
+        lda #MG_MENU
+        jsr run_minigame
+        jsr MUS_STOP            ; the music ends when the game starts
         lda #START_ROOM
         ldx #START_MARKER
         jsr load_room
@@ -410,6 +416,7 @@ irq_body:
         sta $d012
         jmp @done
 @bottom:
+        jsr MUS_TICK            ; the music (#72), if it plays
         ldx #0
         ldy #0
 @sl:    lda sx_lo,x
@@ -2954,12 +2961,10 @@ run_minigame:
         jsr waitframe           ; the IRQ turns the sprites off
         sei
         lda #0
-        sta $d01a
         sta $d015
         lda #$0b                ; screen off while the block is copied
         sta $d011
-        lda #$ff
-        sta $d019
+        jsr MUS_IRQ_ON          ; only the music's IRQ (#72): it plays on meanwhile
         pla
         asl
         tax
@@ -2987,6 +2992,7 @@ run_minigame:
         sta MG_ZPSAVE,x
         inx
         bne @sv
+        sei
         jsr MG_ENTRY
         sei
         cld

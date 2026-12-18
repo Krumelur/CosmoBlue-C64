@@ -20,6 +20,7 @@
 .ifndef MUS_ZP
 MUS_ZP = $fb
 .endif
+        .exportzp MUS_ZP
 
 SID     = $d400
 

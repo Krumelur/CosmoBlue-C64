@@ -13,7 +13,7 @@
 ; the room script reacts to the result whenever it tests the flag.
 ;
 ; The mini-game may use:
-;   - RAM $4000-$6CFF (MG_BASE-MG_END) and $7200-$BFFF; zero page $02-$FF (restored
+;   - RAM $4000-$6CFF (MG_BASE-MG_END) and $7A00-$BFFF (MG_HI); zero page $02-$FF (restored
 ;     after the return, but the helpers below use their own addresses, see MG_ZP_*)
 ;   - VIC bank 3 ($C000-$FFF9) as it likes; the engine's helpers expect the
 ;     charset at $C800 and the cursor sprites in slots 48 and 57 ($CC00, $CE40), so
@@ -23,7 +23,13 @@
 ;     MG_FLASH_READ with interrupts on: that maps the KERNAL in, so the IRQ goes
 ;     through the KERNAL entry and ($0314); point $0314 at a handler that ends with
 ;     PLA/TAY/PLA/TAX/PLA/RTI (the engine restores $0314 afterwards).
-; Not: $6D00-$71FF (saved zero page, game state), $0200-$03FF, the stack below its own.
+; Not: $6D00-$71FF (saved zero page, game state), $7200-$79FF (the music service, #72),
+; $0200-$03FF, the stack below its own.
+;
+; Music (#72): the music service at MUS_BASE plays the one tune of the game (MUS_* below).
+; A program in which it may play (the intro, the main menu) calls MUS_TICK once per
+; frame from its own IRQ, and MUS_IRQ_ON instead of SEI while it has no IRQ of its own
+; (switching screens, MG_FLASH_READ), so the music plays on without a gap.
 ;
 ; Block layout: MG_BASE: .word length of the resident part (from MG_BASE, this word
 ; included); MG_ENTRY: the code. Anything after the resident part stays on the
@@ -34,6 +40,7 @@ MG_BASE     = $4000
 MG_ENTRY    = $4002
 MG_END      = $6D00         ; resident part and its RAM end below this
 MG_ZPSAVE   = $6D00         ; the engine's zero page while a mini-game runs
+MG_HI       = $7A00         ; free RAM up to $BFFF (cartridge while MG_FLASH_READ runs)
 
 ; ---- jump table (fixed addresses; JSR to them) ---------------------------------------
 MG_READJOY   = $0803        ; -> A = joystick bits of both ports (1 up, 2 down, 4 left,
@@ -66,3 +73,14 @@ MG_ZP_FLSRC = $b9           ; MG_FLASH_READ: source, destination, length, and $b
 MG_ZP_FLDST = $bb           ;    $c1 (the block's place on the cartridge: keep them)
 MG_ZP_FLLEN = $bd
 MG_ZP_FREE  = $e0           ; $e0-$ff: used by no helper
+
+; ---- music service (#72, src/music/service.s): RAM $7200-$79FF, JSR to them ----------
+MUS_BASE     = $7200
+MUS_TICK     = $7200        ; once per frame from the active raster IRQ: plays a frame if
+                            ;    the music is on. A, X, Y and the zero page kept
+MUS_IRQ_ON   = $7203        ; the music's own raster IRQ (line 251, through $FFFE and
+                            ;    ($0314)) while a program has none; returns with CLI.
+                            ;    Keep the I/O mapped in ($01 = $35/$37) while it runs
+MUS_START    = $7206        ; start the tune from the beginning (A, X, Y changed)
+MUS_STOP     = $7209        ; stop; the voices fade with their release (A, X, Y changed)
+MUS_END      = MG_HI

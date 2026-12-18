@@ -16,6 +16,7 @@ The title theme of Cosmo Blue 64 is an original tune **composed by Claude** (Ant
 
 - `mus_init` starts the tune, `mus_play` is called once per frame (50 Hz), `mus_stop` releases all voices and stops.
 - Player, tune and state are one segment `MUSIC` (about 1.8 KB with this tune). It must live outside $8000–$BFFF in the game, because the IRQ that calls it also runs while `flash_read` has the cartridge there.
+- In the game, `service.s` wraps the player as one shared service at $7200–$79FF (`music.cfg`; the boot code copies it there): `MUS_TICK` (once per frame from whatever raster IRQ is active), `MUS_IRQ_ON` (a music-only raster IRQ while a program has none), `MUS_START`, `MUS_STOP`. See `src/minigames/mgapi.inc` and docs/ENGINE.md, "Start flow and music". The intro starts it, it plays on in the main menu, the engine stops it when the game starts.
 - Zero page: `MUS_ZP` and `MUS_ZP+1` (default $FB/$FC), used only inside the player calls.
 - Each note gets a hard restart (gate off and ADSR 0 two frames before it), so attacks sound the same every time.
 - Per frame and voice: wave table step (waveform and note: arpeggios, drums), vibrato, pulse width sweep, filter cutoff sweep. One filter for the whole SID: voices whose instrument has a cutoff are routed through it.

@@ -1,8 +1,10 @@
 ; =====================================================================================
-; Main menu (#17): the title screen the cartridge boots into.
+; Main menu (#17): the title screen, after the load screen and the intro.
 ; Port of godot/scenes/main_menu/main_menu.tscn and main_menu.gd, static (the raster
 ; bars belong to the intro, #20). A program in the mini-game frame (#28): the engine
-; starts it at boot (src/engine/main.s, start) and loads the first room when it returns.
+; starts it at boot after the load screen and the intro (src/minigames/intro.s) and
+; starts the game when it returns. The music (#72) plays on: the menu calls MUS_TICK
+; from its IRQ and uses the music IRQ (MUS_IRQ_ON) while it fetches from the cartridge.
 ;
 ; Buttons as in the original, "Enter Code" in the place of "Continue Game", no
 ; "Language" (English only):
@@ -49,21 +51,12 @@ page    = MG_ZP_FREE+18
 hp      = MG_ZP_FREE+19     ; word
 cnt     = MG_ZP_FREE+21
 ntext   = MG_ZP_FREE+22     ; texts drawn: MN_NTEXT, or MN_ALLTEXT with the hint
-bt      = MG_ZP_FREE+23     ; boot screen: record pointer (word)
-cur     = MG_ZP_FREE+25     ; cursor address (word)
-curon   = MG_ZP_FREE+27     ; cursor shown at all
-blink   = MG_ZP_FREE+28     ; frames to the next blink, phase (bit 0: block shown)
-phase   = MG_ZP_FREE+29
-bflags  = MG_ZP_FREE+30
-CURCHR  = $1e               ; screen code that becomes the cursor block (no reverse font)
-BLINK   = 20                ; frames per blink phase, like the KERNAL
 
 .segment "HEADER"
         .word mg_end - MG_BASE  ; resident part: code and RODATA (not CART)
 
 .segment "CODE"
         .assert * = MG_ENTRY, lderror, "entry"
-        jsr boot_screen
         sei
         lda #0
         sta $d020
@@ -134,171 +127,10 @@ loop:   jsr MG_WAITFRAME
         sta $d019
         rts
 
-; The fake C64 boot screen of the original (load_screen.gd): header, READY., the LOAD
-; command typed, searching, loading, RUN; text mode in the real colours. Fire skips it.
-boot_screen:
-        lda #0
-        sta $d01a
-        sta $d015
-        lda #$0b
-        sta $d011
-        lda #14                 ; light blue on blue, light blue border
-        sta $d020
-        lda #6
-        sta $d021
-        ldx #0
-@cl:    lda #32
-        sta SCRTX,x
-        sta SCRTX+$100,x
-        sta SCRTX+$200,x
-        sta SCRTX+$2e8,x
-        lda #14
-        sta COLRAM,x
-        sta COLRAM+$100,x
-        sta COLRAM+$200,x
-        sta COLRAM+$2e8,x
-        inx
-        bne @cl
-        lda #$ff                ; the cursor block
-        ldx #7
-:       sta CHARS+CURCHR*8,x
-        dex
-        bpl :-
-        lda #0
-        sta curon
-        lda #<SCRTX
-        sta cur
-        lda #>SCRTX
-        sta cur+1
-        lda #<mn_boot
-        sta bt
-        lda #>mn_boot
-        sta bt+1
-        lda #$12                ; text screen $C400, font $C800
-        sta $d018
-        lda #$08
-        sta $d016
-        lda #$1b
-        sta $d011
-@rec:   ldy #1
-        lda (bt),y
-        cmp #$ff
-        bne :+
-        rts
-:       jsr cur_off
-        ldy #0                  ; tp: where the line goes
-        lda (bt),y
-        sta tp
-        iny
-        lda (bt),y
-        sta tp+1
-        ldy #4
-        lda (bt),y
-        sta bflags
-        ldy #6
-@ch:    lda (bt),y
-        beq @eol
-        sty tmp
-        ldy #0
-        sta (tp),y
-        inc tp
-        bne :+
-        inc tp+1
-:       lda bflags
-        lsr
-        bcc @nx                 ; not typed: the whole line at once
-        lda tp
-        sta cur
-        lda tp+1
-        sta cur+1
-        lda #1
-        sta curon
-        jsr cur_reset
-        lda #MN_BOOT_CHAR
-        jsr bwait
-        bcs @end
-@nx:    ldy tmp
-        iny
-        bne @ch
-@eol:   iny                     ; length of the record
-        sty tmp
-        lda tp                  ; the cursor was at the end of the line (if at all)
-        sta cur
-        lda tp+1
-        sta cur+1
-        jsr cur_off
-        ldy #2                  ; the cursor goes to the next line
-        lda (bt),y
-        sta cur
-        iny
-        lda (bt),y
-        sta cur+1
-        lda bflags
-        lsr
-        lsr
-        and #1
-        sta curon
-        jsr cur_reset
-        ldy #5                  ; the pause after the line
-        lda (bt),y
-        pha
-        lda bt                  ; next record
-        clc
-        adc tmp
-        sta bt
-        bcc :+
-        inc bt+1
-:       pla
-        jsr bwait
-        bcs @end
-        jmp @rec
-@end:   rts
-
-; A = frames to wait (0: none) with the cursor blinking. C = 1: fire pressed.
-bwait:  tax
-        beq @r
-@f:     txa
-        pha
-        jsr MG_WAITFRAME
-        dec blink
-        bne :+
-        lda #BLINK
-        sta blink
-        lda phase
-        eor #1
-        sta phase
-:       jsr cur_draw
-        jsr MG_READJOY
-        pla
-        tax
-        bcs @x
-        dex
-        bne @f
-@r:     clc
-@x:     rts
-
-cur_reset:
-        lda #BLINK
-        sta blink
-        lda #1
-        sta phase
-cur_draw:
-        lda curon
-        and phase
-        beq cur_off
-        lda #CURCHR
-        .byte $2c               ; skip the next instruction
-cur_off:
-        lda #32
-        ldy #0
-        sta (cur),y
-        rts
-
 ; The menu: bitmap and colours from the cartridge, the texts, VIC and IRQ.
 menu_screen:
-        sei
+        jsr MUS_IRQ_ON          ; only the music's IRQ while the screen is fetched
         lda #0
-        sta $d01a
         sta $d015
         lda #$0b
         sta $d011
@@ -326,6 +158,7 @@ menu_screen:
         lda #$08                ; hires bitmap at $E000, colours at $C000
         sta $d018
         sta $d016
+        sei
         lda #<irq
         sta $fffe
         lda #>irq
@@ -363,17 +196,14 @@ fl_go8000:
 fl_go:  sty MG_ZP_FLLEN+1
         sta MG_ZP_FLDST
         stx MG_ZP_FLDST+1
-        jmp MG_FLASH_READ       ; with interrupts off: it maps the KERNAL in
+        jmp MG_FLASH_READ       ; IRQs through ($0314): the music IRQ
 
 ; About: the pages in text mode, fire turns the page; after the last one back.
 about:  lda #0
         sta page
-@pg:    sei
+@pg:    jsr MUS_IRQ_ON          ; the music plays on, the page comes from the cartridge
         lda #0
-        sta $d01a
         sta $d015
-        lda #$ff
-        sta $d019
         lda #$0b
         sta $d011
         ldy page
@@ -693,6 +523,7 @@ irq:    pha
         bcc :+
         ldx #0
 :       stx bob
+        jsr MUS_TICK            ; the music (#72), once per frame; keeps A, X, Y
         lda #I_BAND2
         ldx #1
 @next:  sta $d012

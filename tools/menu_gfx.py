@@ -71,40 +71,6 @@ C64_SECTION = ["", "= C64 Version =",
                "Ported to the C64 by Claude Code (AI), github.com/Krumelur/CosmoBlue-C64"]
 
 
-# Fake C64 boot screen (godot/scenes/LoadScreen/load_screen.tscn and load_screen.gd), shown
-# before the menu. Rows and columns as on a real C64 after power-on, with the original's
-# header; then the original's lines: (row, typed, delay in s after the line, cursor after).
-# Typed lines: 0.15 s per char (load_screen.gd char_delay). As on a real C64 there is an
-# empty line after the LOAD command, and no cursor while it searches and loads.
-BOOT_HEADER = ["*** CHILDHOOD MEMORIES 1986 ****",
-               "64K RAM SYSTEM  38911 BASIC BYTES FREE"]
-BOOT_LINES = [(5, False, 0.0, True, "READY."),
-              (6, True, 0.0, False, 'LOAD "COSMO BLUE",8,1'),
-              (8, False, 1.0, False, "SEARCHING FOR COSMO BLUE"),
-              (9, False, 2.5, False, "LOADING"),
-              (10, False, 0.0, True, "READY."),
-              (11, True, 1.5, True, "RUN")]
-BOOT_CHAR_FRAMES = 8        # 0.15 s at 50 Hz (7.5)
-
-
-def boot_records():
-    """-> assembler lines: per line .word screen address, cursor after; .byte flags
-    (bit 0 typed, bit 1 cursor after), frames to wait; screen codes, 0. $ff,$ff ends."""
-    recs = [(1, 4, False, 0.0, False, BOOT_HEADER[0]),        # centred like the original's
-            (3, 1, False, 0.0, False, BOOT_HEADER[1])]        # BootHeader label
-    recs += [(r, 0, ani, d, cur, t) for r, ani, d, cur, t in BOOT_LINES]
-    out = ["mn_boot:"]
-    for row, col, ani, delay, cur, text in recs:
-        assert col + len(text) <= 40
-        addr = 0xC400 + row * 40 + col
-        nxt = 0xC400 + (row + 1) * 40
-        out.append(f"  .word ${addr:04x}, ${nxt:04x}")
-        out.append(f"  .byte {int(ani) | int(cur) << 1}, {round(delay * 50)}, {by(scr(text) + [0])}")
-    out.append("  .byte $ff, $ff")
-    out.append(f"MN_BOOT_CHAR = {BOOT_CHAR_FRAMES}")
-    return out
-
-
 def scr(text):
     """Text -> screen codes (charset 2), with the e acute as ACUTE_E."""
     out = []
@@ -374,7 +340,6 @@ def main():
     for s in sprites:
         lines.append(f"  .byte {by(s + [0])}")
 
-    lines += boot_records()
     pages = about_pages()
     lines.append(f"MN_NPAGES = {len(pages)}")
     lines.append(".segment \"CART\"")

@@ -8,6 +8,12 @@
 ; flashes every 15 seconds. The intro ends after 118 s (the length of the original's
 ; music, intro_timing.ogg) or with a click.
 ;
+; Start flow (docs/ENGINE.md): the engine starts this program once at boot. It first
+; shows the original's fake C64 load screen (godot/scenes/LoadScreen/: its header,
+; LOAD "COSMO BLUE",8,1 typed, searching, loading, RUN; fire skips it), then the intro.
+; The music (#72, src/music/) starts with the intro and plays on in the main menu: this
+; program calls MUS_TICK from its own IRQ, the engine keeps it going in between.
+;
 ; Screen (VIC bank 3):
 ;   rows 0-16   multicolor bitmap $E000, colours $C000/$D800: the title picture
 ;   row 17      hires text: the subtitle in the C64 font (purple)
@@ -80,14 +86,26 @@ rnd     = $fa
 stopp   = $fb               ; shuttle top this frame
 cnt     = $fc
 sidx    = $fd
+; the load screen's, before the intro's
+b_tp    = $e0               ; where the line goes (word)
+b_bt    = $e2               ; record pointer (word)
+b_cur   = $e4               ; cursor address (word)
+b_curon = $e6               ; cursor shown at all
+b_blink = $e7               ; frames to the next blink
+b_phase = $e8               ; bit 0: block shown
+b_flags = $e9
+b_tmp   = $ea
+BT_SCR    = $C400           ; the load screen's text screen
+BT_CURCHR = $1e             ; screen code that becomes the cursor block (no reverse font)
+BT_BLINK  = 20              ; frames per blink phase, like the KERNAL
 
 .segment "HEADER"
         .word mg_end - MG_BASE  ; resident part
 
 .segment "CODE"
         .assert * = MG_ENTRY, lderror, "entry"
+        jsr boot_screen         ; the load screen first (#17); fire skips it
         sei
-        ; jsr music_start       ; (#72) the intro's music, from the start to the end
         lda #$0b
         sta $d011
         lda #0
@@ -289,7 +307,8 @@ sidx    = $fd
         sta $d01a
         lda #$ff
         sta $d019
-        cli
+        jsr MUS_START           ; the music (#72) starts with the intro, as intro_timing.ogg
+        cli                     ; does in the original; it plays on in the main menu
         jsr MG_READJOY          ; a fire button pressed before is no click here
 
 ; ---- main loop: once per frame, from the lower border on ------------------------------
@@ -357,12 +376,174 @@ zone_end:
         sta $d012
         asl $d019
         inc fflag
+        jsr MUS_TICK            ; the music (#72), once per frame
         pla
         tay
         pla
         tax
         pla
         rti
+
+; ---- load screen ------------------------------------------------------------------
+; The fake C64 boot screen of the original (load_screen.gd): header, READY., the LOAD
+; command typed, searching, loading, RUN; text mode in the real colours. Fire skips it.
+boot_screen:
+        lda #0
+        sta $d01a
+        sta $d015
+        lda #$0b
+        sta $d011
+        lda #14                 ; light blue on blue, light blue border
+        sta $d020
+        lda #6
+        sta $d021
+        ldx #0
+@cl:    lda #32
+        sta BT_SCR,x
+        sta BT_SCR+$100,x
+        sta BT_SCR+$200,x
+        sta BT_SCR+$2e8,x
+        lda #14
+        sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$2e8,x
+        inx
+        bne @cl
+        lda #$ff                ; the cursor block
+        ldx #7
+:       sta CHARS0+BT_CURCHR*8,x
+        dex
+        bpl :-
+        lda #0
+        sta b_curon
+        lda #<BT_SCR
+        sta b_cur
+        lda #>BT_SCR
+        sta b_cur+1
+        lda #<in_boot
+        sta b_bt
+        lda #>in_boot
+        sta b_bt+1
+        lda #$12                ; text screen $C400, font $C800
+        sta $d018
+        lda #$08
+        sta $d016
+        lda #$1b
+        sta $d011
+@rec:   ldy #1
+        lda (b_bt),y
+        cmp #$ff
+        bne :+
+        rts
+:       jsr cur_off
+        ldy #0                  ; b_tp: where the line goes
+        lda (b_bt),y
+        sta b_tp
+        iny
+        lda (b_bt),y
+        sta b_tp+1
+        ldy #4
+        lda (b_bt),y
+        sta b_flags
+        ldy #6
+@ch:    lda (b_bt),y
+        beq @eol
+        sty b_tmp
+        ldy #0
+        sta (b_tp),y
+        inc b_tp
+        bne :+
+        inc b_tp+1
+:       lda b_flags
+        lsr
+        bcc @nx                 ; not typed: the whole line at once
+        lda b_tp
+        sta b_cur
+        lda b_tp+1
+        sta b_cur+1
+        lda #1
+        sta b_curon
+        jsr cur_reset
+        lda #IN_BOOT_CHAR
+        jsr bwait
+        bcs @end
+@nx:    ldy b_tmp
+        iny
+        bne @ch
+@eol:   iny                     ; length of the record
+        sty b_tmp
+        lda b_tp                ; the cursor was at the end of the line (if at all)
+        sta b_cur
+        lda b_tp+1
+        sta b_cur+1
+        jsr cur_off
+        ldy #2                  ; the cursor goes to the next line
+        lda (b_bt),y
+        sta b_cur
+        iny
+        lda (b_bt),y
+        sta b_cur+1
+        lda b_flags
+        lsr
+        lsr
+        and #1
+        sta b_curon
+        jsr cur_reset
+        ldy #5                  ; the pause after the line
+        lda (b_bt),y
+        pha
+        lda b_bt                ; next record
+        clc
+        adc b_tmp
+        sta b_bt
+        bcc :+
+        inc b_bt+1
+:       pla
+        jsr bwait
+        bcs @end
+        jmp @rec
+@end:   rts
+
+; A = frames to wait (0: none) with the cursor blinking. C = 1: fire pressed.
+bwait:  tax
+        beq @r
+@f:     txa
+        pha
+        jsr MG_WAITFRAME
+        dec b_blink
+        bne :+
+        lda #BT_BLINK
+        sta b_blink
+        lda b_phase
+        eor #1
+        sta b_phase
+:       jsr cur_draw
+        jsr MG_READJOY
+        pla
+        tax
+        bcs @x
+        dex
+        bne @f
+@r:     clc
+@x:     rts
+
+cur_reset:
+        lda #BT_BLINK
+        sta b_blink
+        lda #1
+        sta b_phase
+cur_draw:
+        lda b_curon
+        and b_phase
+        beq cur_off
+        lda #BT_CURCHR
+        .byte $2c               ; skip the next instruction
+cur_off:
+        lda #32
+        ldy #0
+        sta (b_cur),y
+        rts
 
 ; ---- the frame's work ---------------------------------------------------------------
 ; Timers, flash, the bar's swing and the shuttle's path.

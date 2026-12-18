@@ -15,7 +15,7 @@ flowchart LR
         block --> crt["cosmoblue.crt<br/>make_crt.py"]
     end
     subgraph c64["C64"]
-        boot["Boot: engine<br/>to RAM"] --> door["Door clicked:<br/>unpack the pictures,<br/>copy the resident part<br/>to RAM"]
+        boot["Boot: engine and<br/>music to RAM; load screen,<br/>intro, main menu"] --> door["Door clicked:<br/>unpack the pictures,<br/>copy the resident part<br/>to RAM"]
         door --> unpack["Set up objects<br/>and walk grid"]
         unpack --> loop["Main loop:<br/>cursor, click, walk,<br/>scripts, text"]
         loop --> door
@@ -162,17 +162,17 @@ def _(s):
     s.minigame(CRAPTCHA, "MarkerComputer")
 ```
 
-When the script has ended, the engine turns off its raster IRQ and the sprites, saves the zero page, copies the block's resident part from the cartridge to `$4000` and calls it with `JSR $4002`, interrupts off. From then on the mini-game owns the machine: its own graphics mode, its own IRQ, its own loop. It writes its result into the global game state (the CRAPTCHA sets or clears `CRAPTCHA_SOLVED`) and returns with `RTS`. The engine puts the zero page, the VIC registers, the charset, the cursor sprites and its IRQ back, loads the room again with the player at the marker, and runs the room's ENTER event; the room script reads the result whenever it tests the flag.
+When the script has ended, the engine turns off its raster IRQ and the sprites, saves the zero page, copies the block's resident part from the cartridge to `$4000` (with only the music's IRQ on, see below) and calls it with `JSR $4002`, interrupts off. From then on the mini-game owns the machine: its own graphics mode, its own IRQ, its own loop. It writes its result into the global game state (the CRAPTCHA sets or clears `CRAPTCHA_SOLVED`) and returns with `RTS`. The engine puts the zero page, the VIC registers, the charset, the cursor sprites and its IRQ back, loads the room again with the player at the marker, and runs the room's ENTER event; the room script reads the result whenever it tests the flag.
 
 | | |
 |---|---|
 | Source | `src/minigames/<name>.s`, one ca65 file, linked with [src/minigames/minigame.cfg](../src/minigames/minigame.cfg) |
 | Block | first word: length of the resident part; code from `$4002`. The rest of the block (segment `CART`) stays on the cartridge and can be fetched with `MG_FLASH_READ` |
-| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7200`–`$BFFF`; zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
+| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
 | Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
 | Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
 | Build | `build.sh` assembles every mini-game the scripts declare; an optional Python script (`data=`) writes `build/gen/<name>.inc` first, e.g. graphics from the original's images. `make_crt.py` puts the blocks after the rooms |
-| Linker | `src/minigames/minigame.cfg`, or `src/minigames/<name>.cfg` if there is one: the intro's ([#20](https://github.com/Krumelur/CosmoBlue-C64/issues/20)) adds a segment `CART` after the resident part, data that stays on the cartridge |
+| Linker | `src/minigames/minigame.cfg` (segment `CART`: data that stays on the cartridge, after the resident part), or `src/minigames/<name>.cfg` if there is one, like the intro's ([#20](https://github.com/Krumelur/CosmoBlue-C64/issues/20)) |
 
 The engine offers a small **jump table** at a fixed address, so a mini-game needs nothing else from the engine ([src/minigames/mgapi.inc](../src/minigames/mgapi.inc) has the details). Using it is optional.
 
@@ -188,7 +188,31 @@ The engine offers a small **jump table** at a fixed address, so a mini-game need
 
 The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
 
-The **main menu** ([#17](https://github.com/Krumelur/CosmoBlue-C64/issues/17), [src/minigames/menu.s](../src/minigames/menu.s), declared in [scripts/frame.py](../scripts/frame.py)) is a program of the same kind. The engine starts it at boot, before the first room (`MG_MENU`). It first shows the original's fake C64 boot screen (`godot/scenes/LoadScreen/`: its header, `LOAD "COSMO BLUE",8,1` typed, searching, loading, `RUN`; fire skips it), then the menu; it returns on "Start New Game" (the intro, #20, will be started there next). It shows the original menu, rendered by Godot without buttons and texts ([tools/capture_menu.gd](../tools/capture_menu.gd), converted by [tools/menu_gfx.py](../tools/menu_gfx.py)): a hires bitmap with the buttons and the stars, the C64 font drawn into it at any x position, the moon as 12 multicolor sprites that a raster IRQ moves from band to band (sprites 2-4 and 5-7 take turns), the shuttle as 3 hires sprites. The bitmap, its colours and the About pages stay on the cartridge until they are shown.
+## Start flow and music
+
+The frame of the game is made of programs of the same kind, declared in [scripts/intro.py](../scripts/intro.py) and [scripts/frame.py](../scripts/frame.py). At boot the engine runs them in the order of the original, then loads the first room:
+
+```mermaid
+flowchart LR
+    load["Load screen<br/>(cold start)"] --> intro["Intro<br/>music starts"]
+    intro --> menu["Main menu<br/>music plays on"]
+    menu -- "About" --> menu
+    menu -- "Start New Game" --> game["Game: bedroom<br/>music stops"]
+```
+
+- **Load screen and intro** ([#20](https://github.com/Krumelur/CosmoBlue-C64/issues/20), [src/minigames/intro.s](../src/minigames/intro.s), `MG_INTRO`): one program. It first shows the original's fake C64 load screen (`godot/scenes/LoadScreen/`: its header, `LOAD "COSMO BLUE",8,1` typed, searching, loading, `RUN`), then the intro: the title picture over a star field, the shuttle, the scroll text in its own font and the raster bar ([tools/intro_gfx.py](../tools/intro_gfx.py)). Fire skips each of them, as in the original; the intro ends by itself after 118 s.
+- **Main menu** ([#17](https://github.com/Krumelur/CosmoBlue-C64/issues/17), [src/minigames/menu.s](../src/minigames/menu.s), `MG_MENU`): the original menu, rendered by Godot without buttons and texts ([tools/capture_menu.gd](../tools/capture_menu.gd), converted by [tools/menu_gfx.py](../tools/menu_gfx.py)): a hires bitmap with the buttons and the stars, the C64 font drawn into it at any x position, the moon as 12 multicolor sprites that a raster IRQ moves from band to band (sprites 2-4 and 5-7 take turns), the shuttle as 3 hires sprites. The bitmap, its colours and the About pages stay on the cartridge until they are shown. "Enter Code" shows a hint (codes come with [#10](https://github.com/Krumelur/CosmoBlue-C64/issues/10)), "About" pages through the original's text, "Start New Game" returns to the engine, which stops the music and starts the game in the bedroom.
+
+**Music** ([#72](https://github.com/Krumelur/CosmoBlue-C64/issues/72), [src/music/](../src/music/)) is one shared service, not part of any program: the player, the tune and four entry points, linked to run at `$7200` ([src/music/service.s](../src/music/service.s), [src/music/music.cfg](../src/music/music.cfg)). The boot code copies it there from the cartridge together with the engine. `$7200`–`$79FF` is overwritten by no room and no mini-game, and it lies below `$8000`, so the player also runs while `flash_read` has the cartridge in.
+
+| Address | Routine | |
+|---|---|---|
+| `$7200` | `MUS_TICK` | once per frame from whatever raster IRQ is active: plays a frame if the music is on. Keeps all registers and the player's zero page (`$FB`/`$FC`) |
+| `$7203` | `MUS_IRQ_ON` | the music's own raster IRQ (line 251, through `$FFFE` and `($0314)`), for the time a program has no IRQ of its own |
+| `$7206` | `MUS_START` | start the tune from the beginning |
+| `$7209` | `MUS_STOP` | stop; the voices fade with their release |
+
+So the music never depends on who owns the machine: the engine's IRQ calls `MUS_TICK` at line 251 (later for the moon DJ room), the intro and the menu call it from their own IRQs, and whenever a program switches screens or copies from the cartridge without its own IRQ (the engine while it copies the next program, the menu while it fetches its bitmap or an About page), `MUS_IRQ_ON` keeps it playing. The intro calls `MUS_START` when its picture appears, where the original starts `intro_timing.ogg`; the engine calls `MUS_STOP` when the menu returns. The only gap is the moment the engine puts its own hardware set-up back after a program (charset copy with interrupts off, about one frame): one tick may come late there.
 
 ## Walking behind furniture
 

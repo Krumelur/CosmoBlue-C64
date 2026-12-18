@@ -132,7 +132,11 @@ for name, op, expect in [("set", "set", 1), ("clr", "clr", 0)]:
     cases.append((name, [(FLAGS + S.HAS_USED_TOILET.num, 1 - expect)], s, S.HAS_USED_TOILET, expect))
 
 v = Vice("build/cosmoblue.crt", warp=True)
-v.wait(4)
+v.wait(2)
+v.fire()                       # load screen (#17)
+v.wait(2)
+v.fire()                       # intro (#20)
+v.wait(2)
 v.fire()                       # main menu (#17): "Start New Game"
 v.wait(2)
 # stub: JSR vm_run with sp = CODE, then loop here
