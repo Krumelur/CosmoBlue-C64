@@ -37,34 +37,41 @@ def bar(v, slot):
     v.click(slot * 24 + 12, 188)
 
 
+# The click positions below were taken with both rooms at shift 24; the build now places each
+# room on its own (room(..., shift="auto"), #76), so move them by the difference.
+import json
+SH = json.load(open(os.path.join(os.path.dirname(__file__), "..", "build", "gen", "shifts.json")))
+L, K = SH["LivingRoom"] - 24, SH["Kitchen"] - 24     # y offsets in the living room / kitchen
+FRIDGE = (int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84 + K)
+
 v = Vice("build/cosmoblue.crt")
 v.wait(4)
 shot(v, "intro")
 finish_text(v)
-v.double(210, 76)          # phone: double click = walk there and interact
+v.double(210, 76 + L)          # phone: double click = walk there and interact
 wait_walk(v)
 v.wait(0.5)
 shot(v, "phone_msg")
 print("phone pages", finish_text(v))
 shot(v, "after_phone")
-v.click(108, 69)           # kitchen door
+v.click(108, 69 + L)           # kitchen door
 wait_walk(v)
 v.wait(2.5)
 shot(v, "kitchen")
 print("room", v.peek(0x50)[0])
 finish_text(v)
-v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84)  # fridge
+v.click(*FRIDGE)  # fridge
 wait_walk(v)
 shot(v, "at_fridge")       # single click: inspect
 finish_text(v)
 bar(v, 0)                  # hand, then the fridge: interact
-v.click(int(sys.argv[1]) if len(sys.argv) > 1 else 150, int(sys.argv[2]) if len(sys.argv) > 2 else 84)
+v.click(*FRIDGE)
 wait_walk(v)
 v.wait(0.4)
 print("fridge pages", finish_text(v))
 shot(v, "after_fridge")
 bar(v, 0)                  # hand, then the table with the mug
-v.click(163, 133)
+v.click(163, 133 + K)
 wait_walk(v)
 v.wait(0.4)
 finish_text(v)
@@ -74,17 +81,17 @@ bar(v, 1)                  # use mug with table
 v.wait(0.4)
 shot(v, "use_mug")
 finish_text(v)
-v.click(228, 123)           # door to living room
+v.click(228, 123 + K)           # door to living room
 wait_walk(v)
 v.wait(2.5)
 finish_text(v)
 shot(v, "back_living")
-v.click(51, 125)           # cardboard box: inspect
+v.click(51, 125 + L)           # cardboard box: inspect
 wait_walk(v)
 v.wait(0.4)
 shot(v, "box_inspect")
 finish_text(v)
-v.double(51, 125)          # double click: interact, the wire
+v.double(51, 125 + L)          # double click: interact, the wire
 wait_walk(v)
 v.wait(0.4)
 finish_text(v)
@@ -94,10 +101,10 @@ bar(v, 1)                  # use the mug with the box: phrase with {item} and {o
 v.wait(0.4)
 shot(v, "combine")
 finish_text(v)
-v.click(196, 94)           # floor behind the couch
+v.click(196, 94 + L)           # floor behind the couch
 wait_walk(v)
 shot(v, "behind_couch")
-v.click(140, 142)          # floor behind/near chairs
+v.click(140, 142 + L)          # floor behind/near chairs
 wait_walk(v)
 shot(v, "near_chairs")
 v.quit()

@@ -29,7 +29,6 @@ REVIEW = os.path.join(ROOT, "build", "review")
 ROOMS_OUT = os.path.join(REVIEW, "rooms")
 bg.GEN = os.path.join(REVIEW, "cache")          # render cache, separate from the game build
 GP = bg.GODOT_PROJECT
-SHIFT = 24
 
 MINIGAMES = {"craptcha", "spaceflight", "lunarlander", "disablevacuumbot", "teleporterminigame"}
 NO_PICTURE = {"garage_dark", "power_core_dark"}
@@ -107,23 +106,25 @@ def convert_icons():
     return items, todo, skipped
 
 
-def render_orig(scene, name, force):
+def render_orig(scene, name, force, shift):
     d = os.path.join(REVIEW, "cache", name)
     os.makedirs(d, exist_ok=True)
-    prefix = os.path.join(d, "orig")
+    prefix = os.path.join(d, f"orig_s{shift}")
     if force or not os.path.exists(prefix + "_full.png"):
         bg.run([bg.GODOT, "--path", GP, "-s", os.path.join(bg.HERE, "capture_room.gd"), "--",
-                "res://" + scene, prefix, "", f"shift={SHIFT}"])
+                "res://" + scene, prefix, "", f"shift={shift}"])
     return prefix + "_full.png"
 
 
 def render_c64(scene, name, force):
-    room = SimpleNamespace(name=name, scene="res://" + scene, shift=SHIFT)
-    d = os.path.join(bg.GEN, name, f"s{SHIFT}")
+    """C64 render at the shift the game build would choose (room(..., shift="auto"), #76)."""
     if force:
-        subprocess.run(["rm", "-rf", d])
+        subprocess.run(["rm", "-rf", os.path.join(bg.GEN, name)])
+    room = SimpleNamespace(name=name, scene="res://" + scene, shift="auto")
+    bg.resolve_shift(room, [], [])
     prefix = bg.capture(room, "base", [], [])
-    return prefix
+    bg.check_window(room, prefix)
+    return prefix, room.shift
 
 
 def font(sz=14):
@@ -218,8 +219,8 @@ def main():
                     (name, os.path.join(out, "orig.png"), os.path.join(out, "c64.png")))
             continue
         try:
-            orig = render_orig(scene, name, force)
-            pre = render_c64(scene, name, force)
+            pre, shift = render_c64(scene, name, force)
+            orig = render_orig(scene, name, force, shift)
         except SystemExit as e:
             print("FAILED", name, e)
             failed.append((name, str(e)))

@@ -209,9 +209,10 @@ class _Else:
 
 
 class Room:
-    def __init__(self, name, scene, shift=24):
-        # shift: the room picture moves this many pixels down, so the text window
-        # at the top covers less of it (the bottom may be cut off)
+    def __init__(self, name, scene, shift="auto"):
+        # shift: the room picture moves this many pixels down, so the text window at
+        # the top covers nothing of it (the bottom may be cut off). "auto": the build
+        # puts the top of the room right below the window (build_game.resolve_shift).
         self.name, self.scene, self.shift = name, scene, shift
         self.id = len(GAME.rooms)
         GAME.rooms.append(self)
@@ -257,7 +258,7 @@ class Item:
         GAME.items.append(self)
 
 
-def room(name, scene, shift=24):
+def room(name, scene, shift="auto"):
     return Room(name, scene, shift)
 
 

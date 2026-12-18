@@ -94,6 +94,20 @@ RAM is scarce, flash is not: the cartridge has 1 MB and reads as fast as RAM. So
 
 One routine, `flash_read`, switches the cartridge on and off. While it is on, the KERNAL ROM is visible, so the raster interrupt goes through the KERNAL's IRQ entry to the engine's handler; interrupts stay on and the text window does not flicker.
 
+## The text window
+
+The room is a multicolor bitmap, but text is drawn in the C64's text mode with the standard font, so it reads well and costs almost nothing. When there is text, the top rows of the screen are in text mode and the rest is the bitmap.
+
+The window has at most two rows of 40 characters, like the one-line window of Maniac Mansion (#76). The name of the object under the cursor takes one row; a message takes two. A longer message is broken at word boundaries into pages of two lines, and the next page comes when you click. A script waits until the last page is gone, so a sequence of messages in a script shows them one after the other. In the original game, 793 of the 1146 English texts fit on one page, 277 need two, 54 three and 20 four; only the death text of the VR deck (5 pages) and the scrolling credits text (7 pages) are longer.
+
+So that the window never hides part of a room, every room is moved down until its top line lies right below the two text rows. The build does that on its own: it renders the room once, finds its top line and computes the shift (`room(..., shift="auto")` in the script, the default). The living room moves down 29 pixels, the kitchen 8. A room is 176 lines high on the C64 (rows 0 to 21, the bar takes the rest), so a room may be at most 160 lines high to fit completely; the build prints how many lines the bar hides at the bottom of each room. The tall rooms of the original lose part of their front walls there; to show them completely, their Godot scenes would have to be made lower.
+
+Two raster interrupts do the split. The first one, at line 251 below the picture, positions the sprites and, if a window is open, switches to text mode for the next frame. The second one switches back to the bitmap at the end of the window.
+
+That second switch has to be exact. The first line below the window is a *badline*: the VIC chip reads the colours of the next character row and stops the processor from cycle 12 of that line on. Three registers have to change (`$D011` bitmap mode, `$D018` memory, `$D016` multicolor), and all three writes have to land in the short invisible stretch between the right edge of the last window line and cycle 12 of the badline. Too early, and the end of the last text line shows the bitmap; too late, and the processor is stopped until the right edge, so part of the first room line is drawn in the wrong mode. Before #83 the switch landed at a different place in every frame, and one line flickered.
+
+Now the interrupt comes two lines early, waits for the last line of the window in a short polling loop (which sees the new line 0 to 6 cycles late), then waits a fixed 44 cycles and writes the three registers with values loaded beforehand. The first write lands at cycle 57 to 63 of the last window line, the last at cycle 2 to 8 of the badline. Measured in VICE, the switch stays clean from a first write at cycle 54 to a last write at cycle 11, so there are about three cycles to spare on either side. Sprite fetches at the end of a line only halt the processor in between: for the cursor sprites the writes still land in time. Only if the player's sprites reached up to the window edge could the last write come too late, and then only for that one line. The loop must not cross a memory page (a branch across a page takes one cycle more); the linker checks that.
+
 ## Clicks and the inventory bar
 
 There are no verb buttons for inspect. What a click on an object does depends on how you click:
@@ -112,6 +126,12 @@ On arrival the engine runs the object's ARRIVE event. A room script can catch it
 The bar fills the bottom three character rows (rows 22–24) of the bitmap: **13 tiles of 3×3 characters** (24×24 pixels), the hand and 12 item slots, 39 of the 40 columns. Twelve is the most items a player can hold at once ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9), [#35](https://github.com/Krumelur/CosmoBlue-C64/issues/35)), so everything fits on one screen without scrolling. If a script still gives a 13th item, the player says "My pockets are full." and the script ends, so the object stays where it was. `make fullinv` builds a test cartridge that starts with all 12 slots filled.
 
 Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (`icon_tile()` in [tools/build_game.py](../tools/build_game.py)) stores each tile as 72 bitmap bytes, 9 screen bytes and 9 colour bytes.
+
+## Walking behind furniture
+
+Every frame the engine copies the player's four sprites (256 bytes) and cuts out what furniture in front of him hides. Building that mask from the object masks is the expensive part: up to about 15,000 cycles when a chair or table covers him, of the roughly 17,000 a frame leaves for the main loop. Before #75 the player moved one step per pass of the main loop, so when a pass took two frames he walked at half speed behind furniture.
+
+Now walking, the cursor and the double-click timer advance once for every frame that has passed (`fctr`), up to four at a time; only the sprites are then redrawn less often, which is hard to see. The mask is kept until the player's pixel position or the visible objects change (it does not depend on the walking animation or on fractions of a pixel), and the copy and the mask are done in one pass with an inverted mask. Measured in VICE behind the living-room chairs: about 5,700 cycles for a frame that reuses the mask and 15,000 to 17,700 for one that rebuilds it, instead of 19,000 to 20,000 before; behind the couch 4,300 and 8,400 instead of 20,000 to 21,700.
 
 ## Path finding
 
