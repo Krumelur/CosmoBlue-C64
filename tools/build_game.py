@@ -37,6 +37,12 @@ ROOMBUF, ROOMEND = 0x4000, 0x5800
 SCRATCH, SCRATCH_END = 0x4000, 0x6200
 BLOCK_MAX = 0x8000             # a whole room block, as linked from ROOMBUF
 ROOM_H = 176
+# The text window at the top has at most TEXT_ROWS rows (TEXTROWS in main.s, #76). The room
+# picture starts right below it: room(..., shift="auto") moves it down until its top line is
+# at WIN_H. PROBE_SHIFT is the shift of the render that finds the top line.
+TEXT_ROWS = 2
+WIN_H = 8 * TEXT_ROWS
+PROBE_SHIFT = 48
 # Global object IDs ("Room/Object" -> ID), kept in git so IDs stay the same between builds.
 # New objects get the next free ID; an ID is never reused.
 OBJECT_IDS = os.path.join(ROOT, "scripts", "object_ids.txt")
@@ -102,6 +108,34 @@ def capture(room, tag, hide, show, objects=False):
     if not os.path.exists(kla) or os.path.getmtime(kla) < os.path.getmtime(prefix + "_bg.png"):
         run([PY, os.path.join(HERE, "mcstyle.py"), prefix, prefix, "--pre"] + room_style.mcstyle_args(room.name))
     return prefix
+
+
+def content_rows(path):
+    """First and last line with anything but black in a rendered picture (None if empty)."""
+    im = Image.open(path).convert("L")
+    rows = [y for y in range(im.height) if im.crop((0, y, im.width, y + 1)).getextrema()[1] > 0]
+    return (rows[0], rows[-1]) if rows else (None, None)
+
+
+def resolve_shift(room, hide, show):
+    """shift="auto": render once at PROBE_SHIFT, then move the room so its top line is at WIN_H."""
+    if room.shift != "auto":
+        return
+    room.shift = PROBE_SHIFT
+    top, _ = content_rows(capture(room, "base", hide, show) + "_c64.png")
+    if top is None or top == 0:
+        raise SystemExit(f"{room.name}: cannot find the top of the room in the probe render")
+    room.shift = PROBE_SHIFT - top + WIN_H
+
+
+def check_window(room, prefix):
+    """The text window must cover nothing of the room; report what the bar hides at the bottom."""
+    top, bottom = content_rows(prefix + "_c64.png")
+    if top is not None and top < WIN_H:
+        print(f"  warning: {room.name}: lines {top}..{WIN_H - 1} lie under the text window (shift {room.shift})")
+    hidden = max(0, bottom - (ROOM_H - 1)) if bottom is not None else 0
+    print(f"  {room.name}: shift {room.shift}, {hidden} lines hidden by the bar"
+          + (" (or more: the render ends there)" if bottom == 199 else ""))
 
 
 def vis_lists(room, conds_set):
@@ -295,7 +329,9 @@ def main():
     # pass 1: renders and json
     for room in GAME.rooms:
         hide, show = vis_lists(room, set())
+        resolve_shift(room, hide, show)
         base = capture(room, "base", hide, show, objects=True)
+        check_window(room, base)
         rd[room.name] = shift_json(json.load(open(base + "_room.json")), room.shift)
         room.base = base
         room.variants = {}
@@ -303,6 +339,8 @@ def main():
             h, s = vis_lists(room, {cond_key(cond)})
             room.variants[cond] = capture(room, "var_" + cond_key(cond), h, s)
 
+    with open(os.path.join(GEN, "shifts.json"), "w") as f:   # for tools/story_test.py
+        json.dump({r.name: r.shift for r in GAME.rooms}, f)
     gid = load_object_ids(rd)
     for it in GAME.items:              # test items of the full-inventory build: IDs after the
         if it.room is None:            # real ones, not written to scripts/object_ids.txt

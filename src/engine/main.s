@@ -97,6 +97,8 @@ EV_INTERACT = 4
 EV_USE      = 5
 
 TEXTCOL   = 1
+TEXTROWS  = 2               ; text window rows of a message (#76); the status line has 1;
+                            ; longer texts come in pages, the next one after a click
 STATUSCOL = 15
 
 ; ---- zero page -----------------------------------------------------------------------
@@ -152,7 +154,7 @@ pacnt = $43
 hover = $44
 active = $45
 walk_obj = $46
-topwin = $47                ; rows of the text window at the top (0, 2 or 4)
+topwin = $47                ; text rows of the window at the top (0, 1 or 2)
 status_cur = $48
 ev   = $49
 ev_a = $4a
@@ -760,8 +762,8 @@ set_topwin:
 @chg:   stx wincol
         sta topwin
         sta t0
-        ; colour RAM of the top 4 rows back to the room colours, text rows cleared
-        ldx #160
+        ; colour RAM of the top rows back to the room colours, text rows cleared
+        ldx #TEXTROWS*40
 @c:     lda COLBUF-1,x
         sta COLRAM-1,x
         lda #32
@@ -783,7 +785,7 @@ set_topwin:
 ; ptr0 = name -> one-line window with the text centred
 show_status:
         jsr text_in_ram
-        lda #2
+        lda #1
         ldx #STATUSCOL
         jsr set_topwin
         lda #32
@@ -2426,7 +2428,7 @@ say:
         jsr text_in_ram
         lda #1
         sta in_text
-        lda #4
+        lda #TEXTROWS
         ldx #TEXTCOL
         jsr set_topwin
         lda #<TEXTBUF
@@ -2498,7 +2500,7 @@ say:
 @page:  jsr skip_spaces
         beq @finish
         lda #32
-        ldx #119
+        ldx #TEXTROWS*40-1
 :       sta SCRTX,x
         dex
         bpl :-
@@ -2507,28 +2509,32 @@ say:
 @line:  jsr skip_spaces
         beq @wait
         ldy #0
-        sty t5
+        sty t5                  ; last space in the line (0 = none)
 @sc:    lda (ptr0),y
         beq @eol
         cmp #32
         bne :+
         sty t5
 :       iny
-        cpy #39
+        cpy #40
         bne @sc
-        lda t5
+        lda (ptr0),y            ; 40 characters: does a word end right here?
+        beq @full
+        cmp #32
+        beq @full
+        lda t5                  ; no: break at the last space
         bne :+
-        lda #38
+@full:  lda #40                 ; (a word of 40 characters is cut)
 :       sta t6
         jmp @out
 @eol:   sty t6
 @out:   ldx t4
         lda scrrow_lo,x
         clc
-        adc #<(SCRTX+1)
+        adc #<SCRTX
         sta ptr1
         lda scrrow_hi,x
-        adc #>(SCRTX+1)
+        adc #>SCRTX
         sta ptr1+1
         ldy #0
 @pr:    cpy t6
@@ -2545,7 +2551,7 @@ say:
         inc ptr0+1
 :       inc t4
         lda t4
-        cmp #3
+        cmp #TEXTROWS
         bne @line
 @wait:  jsr wait_fire
         jmp @page
