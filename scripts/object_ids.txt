@@ -42,3 +42,8 @@
   39 Bathroom/Towel
   40 Bathroom/ShowerSeparator
   41 Bathroom/Shower
+  42 Office/Computer
+  43 Office/Whiteboard
+  44 Office/GarageDoorPin
+  45 Office/DoorToLivingRoom
+  46 Office/Chair
