@@ -58,14 +58,15 @@ A session can only start sessions with the same or a cheaper model, so the coord
 
 - **Cartridge:** the game is a 1 MB EasyFlash `.crt` (no PRG/D64 any more; a disk version is milestone 8). Bank 0 ROMH holds the boot code (`src/engine/boot.s`, at $E000 in Ultimax mode after reset). From bank 1 on: the engine image (copied to $0800 at boot), then one block per room, each starting on a page and allowed to run into the next bank. `tools/make_crt.py` packs it and patches the engine's `room_dir` (bank, page, pages per room). The cartridge is off while the game runs; `copy_room` switches it on (16K mode, $01=$37, interrupts off, screen already blanked) only to copy a room block to `ROOMBUF`.
 - **Room blocks:** `build_game.py` puts each room into its own ld65 segment (`ROOM_<name>`), all linked to run at `ROOMBUF` ($4000, max. up to $8EFF; constants at the top of `build_game.py`, linker template `src/engine/game.cfg` → `build/gen/game.cfg`). The descriptor comes first in the block. Texts the engine itself uses (messages, default phrases, item names) are global; all other texts are copied into every room block that uses them.
-- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800 up to $3FFF, current room block $4000–$8EFF. Buffers from $8F00 up to $BFFF (walk map, BFS queue, colour buffer, text buffer, object table, flags, inventory). See the constants at the top of `main.s`.
+- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800, then the global game state (segment `BSS`: flags, object states; not in the image, cleared at start), all below $4000; current room block $4000–$8EFF. Buffers from $8F00 up to $BFFF (walk map, BFS queue, colour buffer, text buffer, object table of the current room, inventory). See the constants at the top of `main.s`.
 - **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 2 or 4 rows). A second IRQ switches back to bitmap mode below the window.
 - **Room position:** rooms are drawn 24 px lower than in Godot (`room(..., shift=24)`) so the text window covers less. `build_game.py` shifts all coordinates from Godot by the same amount.
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
 - **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.
 - **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target.
-- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF flag, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
-- **Visibility flags** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table.
+- **Game state is global (like SCUMM):** flags plus one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit. The build assigns the IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Conditions (IF, visibility, patches) are a 16-bit word: a flag number, or `$8000 | ID` for `taken(item)`.
+- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF condition, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
+- **Visibility conditions** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table once `taken(MUG)`.
 
 ## Changing a room for the C64 (conversion workflow)
 
@@ -86,7 +87,7 @@ The pipeline: scene in `godot/` → Godot renders it (`tools/capture_room.gd`) �
 3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
 4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).
 
-**Limits:** the engine and its global data must stay below `ROOMBUF` ($4000), the biggest room block must fit into $4000–$8EFF (ld65 reports an overflow). `INSPECTED` keeps 32 bytes per room at $BEC0 and is only big enough for two rooms.
+**Limits:** the engine, its global data and the global state must stay below `ROOMBUF` ($4000), the biggest room block must fit into $4000–$8EFF (ld65 reports an overflow). At most 32 objects per room.
 
 ## Rules
 

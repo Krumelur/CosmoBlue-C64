@@ -18,7 +18,7 @@ sys.path.insert(0, HERE)
 
 from PIL import Image                                         # noqa: E402
 import cbscript                                               # noqa: E402
-from cbscript import GAME, ANY, to_screen                     # noqa: E402
+from cbscript import GAME, ANY, Taken, cond_key, to_screen                    # noqa: E402
 import room_style  # noqa: E402
 from c64lib import load_indexed, reduce_cells, to_index, PAL  # noqa: E402
 import lz                                                     # noqa: E402
@@ -32,6 +32,9 @@ GEN = os.path.join(ROOT, "build", "gen")
 # The engine (code + global data) lives below ROOMBUF, the engine buffers start at ROOMEND.
 ROOMBUF, ROOMEND = 0x4000, 0x8F00
 ROOM_H = 176
+# Global object IDs ("Room/Object" -> ID), kept in git so IDs stay the same between builds.
+# New objects get the next free ID; an ID is never reused.
+OBJECT_IDS = os.path.join(ROOT, "scripts", "object_ids.txt")
 GRID_W, GRID_H, CELL_W, CELL_H = 40, 44, 8, 4
 
 DEFAULT_INTERACT = [
@@ -86,10 +89,10 @@ def capture(room, tag, hide, show, objects=False):
     return prefix
 
 
-def vis_lists(room, flags_set):
+def vis_lists(room, conds_set):
     hide, show = [], []
-    for obj, (mode, flag) in room.vis.items():
-        on = (flag in flags_set) == (mode == "when")
+    for obj, (mode, cond) in room.vis.items():
+        on = (cond_key(cond) in conds_set) == (mode == "when")
         (show if on else hide).append(obj)
     return hide, show
 
@@ -202,6 +205,31 @@ def icon_tile(name):
     return bytes(out)
 
 
+# ------------------------------------------------------------------ object IDs -----------
+def load_object_ids(rd):
+    ids = {}
+    if os.path.exists(OBJECT_IDS):
+        for line in open(OBJECT_IDS):
+            line = line.split("#")[0].strip()
+            if line:
+                n, key = line.split()
+                ids[key] = int(n)
+    new = [f"{r}/{o['name']}" for r in rd for o in rd[r]["objects"] if f"{r}/{o['name']}" not in ids]
+    if new:
+        nxt = max(ids.values(), default=-1) + 1
+        for key in new:
+            ids[key] = nxt
+            nxt += 1
+        assert nxt < 0x8000
+        with open(OBJECT_IDS, "w") as f:
+            f.write("# Global object IDs, written by tools/build_game.py (new objects are appended).\n"
+                    "# Keep this file in git: the IDs must not change between builds.\n")
+            for key, n in sorted(ids.items(), key=lambda kv: kv[1]):
+                f.write(f"{n:4d} {key}\n")
+        print(f"new object IDs: {len(new)} (scripts/object_ids.txt)")
+    return ids
+
+
 # ------------------------------------------------------------------ main -----------------
 def ensure_project():
     if not os.path.exists(os.path.join(GODOT_PROJECT, "project.godot")):
@@ -230,9 +258,17 @@ def main():
         rd[room.name] = shift_json(json.load(open(base + "_room.json")), room.shift)
         room.base = base
         room.variants = {}
-        for flag in sorted({f for _, f in room.vis.values()}):
-            h, s = vis_lists(room, {flag})
-            room.variants[flag] = capture(room, "var_" + flag, h, s)
+        for cond in sorted({c for _, c in room.vis.values()}, key=cond_key):
+            h, s = vis_lists(room, {cond_key(cond)})
+            room.variants[cond] = capture(room, "var_" + cond_key(cond), h, s)
+
+    gid = load_object_ids(rd)
+
+    def cond_value(c):
+        """Condition word: flag number, or $8000 | object ID ("has left its room")."""
+        if isinstance(c, Taken):
+            return cbscript.COND_OBJ | gid[f"{c.room}/{c.obj}"]
+        return GAME.flag(c)
 
     def marker_index(room_name, marker):
         names = list(rd[room_name]["markers"].keys())
@@ -326,8 +362,8 @@ def main():
                     out.append(f"hit_{R}_{name} = mask_{R}_{name}")
             tx, ty = o.get("shape_center", o["origin"])
             if name in room.vis:
-                mode, flag = room.vis[name]
-                vmode, vflag = (1 if mode == "when" else 2), GAME.flag(flag)
+                mode, cond = room.vis[name]
+                vmode, vflag = (1 if mode == "when" else 2), cond_value(cond)
             else:
                 vmode, vflag = (0 if o["is_in_scene"] else 3), 0
             door_room, door_marker = 0xFF, 0
@@ -342,31 +378,34 @@ def main():
             itext = T(GAME.text(o["inspect_message"].strip())) if (o["inspect_message"] or "").strip() else None
             recs.append((ntext, itext, vmode, vflag, int(oy), x0, y0, w, h,
                          *near_cell(tx, ty),
-                         f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb))
+                         f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb,
+                         gid[f"{R}/{name}"]))
+        # object record: field order = the O_* tables in src/engine/main.s
         out.append(f"room_{R}_objs:")
-        for (nt, it, vm, vf, sy, x0, y0, w, h, tx, ty, ml, dr, dm, rb) in recs:
+        for o, (nt, it, vm, vf, sy, x0, y0, w, h, tx, ty, ml, dr, dm, rb, g) in zip(objs, recs):
             out.append(f"  .word {nt}, {it or 0}")
-            out.append(f"  .byte {vm}, {vf}, {min(sy, 255)}, {x0}, {y0}, {w}, {h}, {tx}, {ty}")
+            out.append(f"  .byte {vm}, {vf & 255}, {min(sy, 255)}, {x0}, {y0}, {w}, {h}, {tx}, {ty}")
             out.append(f"  .word {ml or 0}")
             out.append(f"  .byte {dr}, {dm}, {rb}")
             out.append(f"  .word {ml.replace('mask_', 'hit_') if ml else 0}")
+            out.append(f"  .byte {vf >> 8}")
+            out.append(f"  .word {g}   ; object ID of {o['name']}")
         # markers
         out.append(f"room_{R}_markers:")
         for mname, (mx, my) in j["markers"].items():
             out.append(f"  .byte {max(0, min(159, int(mx) // 2))}, {int(my)}   ; {mname}")
-        # patches (one per visibility flag)
+        # patches (one per visibility condition)
         out.append(f"room_{R}_patches:")
         plabels = []
-        for flag, prefix in room.variants.items():
+        for cond, prefix in room.variants.items():
             vbm, vscr, vcol = kla_parts(prefix + ".kla")
             cells = [i for i in range(22 * 40)
                      if cell_blocks(bm, scr, col, i) != cell_blocks(vbm, vscr, vcol, i)]
-            lab = f"patch_{R}_{flag}"
-            plabels.append((flag, lab, cells, vbm, vscr, vcol))
-            out.append(f"  .byte {GAME.flag(flag)}")
-            out.append(f"  .word {lab}")
-        out.append("  .byte $ff")
-        for flag, lab, cells, vbm, vscr, vcol in plabels:
+            lab = f"patch_{R}_{cond_key(cond)}"
+            plabels.append((cond, lab, cells, vbm, vscr, vcol))
+            out.append(f"  .word {cond_value(cond)}, {lab}")
+        out.append("  .word $ffff")
+        for cond, lab, cells, vbm, vscr, vcol in plabels:
             out.append(f"{lab}:  .byte {len(cells)}")
             for i in cells:
                 out.append(f"  .byte {i // 40}, {i % 40}")
@@ -411,6 +450,8 @@ def main():
                     out.append(f"  .byte {next(it.id for it in GAME.items if it.name == v)}")
                 elif kind == "obj":
                     out.append(f"  .byte {room.objidx[v]}")
+                elif kind == "cond":
+                    out.append(f"  .word {cond_value(v)}")
         # texts of this room
         out.append("; texts")
         for t, lab in GAME.texts.items():
@@ -432,13 +473,14 @@ def main():
             out.append("  .byte " + by(t[q:q + 30]))
     out.append("item_table:")
     for it, (nt, dt) in zip(GAME.items, item_texts):
-        out.append(f"  .word {nt}, {dt}, tile_{it.name}, 0")
+        out.append(f"  .word {nt}, {dt}, tile_{it.name}, {gid[f'{it.room.name}/{it.obj}']}")
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"ROOMBUF = ${ROOMBUF:04x}")
     out.append(f"ROOMEND = ${ROOMEND:04x}")
     out.append(f"START_ROOM = 0")
     out.append(f"START_MARKER = {marker_index(GAME.rooms[0].name, 'MarkerDefault')}")
     out.append(f"NUM_FLAGS = {len(GAME.flags)}")
+    out.append(f"NUM_OBJECT_IDS = {max(gid.values()) + 1}")
     for k, v in msg_texts.items():
         out.append(f"msg_{k} = {v}")
     out.append("phr_interact:")

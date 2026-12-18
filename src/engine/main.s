@@ -12,7 +12,9 @@
 ;          $9C00 path map  (46 rows x 64)       $C800 charset (copy of ROM set 2)
 ;          $A800 BFS queue                      $CC00 sprites (slots 48..63)
 ;          $B600 colour buffer, $BA00 text      $E000 bitmap
-;          $BC00 object table, flags, inventory
+;          $BC00 object table (current room), inventory
+; Global game state (flags, one state byte per global object ID) is in the BSS segment
+; right after the engine.
 ; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
 ; =====================================================================================
 
@@ -34,9 +36,7 @@ DIRMAP   = $9C00
 QUEUE    = $A800
 COLBUF   = $B600
 TEXTBUF  = $BA00
-OBJTAB   = $BC00            ; 20 fields x 32 objects
-FLAGS    = $BE80
-INSPECTED= $BEC0            ; 32 per room (2 rooms)
+OBJTAB   = $BC00            ; 23 fields x 32 objects
 ICONCOL  = $BF00            ; 3 x 40 colour RAM bytes of the icon bar
 INV      = $BF80
 
@@ -60,7 +60,18 @@ O_DMARK  = OBJTAB + 16*32
 O_RB     = OBJTAB + 17*32
 O_HITL   = OBJTAB + 18*32
 O_HITH   = OBJTAB + 19*32
-OBJREC   = 20
+O_VFLAGH = OBJTAB + 20*32   ; O_VFLAG/O_VFLAGH: visibility condition (see test_cond)
+O_GIDL   = OBJTAB + 21*32   ; global object ID
+O_GIDH   = OBJTAB + 22*32
+OBJREC   = 23
+
+; object state (OSTATE, one byte per global object ID), like SCUMM's object owner
+OWNER    = $03              ; owner bits: 0 in its room, 1 the player, 2 gone
+OWN_ROOM = 0
+OWN_PLAYER = 1
+OWN_GONE = 2
+ST_INSPECTED = $80          ; the player has walked to it once (auto-inspect done)
+COND_OBJ = $8000            ; condition word: flag number, or COND_OBJ | object ID
 
 EV_ENTER    = 1
 EV_ARRIVE   = 2
@@ -183,6 +194,13 @@ t9   = $96
 jv   = $97
 wincol = $99
 wend = $9a
+cptr = $9b                  ; -> OSTATE entry (ostate_ptr)
+c_lo = $9d                  ; condition changed (patches_update)
+c_hi = $9e
+vmt  = $9f
+itm  = $a0
+
+.import __BSS_RUN__, __BSS_SIZE__
 
 ; =====================================================================================
 .segment "CODE"
@@ -246,6 +264,25 @@ start:                          ; $0800: the boot code jumps here (cartridge off
 @zp:    sta $00,x
         inx
         bne @zp
+        ; global state (BSS)
+        lda #<__BSS_RUN__
+        sta ptr0
+        lda #>__BSS_RUN__
+        sta ptr0+1
+@bss:   lda ptr0
+        cmp #<(__BSS_RUN__+__BSS_SIZE__)
+        lda ptr0+1
+        sbc #>(__BSS_RUN__+__BSS_SIZE__)
+        bcs @bssd
+        lda #0
+        tay
+        sta (ptr0),y
+        inc ptr0
+        bne @bss
+        inc ptr0+1
+        bne @bss
+@bssd:  lda #0
+        ldx #0
         ldx #0
 @cl:    sta $be00,x
         sta $bf00,x
@@ -830,23 +867,59 @@ check_pending:
 @r:     rts
 
 ; X = object -> A = 1 visible / 0 hidden (uses Y)
+; Hidden: objects that left the room (owner), O_VMODE 3 (not in the scene), or
+; O_VMODE 1/2 with the condition O_VFLAG/O_VFLAGH false/true.
 obj_visible:
+        lda O_GIDL,x
+        ldy O_GIDH,x
+        jsr ostate_ptr
+        lda (cptr),y
+        and #OWNER
+        bne @no
         lda O_VMODE,x
         beq @yes
         cmp #3
         beq @no
-        ldy O_VFLAG,x
+        sta vmt
+        lda O_VFLAG,x
+        ldy O_VFLAGH,x
+        jsr test_cond
+        beq @false
+        lda vmt
         cmp #1
-        bne @unless
-        lda FLAGS,y
-        bne @yes
-        beq @no
-@unless:
-        lda FLAGS,y
+        beq @yes
+        bne @no
+@false: lda vmt
+        cmp #2
         beq @yes
 @no:    lda #0
         rts
 @yes:   lda #1
+        rts
+
+; A = condition lo, Y = hi -> A = 0 (Z set) false, else true. Keeps X.
+; Below COND_OBJ a flag number; COND_OBJ | ID: "the object has left its room".
+test_cond:
+        cpy #>COND_OBJ
+        bcs @obj
+        tay
+        lda FLAGS,y
+        rts
+@obj:   jsr ostate_ptr
+        lda (cptr),y
+        and #OWNER
+        rts
+
+; A = object ID lo, Y = hi (bit 7 ignored) -> cptr = its OSTATE byte, Y = 0. Keeps X.
+ostate_ptr:
+        clc
+        adc #<OSTATE
+        sta cptr
+        tya
+        and #$7f
+        adc #>OSTATE
+        sta cptr+1
+        ldy #0
         rts
 
 ; hx (MC x), hy -> A = frontmost object under the point or $ff
@@ -1715,6 +1788,7 @@ load_room:
         bne @gr
         ; object state patches, bar
         lda #$ff
+        tax
         jsr patches_update
         jsr draw_bar
         ; player at marker
@@ -1807,21 +1881,32 @@ copy_room:
         plp
         rts
 
-; A = flag that changed, or $ff = apply all set flags (room load)
+; A/X = condition (lo/hi) that changed, or $ff/$ff = apply all true ones (room load)
+; Patch table: condition word, patch address; ends with $ffff.
 patches_update:
-        sta t5
+        sta c_lo
+        stx c_hi
         lda RD_PATCH
         sta ptr0
         lda RD_PATCH+1
         sta ptr0+1
 @p:     ldy #0
         lda (ptr0),y
+        sta t5
+        iny
+        and (ptr0),y
         cmp #$ff
         beq @end
+        lda (ptr0),y
         sta t6
-        lda t5
+        lda c_lo
+        and c_hi
         cmp #$ff
         beq @do
+        lda c_lo
+        cmp t5
+        bne @next
+        lda c_hi
         cmp t6
         bne @next
 @do:    iny
@@ -1830,10 +1915,12 @@ patches_update:
         iny
         lda (ptr0),y
         sta ptr1+1
-        ldx t6
-        lda FLAGS,x
-        bne @var
         lda t5
+        ldy t6
+        jsr test_cond
+        bne @var
+        lda c_lo
+        and c_hi
         cmp #$ff
         beq @next
         lda #10
@@ -1842,7 +1929,7 @@ patches_update:
 @app:   jsr apply_patch
 @next:  lda ptr0
         clc
-        adc #3
+        adc #4
         sta ptr0
         bcc @p
         inc ptr0+1
@@ -2489,6 +2576,7 @@ op_set: jsr fetch
         lda #1
         sta FLAGS,x
         txa
+        ldx #0
         jsr patches_update
         clc
         rts
@@ -2497,26 +2585,35 @@ op_clr: jsr fetch
         lda #0
         sta FLAGS,x
         txa
+        ldx #0
         jsr patches_update
         clc
         rts
+; JMPF / JMPNF condition.w label.w
 op_jmpf:
-        jsr fetch
-        tax
+        jsr cond_arg
         jsr fetchw
-        lda FLAGS,x
+        lda t9
         beq @no
         jmp op_jmp2
 @no:    clc
         rts
 op_jmpnf:
-        jsr fetch
-        tax
+        jsr cond_arg
         jsr fetchw
-        lda FLAGS,x
+        lda t9
         bne @no
         jmp op_jmp2
 @no:    clc
+        rts
+cond_arg:
+        jsr fetch
+        pha
+        jsr fetch
+        tay
+        pla
+        jsr test_cond
+        sta t9
         rts
 op_jmp: jsr fetchw
 op_jmp2:
@@ -2533,15 +2630,60 @@ op_goroom:
         sta pend_marker
         clc
         rts
+; GIVE item: the item's object goes to the player (into the bar if not there yet)
 op_give:
         jsr fetch
+        sta itm
+        lda #OWN_PLAYER
+        jsr set_owner
+        cmp #OWN_PLAYER
+        beq @had
+        lda itm
         jsr add_item
-        clc
+@had:   clc
         rts
+; TAKE item: out of the bar, the object is gone
 op_take:
         jsr fetch
+        sta itm
+        lda #OWN_GONE
+        jsr set_owner
+        lda itm
         jsr remove_item
         clc
+        rts
+
+; itm = item, A = new owner -> owner of the item's object set, patches updated;
+; A = old owner
+set_owner:
+        sta t9
+        lda itm
+        asl
+        asl
+        asl
+        tax
+        lda item_table+7,x
+        pha
+        tay
+        lda item_table+6,x
+        pha
+        jsr ostate_ptr
+        lda (cptr),y
+        tax
+        and #<~OWNER
+        ora t9
+        sta (cptr),y
+        txa
+        and #OWNER
+        sta t9
+        pla
+        tay
+        pla
+        ora #>COND_OBJ
+        tax
+        tya
+        jsr patches_update
+        lda t9
         rts
 op_default:
         jsr do_default
@@ -2580,20 +2722,15 @@ do_default:
         lda O_DMARK,x
         sta pend_marker
         rts
-@nodoor:
-        lda cur_room
-        asl
-        asl
-        asl
-        asl
-        asl
-        clc
-        adc ev_a
-        tay
-        lda INSPECTED,y
-        bne @r
-        lda #1
-        sta INSPECTED,y
+@nodoor:                        ; first arrival at an object: inspect it once
+        ldx ev_a
+        lda O_GIDL,x
+        ldy O_GIDH,x
+        jsr ostate_ptr
+        lda (cptr),y
+        bmi @r
+        ora #ST_INSPECTED
+        sta (cptr),y
         lda #EV_INSPECT
         ldx ev_a
         ldy #$ff
@@ -2713,3 +2850,8 @@ room_dir: .res NUM_ROOMS*3, 0   ; patched by tools/make_crt.py
 .segment "PLAYER"
 playerspr:
         .incbin "player.spr"
+
+; global game state: not in the cartridge image, cleared at start
+.segment "BSS"
+FLAGS:  .res NUM_FLAGS
+OSTATE: .res NUM_OBJECT_IDS         ; per global object ID: owner bits + ST_INSPECTED

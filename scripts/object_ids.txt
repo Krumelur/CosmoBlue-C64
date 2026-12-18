@@ -1,0 +1,28 @@
+# Global object IDs, written by tools/build_game.py (new objects are appended).
+# Keep this file in git: the IDs must not change between builds.
+   0 LivingRoom/ElectricWire
+   1 LivingRoom/DoorToBedroom
+   2 LivingRoom/DoorToOffice
+   3 LivingRoom/DoorToGarage
+   4 LivingRoom/DoorToBathroom
+   5 LivingRoom/CardboardBox
+   6 LivingRoom/PhoneBlinking
+   7 LivingRoom/Phone
+   8 LivingRoom/CouchRotated
+   9 LivingRoom/LoungeChair
+  10 LivingRoom/LoungeChair2
+  11 LivingRoom/CouchTable
+  12 LivingRoom/Lamp
+  13 LivingRoom/TelevisionRotated
+  14 LivingRoom/Bookshelf
+  15 LivingRoom/DoorToKitchen
+  16 Kitchen/CoffeeMug
+  17 Kitchen/DoorToLivingRoom
+  18 Kitchen/Oven
+  19 Kitchen/Sink
+  20 Kitchen/Chair1
+  21 Kitchen/Chair2
+  22 Kitchen/KitchenTableWithCoffeeMug
+  23 Kitchen/KitchenTable
+  24 Kitchen/Fridge
+  25 Kitchen/KitchenCabinet

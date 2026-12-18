@@ -1,7 +1,7 @@
 """Level "HomeOnPlanetEarth" - living room and kitchen (C64 prototype).
 Translated from Godot/scenes/rooms/HomeOnPlanetEarth/living_room/livingroom.gd and kitchen/kitchen.gd.
 """
-from cbscript import room, item
+from cbscript import room, item, taken
 
 LIVING = room("LivingRoom", "res://scenes/rooms/HomeOnPlanetEarth/living_room/living_room.tscn")
 KITCHEN = room("Kitchen", "res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.tscn")
@@ -149,7 +149,7 @@ def _(s):
         with s.if_not(PHONE):
             s.say("All of this can wait. Right now I only want to check the phone's answering machine.")
         s.end()
-    with s.if_not("TAKEN_ElectricWire"):
+    with s.if_not(taken(WIRE)):
         s.say("There's a piece of electrical wire in here.")
         s.pickup("ElectricWire")
         s.end()
@@ -179,8 +179,8 @@ def _(s):
 
 
 # ---------------------------------------------------------------- kitchen --------------
-KITCHEN.visible("KitchenTableWithCoffeeMug", unless="TAKEN_CoffeeMug")
-KITCHEN.visible("KitchenTable", when="TAKEN_CoffeeMug")
+KITCHEN.visible("KitchenTableWithCoffeeMug", unless=taken(MUG))
+KITCHEN.visible("KitchenTable", when=taken(MUG))
 
 
 @KITCHEN.on_arrive("DoorToLivingRoom")

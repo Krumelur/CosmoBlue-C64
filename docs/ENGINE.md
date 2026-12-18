@@ -50,8 +50,8 @@ KITCHEN = room("Kitchen", "res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.
 MUG = item("CoffeeMug", "icon_coffee_mug", KITCHEN)
 
 # Two versions of the table: the build renders both and stores the difference.
-KITCHEN.visible("KitchenTableWithCoffeeMug", unless="TAKEN_CoffeeMug")
-KITCHEN.visible("KitchenTable", when="TAKEN_CoffeeMug")
+KITCHEN.visible("KitchenTableWithCoffeeMug", unless=taken(MUG))
+KITCHEN.visible("KitchenTable", when=taken(MUG))
 
 @KITCHEN.on_interact("Fridge")
 def _(s):
@@ -71,7 +71,11 @@ def _(s):
     s.say("That was the plan. Sit here, have a coffee and a Cosmo-Blue sandwich.")
 ```
 
-Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` and `if_`/`if_not` for flags, `give`/`take`/`pickup` for items, `goroom`, `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
+Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `if_`/`if_not` for a flag or `taken(item)`, `give`/`take`/`pickup` for items, `goroom`, `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
+
+### Game state
+
+All game state is global, as in SCUMM; nothing is stored per room. There are the flags (one byte each) and one state byte per object. Every object of the game has a global ID, which the build assigns once and keeps in [scripts/object_ids.txt](../scripts/object_ids.txt) (new objects are appended, IDs never change). The state byte holds the object's **owner**: in its room, the player, or gone. Picking something up only changes the owner: the object disappears from its room, and `taken(item)` becomes true. A second bit remembers that the player has walked to the object once (the first time, the engine shows its inspect text). With about 650 objects in the whole game this is 650 bytes.
 
 ## A new room, or a different game
 
@@ -82,7 +86,7 @@ So yes: with your own Godot scenes and scripts you can build a new room, or a di
 3. Objects need a C64 version of their graphics in [art/objects](../art/objects). The build reports the missing ones.
 4. `make game` builds the cartridge and starts it in VICE.
 
-The engine has limits, though. A room has at most 32 objects and its block must fit into 20 KB of RAM. The room picture is 160×176 multicolor pixels. The script language only has the commands above. Right now the engine only keeps track of what you inspected for two rooms; [#78](https://github.com/Krumelur/CosmoBlue-C64/issues/78) removes that limit.
+The engine has limits, though. A room has at most 32 objects and its block must fit into 20 KB of RAM. The room picture is 160×176 multicolor pixels. The script language only has the commands above.
 
 ## Path finding
 

@@ -29,6 +29,7 @@ def wait_walk(v, t=15):
             break
         v.wait(0.4)
     v.wait(0.3)
+    print("player at", list(v.peek(0x37, 3))[::2])
 
 
 def bar(v, slot):
