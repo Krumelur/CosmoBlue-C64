@@ -47,3 +47,18 @@
   44 Office/GarageDoorPin
   45 Office/DoorToLivingRoom
   46 Office/Chair
+  47 GarageDark/DoorToLivingRoom
+  48 GarageDark/Workbench
+  49 GarageDark/Cabinet
+  50 GarageDark/Teslol
+  51 GarageDark/FuseboxInactive
+  52 GarageDark/LightSwitchInactive
+  53 GarageDark/PinPadInactive
+  54 Garage/DoorToLivingRoom
+  55 Garage/Workbench
+  56 Garage/Cabinet
+  57 Garage/Teslol
+  58 Garage/FuseboxActive
+  59 Garage/LightSwitch
+  60 Garage/PinPad
+  61 Garage/MemoryCard

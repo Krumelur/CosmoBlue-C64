@@ -3,6 +3,7 @@ Translated from Godot/scenes/rooms/HomeOnPlanetEarth/living_room/livingroom.gd a
 """
 from cbscript import room, item, taken
 from state import HAS_COMPLETED_TUTORIAL as TUT, HAS_CHECKED_PHONE as PHONE
+from state import HAS_USED_TOILET, HAS_WASHED_HANDS_AFTER_TOILET, GARAGE_ELECTRICITY_BACK
 
 LIVING = room("LivingRoom", "res://scenes/rooms/HomeOnPlanetEarth/living_room/living_room.tscn")
 KITCHEN = room("Kitchen", "res://scenes/rooms/HomeOnPlanetEarth/kitchen/kitchen.tscn")
@@ -41,6 +42,31 @@ def _(s):
         must_check_phone(s)
         s.end()
     s.default()
+
+
+@LIVING.on_arrive("DoorToGarage")
+def _(s):
+    # livingroom.gd:32-68: the tutorial guard of player_arrived() first
+    with s.if_not(TUT):
+        with s.if_not(PHONE):
+            s.say("I should go and check the phone first. It's blinking. A message? Something tells me this could be important.")
+            s.end()
+        s.say("Let me go to the kitchen now to grab my Cosmo-Blue sandwich and some coffee! Can't wait! Yummy!")
+        s.end()
+    with s.if_(HAS_USED_TOILET):
+        with s.if_not(HAS_WASHED_HANDS_AFTER_TOILET):
+            s.say("Why are my hands itching and what are these red dots?")
+            s.die("Oh, oh...you are dead.",
+                  "Your last thought as a nasty rash spreads like wildfire across your hands: 'Should’ve listened to Mom...' Her voice echoes one last time: 'DID YOU WASH YOUR HANDS AFTER YOUR TRIP TO THE TOILET?'",
+                  "LivingRoom", "MarkerDoorToGarage")
+    with s.if_not(PHONE):
+        must_check_phone(s)
+        s.end()
+    # go_to_room() without a marker: the first marker of the room, MarkerDoorToLivingRoom
+    with s.if_(GARAGE_ELECTRICITY_BACK):
+        s.goroom("Garage", "MarkerDoorToLivingRoom")
+        s.end()
+    s.goroom("GarageDark", "MarkerDoorToLivingRoom")
 
 
 @LIVING.on_arrive()
