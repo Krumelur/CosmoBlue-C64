@@ -133,6 +133,8 @@ for name, op, expect in [("set", "set", 1), ("clr", "clr", 0)]:
 
 v = Vice("build/cosmoblue.crt", warp=True)
 v.wait(4)
+v.fire()                       # main menu (#17): "Start New Game"
+v.wait(2)
 # stub: JSR vm_run with sp = CODE, then loop here
 v.poke(STUB, 0xA9, CODE & 0xFF, 0x85, lbl.get("sp", 0x12),
        0xA9, CODE >> 8, 0x85, lbl.get("sp", 0x12) + 1,

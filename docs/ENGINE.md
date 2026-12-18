@@ -167,7 +167,7 @@ When the script has ended, the engine turns off its raster IRQ and the sprites, 
 | | |
 |---|---|
 | Source | `src/minigames/<name>.s`, one ca65 file, linked with [src/minigames/minigame.cfg](../src/minigames/minigame.cfg) |
-| Block | first word: length of the resident part; code from `$4002`. The rest of the block stays on the cartridge and can be fetched with `MG_FLASH_READ` |
+| Block | first word: length of the resident part; code from `$4002`. The rest of the block (segment `CART`) stays on the cartridge and can be fetched with `MG_FLASH_READ` |
 | RAM | `$4000`–`$6CFF` (resident part and its data) and `$7200`–`$BFFF`; zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
 | Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
 | Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
@@ -186,6 +186,8 @@ The engine offers a small **jump table** at a fixed address, so a mini-game need
 | `$081E` | `MG_FLASH_READ` | more data from the mini-game's own block |
 
 The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
+
+The **main menu** ([#17](https://github.com/Krumelur/CosmoBlue-C64/issues/17), [src/minigames/menu.s](../src/minigames/menu.s), declared in [scripts/frame.py](../scripts/frame.py)) is a program of the same kind. The engine starts it at boot, before the first room (`MG_MENU`). It first shows the original's fake C64 boot screen (`godot/scenes/LoadScreen/`: its header, `LOAD "COSMO BLUE",8,1` typed, searching, loading, `RUN`; fire skips it), then the menu; it returns on "Start New Game" (the intro, #20, will be started there next). It shows the original menu, rendered by Godot without buttons and texts ([tools/capture_menu.gd](../tools/capture_menu.gd), converted by [tools/menu_gfx.py](../tools/menu_gfx.py)): a hires bitmap with the buttons and the stars, the C64 font drawn into it at any x position, the moon as 12 multicolor sprites that a raster IRQ moves from band to band (sprites 2-4 and 5-7 take turns), the shuttle as 3 hires sprites. The bitmap, its colours and the About pages stay on the cartridge until they are shown.
 
 ## Walking behind furniture
 

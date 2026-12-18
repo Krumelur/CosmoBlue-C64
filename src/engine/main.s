@@ -357,6 +357,8 @@ start:
         inx
         bne @stit
 @stdn:  stx ninv
+        lda #MG_MENU            ; the main menu (#17) returns on "Start New Game"
+        jsr run_minigame        ; (the intro, #20, will come next)
         lda #START_ROOM
         ldx #START_MARKER
         jsr load_room

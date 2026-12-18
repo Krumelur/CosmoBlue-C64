@@ -498,3 +498,4 @@ i_next: .byte 71, 191, 251     ; at line 251: text; 71: bitmap; 191: text
 
 .include "Craptcha.inc"
 mg_end:
+        .assert mg_end <= MG_END, lderror, "resident part too big"

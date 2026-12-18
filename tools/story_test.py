@@ -60,6 +60,8 @@ def mode(v, want, what):
 
 v = Vice("build/cosmoblue.crt")
 v.wait(4)
+v.fire()                       # main menu (#17): the cursor starts on "Start New Game"
+v.wait(3)
 shot(v, "intro")
 finish_text(v)
 v.cursor(210, 76 + L)          # pointing at the phone: "Look at phone"
