@@ -60,19 +60,20 @@ v.wait(2.5)
 shot(v, "kitchen")
 print("room", v.peek(0x50)[0])
 finish_text(v)
-v.click(*FRIDGE)  # fridge
-wait_walk(v)
-shot(v, "at_fridge")       # single click: inspect
-finish_text(v)
-bar(v, 0)                  # hand, then the fridge: interact
-v.click(*FRIDGE)
+bar(v, 0)                  # hand at no object: armed (light red cursor)
+v.wait(0.3)
+shot(v, "hand_armed")
+v.click(*FRIDGE)           # then the fridge: walk there and interact
 wait_walk(v)
 v.wait(0.4)
 print("fridge pages", finish_text(v))
 shot(v, "after_fridge")
-bar(v, 0)                  # hand, then the table with the mug
-v.click(163, 133 + K)
+v.click(163, 133 + K)      # table with the mug: single click = inspect
 wait_walk(v)
+v.wait(0.4)
+shot(v, "table_inspect")
+finish_text(v)
+bar(v, 0)                  # hand while standing at the table: interact at once (#85)
 v.wait(0.4)
 finish_text(v)
 shot(v, "mug_taken")

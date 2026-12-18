@@ -940,7 +940,17 @@ click:
         ldy #$fe
 @u:     lda #EV_USE
         jmp run_event
-@hnd:   lda hand_mode         ; hand tile: the next object clicked gets interact
+@hnd:   ldx active            ; hand tile: interact with the object the player stands at,
+        cpx #$fe              ; like an item does
+        bcs @arm
+        jsr obj_visible
+        beq @arm
+        lda #0
+        sta hand_mode
+        lda #EV_INTERACT
+        ldy #$ff
+        jmp run_event
+@arm:   lda hand_mode         ; at no object: the next object clicked gets interact
         eor #1
         sta hand_mode
         rts
