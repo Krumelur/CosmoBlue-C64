@@ -1,0 +1,142 @@
+# Cosmo Blue 64: title theme (#72)
+# An original tune composed by Claude (Anthropic's AI) for the C64 port. It is not
+# taken from the original game's music. Plays in the intro, on the moon (DJ bot) and
+# in the credits. Format: src/music/README.md
+#
+# A minor, 125 BPM (speed 6: a row is a 16th note, 16 rows a bar). The lead patterns are
+# written an octave high and played 12 semitones lower (order 3).
+# Form, 8 bars each: intro | A | A' | B (bridge) | A (saw lead) | A'  -> loops to intro
+#   A:  Am F  C G  Am F G E
+#   A': Am F  C G  Am F G Am
+#   B:  F  G Em Am F  G E E
+
+title    "Cosmo Blue 64"
+author   "Claude (Anthropic AI)"
+released "2026 Cosmo Blue 64 port"
+
+speed 6
+filter lowpass res=9 volume=15
+
+# ------------------------------------------------------------ wave tables
+wave pulse  41
+wave lead   41:+12 41            # one frame an octave up: a little "blip" on the attack
+wave saw    21:+12 21
+wave arpmin 41 41:+3 41:+7 41:+12 loop 0
+wave arpmaj 41 41:+4 41:+7 41:+12 loop 0
+wave kick   81:=C-7 41:=C-4 41:=G-3 41:=C-3 41:=G-2 41:=C-2 40:=C-2
+wave snare  81:=C-7 41:=E-4 41:=C-4 81:=A-6 81:=G-6 81:=F-6 80:=F-6
+wave hihat  81:=A-7
+
+# ------------------------------------------------------------ instruments
+instr bs  ad=09 sr=a9 wave=pulse  pw=6 pwspeed=6  cutoff=90 cutspeed=-5
+instr am  ad=04 sr=86 wave=arpmin pw=4 pwspeed=40
+instr aj  ad=04 sr=86 wave=arpmaj pw=4 pwspeed=40
+instr kk  ad=00 sr=f8 wave=kick   pw=8
+instr sn  ad=00 sr=f9 wave=snare  pw=8
+instr hh  ad=02 sr=00 wave=hihat
+instr ld  ad=08 sr=b9 wave=lead   pw=8 pwspeed=24 vib=14
+instr lb  ad=4a sr=bb wave=pulse  pw=4 pwspeed=10 vib=8
+instr ls  ad=08 sr=b9 wave=saw    vib=14
+
+# ------------------------------------------------------------ voice 1: bass
+pattern bass
+  bs:A-1 . A-2 . | A-1 A-1 A-2 . | A-1 . A-2 . | A-1 A-1 A-2 A-1
+end
+pattern bass8                    # bridge: straight eighths
+  bs:A-1 . A-2 . | A-1 . A-2 . | A-1 . A-2 . | A-1 . A-2 .
+end
+
+# ------------------------------------------------------------ voice 2: drums and chord arpeggios
+pattern intmin
+  kk:C-4 . am:A-3 . | hh:C-4 am:A-3 . . | kk:C-4 . am:A-3 . | hh:C-4 am:A-3 . .
+end
+pattern intmaj
+  kk:C-4 . aj:A-3 . | hh:C-4 aj:A-3 . . | kk:C-4 . aj:A-3 . | hh:C-4 aj:A-3 . .
+end
+pattern drmin
+  kk:C-4 . am:A-3 . | sn:C-4 am:A-3 . . | kk:C-4 . am:A-3 . | sn:C-4 am:A-3 . .
+end
+pattern drmaj
+  kk:C-4 . aj:A-3 . | sn:C-4 aj:A-3 . . | kk:C-4 . aj:A-3 . | sn:C-4 aj:A-3 . .
+end
+pattern fillmin
+  kk:C-4 . am:A-3 . | sn:C-4 am:A-3 . . | kk:C-4 . sn:C-4 sn:C-4 | sn:C-4 sn:C-4 sn:C-4 sn:C-4
+end
+pattern fillmaj
+  kk:C-4 . aj:A-3 . | sn:C-4 aj:A-3 . . | kk:C-4 . sn:C-4 sn:C-4 | sn:C-4 sn:C-4 sn:C-4 sn:C-4
+end
+
+# ------------------------------------------------------------ voice 3: lead
+pattern rest
+  - . . . . . . . . . . . . . . .
+end
+pattern use_ld
+  ld:
+end
+pattern use_lb
+  lb:
+end
+pattern use_ls
+  ls:
+end
+
+pattern themeA                   # bars 1-6 of A and A'
+  E-5 . A-5 . . . B-5 . | C-6 . . . B-5 . A-5 .      # Am
+  A-5 . . . F-5 . A-5 . | C-6 . . . . . . .          # F
+  G-5 . E-5 . G-5 . C-6 . | . . D-6 . E-6 . . .      # C
+  D-6 . . . . . . . | B-5 . . . G-5 . . .            # G
+  E-5 . A-5 . B-5 . C-6 . | . . B-5 . A-5 . E-6 .    # Am
+  F-6 . . . E-6 . C-6 . | A-5 . . . C-6 . . .        # F
+end
+pattern endA                     # bars 7-8 of A
+  B-5 . . . D-6 . . . | G-5 . B-5 . D-6 . . .        # G
+  E-6 . . . . . . . | D-6 . B-5 . G#5 . . .          # E
+end
+pattern endA2                    # bars 7-8 of A'
+  B-5 . C-6 . D-6 . . . | C-6 . B-5 . G-5 . . .      # G
+  A-5 . . . . . . . | . . . . - . . .                # Am
+end
+pattern themeB
+  C-6 . . . . . . . | A-5 . . . C-6 . . .            # F
+  D-6 . . . . . . . | B-5 . . . D-6 . . .            # G
+  E-6 . . . . . . . | G-6 . . . E-6 . . .            # Em
+  E-6 . . . . . . . | C-6 . . . A-5 . . .            # Am
+  F-6 . . . . . . . | E-6 . . . C-6 . . .            # F
+  D-6 . . . G-6 . . . | . . . . F-6 . . .            # G
+  E-6 . . . . . . . | D-6 . . . B-5 . . .            # E
+  G#5 . . . . . . . | B-5 . . . E-6 . . .            # E
+end
+
+# ------------------------------------------------------------ order lists
+# pattern+N / pattern-N: transpose by N semitones, pattern*N: N times, @: loop point.
+# Chord roots relative to A: F -4, C +3, G -2, E -5.
+
+order 1
+  @
+  bass bass-4 bass+3 bass-2 bass bass-4 bass-2 bass-5                    # intro
+  bass bass-4 bass+3 bass-2 bass bass-4 bass-2 bass-5                    # A
+  bass bass-4 bass+3 bass-2 bass bass-4 bass-2 bass                      # A'
+  bass8-4 bass8-2 bass8-5 bass8 bass8-4 bass8-2 bass8-5 bass8-5          # B
+  bass bass-4 bass+3 bass-2 bass bass-4 bass-2 bass-5                    # A
+  bass bass-4 bass+3 bass-2 bass bass-4 bass-2 bass                      # A'
+end
+
+order 2
+  @
+  intmin intmaj-4 intmaj+3 intmaj-2 intmin intmaj-4 intmaj-2 fillmaj-5   # intro
+  drmin drmaj-4 drmaj+3 drmaj-2 drmin drmaj-4 drmaj-2 fillmaj-5          # A
+  drmin drmaj-4 drmaj+3 drmaj-2 drmin drmaj-4 drmaj-2 fillmin            # A'
+  drmaj-4 drmaj-2 drmin-5 drmin drmaj-4 drmaj-2 drmaj-5 fillmaj-5        # B
+  drmin drmaj-4 drmaj+3 drmaj-2 drmin drmaj-4 drmaj-2 fillmaj-5          # A
+  drmin drmaj-4 drmaj+3 drmaj-2 drmin drmaj-4 drmaj-2 fillmin            # A'
+end
+
+order 3
+  @
+  rest*8                                                                 # intro
+  use_ld themeA-12 endA-12                                               # A
+  themeA-12 endA2-12                                                     # A'
+  use_lb themeB-12                                                       # B
+  use_ls themeA-12 endA-12                                               # A
+  themeA-12 endA2-12                                                     # A'
+end
