@@ -8,9 +8,9 @@
 ; Memory:  $0800 engine code + global data      VIC bank 3:
 ;          ROOMBUF ($4000) current room block   $C000 bitmap colour screen
 ;          $8F00 mask rows
-;          $9000 walk map  (46 rows x 64)       $C400 text screen (bar rows 22-24)
-;          $9C00 path map  (46 rows x 64)       $C800 charset (copy of ROM set 2)
-;          $A800 BFS queue                      $CC00 sprites (slots 48..63)
+;          $9000 walk map (46 rows x 41)        $C400 text screen (bar rows 22-24)
+;          $9800 BFS queue (256-entry ring)     $C800 charset (copy of ROM set 2)
+;          $9A00-$B5FF free                     $CC00 sprites (slots 48..63)
 ;          $B600 colour buffer, $BA00 text      $E000 bitmap
 ;          $BC00 object table (current room), inventory
 ; Global game state (flags, one state byte per global object ID) is in the BSS segment
@@ -31,9 +31,14 @@ EF_BANK  = $de00            ; EasyFlash bank register
 EF_CTRL  = $de02            ; EasyFlash control: $04 cartridge off, $07 16K mode
 
 MASKROWS = $8F00
+; Walk map: one byte per cell, $ff blocked, 0 free, 1-8 direction of the next step and
+; 9 target after a BFS. 46 rows (grid rows 0-43 + a blocked row above and below) of 41
+; bytes (40 cells + a blocked column, which is also the left neighbour of the next row),
+; after one blocked byte. 2 KB reserved.
 WALKMAP  = $9000
-DIRMAP   = $9C00
-QUEUE    = $A800
+MAPW     = 41
+QLO      = $9800            ; BFS queue: ring of 256 cell addresses (lo, hi)
+QHI      = $9900
 COLBUF   = $B600
 TEXTBUF  = $BA00
 OBJTAB   = $BC00            ; 23 fields x 32 objects
@@ -784,15 +789,10 @@ click:
         ldx t0
         ldy t1
         jsr cell_addr
-        lda cp
-        sta ptr0
-        lda cp+1
-        sec
-        sbc #>(DIRMAP-WALKMAP)
-        sta ptr0+1
         ldy #0
-        lda (ptr0),y
-        bne @r
+        lda (cp),y
+        cmp #$ff
+        beq @r
         lda #$ff
         jmp walk_to
 @r:     rts
@@ -989,34 +989,30 @@ object_at:
 ; =====================================================================================
 ; walking
 ; =====================================================================================
-; X = gx, Y = gy -> cp = DIRMAP cell address
+; X = gx, Y = gy (0..45) -> cp = walk map cell address
 cell_addr:
-        lda #0
-        sta cp+1
-        iny
-        tya
-        dey
-.repeat 6
-        asl
-        rol cp+1
-.endrepeat
-        sta cp
         txa
         clc
-        adc cp
+        adc maprow_lo,y
         sta cp
-        lda cp+1
-        adc #>DIRMAP
+        lda maprow_hi,y
+        adc #0
         sta cp+1
         rts
 
-; BFS from target cell (cp) over the whole walk map -> carry set if target blocked
+; BFS from target cell (cp) over the whole walk map -> carry set if target blocked.
+; Clears the directions of the last search, then writes into every reachable cell
+; the direction of its next step towards the target. qh/qt index the queue ring;
+; the build checks that no room needs more than 255 entries (build_game.py).
 bfs:
         ldx #0
 @c:
-.repeat 12, i
+.repeat 8, i
         lda WALKMAP + i*256, x
-        sta DIRMAP + i*256, x
+        bmi :+
+        lda #0
+        sta WALKMAP + i*256, x
+:
 .endrepeat
         inx
         bne @c
@@ -1027,43 +1023,27 @@ bfs:
         rts
 @ok:    lda #9
         sta (cp),y
-        lda #<QUEUE
-        sta qh
-        sta qt
-        lda #>QUEUE
-        sta qh+1
-        sta qt+1
         lda cp
-        sta (qt),y
-        iny
+        sta QLO
         lda cp+1
-        sta (qt),y
-        lda #2
-        sta qt
-@loop:  lda qh
-        cmp qt
-        bne @pop
-        lda qh+1
-        cmp qt+1
+        sta QHI
+        sty qh
+        iny
+        sty qt
+@loop:  ldx qh
+        cpx qt
         bne @pop
         clc
         rts
-@pop:   ldy #0
-        lda (qh),y
+@pop:   lda QLO,x
         sec
-        sbc #65
+        sbc #MAPW+1
         sta bp
-        iny
-        lda (qh),y
+        lda QHI,x
         sbc #0
         sta bp+1
-        lda qh
-        clc
-        adc #2
-        sta qh
-        bcc :+
-        inc qh+1
-:       ldx #7
+        inc qh
+        ldx #7
 @nb:    ldy nb_off,x
         lda (bp),y
         bne @skip
@@ -1072,18 +1052,12 @@ bfs:
         tya
         clc
         adc bp
-        ldy #0
-        sta (qt),y
+        ldy qt
+        sta QLO,y
         lda bp+1
         adc #0
-        iny
-        sta (qt),y
-        lda qt
-        clc
-        adc #2
-        sta qt
-        bcc @skip
-        inc qt+1
+        sta QHI,y
+        inc qt
 @skip:  dex
         bpl @nb
         jmp @loop
@@ -1116,7 +1090,7 @@ walk_to:
         bne @go
 @near:  lda cp
         sec
-        sbc #65
+        sbc #MAPW+1
         sta bp
         lda cp+1
         sbc #0
@@ -1735,7 +1709,7 @@ load_room:
         lda #$ff
         ldx #0
 @wf:
-.repeat 12, i
+.repeat 8, i
         sta WALKMAP + i*256, x
 .endrepeat
         inx
@@ -1744,9 +1718,9 @@ load_room:
         sta ptr0
         lda RD_GRID+1
         sta ptr0+1
-        lda #<(WALKMAP+64)
+        lda #<(WALKMAP+1+MAPW)
         sta ptr1
-        lda #>(WALKMAP+64)
+        lda #>(WALKMAP+1+MAPW)
         sta ptr1+1
         lda #44
         sta t1
@@ -1780,7 +1754,7 @@ load_room:
         inc ptr0+1
 :       lda ptr1
         clc
-        adc #64
+        adc #MAPW
         sta ptr1
         bcc :+
         inc ptr1+1
@@ -2803,7 +2777,7 @@ random_mod:
 ; =====================================================================================
 .segment "RODATA"
 bitmask: .byte $80, $40, $20, $10, $08, $04, $02, $01
-nb_off:  .byte 0, 1, 2, 64, 66, 128, 129, 130
+nb_off:  .byte 0, 1, 2, MAPW, MAPW+2, 2*MAPW, 2*MAPW+1, 2*MAPW+2   ; from cell-MAPW-1
 nb_code: .byte 1, 2, 3, 4, 5, 6, 7, 8
 nb_dx:   .byte $ff, 0, 1, $ff, 1, $ff, 0, 1
 nb_dy:   .byte $ff, $ff, $ff, 0, 0, 1, 1, 1
@@ -2813,6 +2787,14 @@ set_lo:  .byte <(SPRBASE+64), <(SPRBASE+5*64)
 set_hi:  .byte >(SPRBASE+64), >(SPRBASE+5*64)
 set_slot: .byte 49, 53
 mul40:   .byte 0, 40, 80, 120, 160
+maprow_lo:
+.repeat 46, r
+        .byte <(WALKMAP + 1 + (r+1)*MAPW)
+.endrepeat
+maprow_hi:
+.repeat 46, r
+        .byte >(WALKMAP + 1 + (r+1)*MAPW)
+.endrepeat
 expand:
 .repeat 16, n
         .byte ((n & 8) * 24) | ((n & 4) * 12) | ((n & 2) * 6) | ((n & 1) * 3)

@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
@@ -141,6 +142,29 @@ def object_mask(path):
                 row[(x - x0) // 8] |= 0x80 >> ((x - x0) % 8)
         hit += row
     return x0, y0, w, h, rb, bytes(data), bytes(hit)
+
+
+def bfs_queue_max(walk):
+    """Longest BFS queue the engine needs in this room, over every possible target.
+    The engine's queue is a ring of 256 entries (src/engine/main.s, bfs)."""
+    cells = [(x, y) for y in range(GRID_H) for x in range(GRID_W) if walk(x, y)]
+    key = os.path.join(GEN, "bfs_" + "%x" % hash(tuple(cells)))
+    if os.path.exists(key):
+        return int(open(key).read())
+    mx = 0
+    for t in cells:
+        seen = {t}
+        q = deque([t])
+        while q:
+            mx = max(mx, len(q))
+            x, y = q.popleft()
+            for n in ((x - 1, y - 1), (x, y - 1), (x + 1, y - 1), (x - 1, y), (x + 1, y),
+                      (x - 1, y + 1), (x, y + 1), (x + 1, y + 1)):
+                if n not in seen and walk(*n):
+                    seen.add(n)
+                    q.append(n)
+    open(key, "w").write(str(mx))
+    return mx
 
 
 def shift_json(j, d):
@@ -330,6 +354,9 @@ def main():
             out.append("  .byte " + by(grid[k:k + 20]))
         room.grid = grid
         walk = lambda gx, gy: 0 <= gx < GRID_W and 0 <= gy < GRID_H and grid[gy * 5 + gx // 8] & (0x80 >> (gx % 8))
+        qmax = bfs_queue_max(walk)
+        if qmax > 250:
+            raise SystemExit(f"{R}: the walk area needs a BFS queue of {qmax} entries (engine: 255)")
 
         def near_cell(x, y):
             best = None

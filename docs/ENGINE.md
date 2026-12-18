@@ -102,6 +102,8 @@ When you click, the engine runs a **breadth-first search starting at the target*
 P → → → → ↗ ↗ ↗ ↑ ↖        path: right along the bottom row, then up past the sofa
 ```
 
+Grid and arrows share one byte per cell: $ff for a blocked cell, 0 for a free one, 1–8 for the arrow and 9 for the target; a new search first sets every arrow back to 0. The search needs a queue of cells still to visit. It never holds more than two rings around the target, so it is a ring buffer of 256 cells (512 bytes); the build checks for every room and every possible target that this is enough. Grid and queue take 2.5 KB of RAM.
+
 The player walks from the center of one cell to the center of the next and picks the walking animation from the direction. If the player stands on a blocked cell (at the edge of the walk area), the engine starts from a walkable neighbour. If the target itself is blocked, he does not walk. For a click on an object the target is the walkable cell nearest to the object's center, which the build computes in advance.
 
 What SCUMM, the engine of Maniac Mansion, taught us about saving memory: [SCUMM_NOTES.md](SCUMM_NOTES.md).
