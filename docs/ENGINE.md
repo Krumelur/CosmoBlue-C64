@@ -23,7 +23,7 @@ flowchart LR
     crt --> boot
 ```
 
-Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** after a single click, **interact** after a double click (or after the hand tile). An item clicked in the bar is **used** with the object you stand at. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
+Every frame, the main loop reads the joystick, moves the cursor and the player, and redraws the player sprites with the parts hidden by furniture cut out. A click on the floor starts a walk. A click on an object walks there; on arrival the engine runs the object's event: **inspect** after a single click, **interact** after a double click (or after the hand tile). The hand tile, like an item clicked in the bar, acts on the object you stand at; an item clicked in the bar is **used** with the object you stand at. The room's script decides what happens. Without a script the engine does what the original game does by default: it shows the object's inspect message from the Godot scene, says one of the standard phrases, or, for a door, changes the room.
 
 ### What comes from Godot, and what does not
 
@@ -100,7 +100,7 @@ The room is a multicolor bitmap, but text is drawn in the C64's text mode with t
 
 The window has at most two rows of 40 characters, like the one-line window of Maniac Mansion (#76). The name of the object under the cursor takes one row; a message takes two. A longer message is broken at word boundaries into pages of two lines, and the next page comes when you click. A script waits until the last page is gone, so a sequence of messages in a script shows them one after the other. In the original game, 793 of the 1146 English texts fit on one page, 277 need two, 54 three and 20 four; only the death text of the VR deck (5 pages) and the scrolling credits text (7 pages) are longer.
 
-So that the window never hides part of a room, every room is moved down until its top line lies right below the two text rows. The build does that on its own: it renders the room once, finds its top line and computes the shift (`room(..., shift="auto")` in the script, the default). The living room moves down 29 pixels, the kitchen 8. A room is 176 lines high on the C64 (rows 0 to 21, the bar takes the rest), so a room may be at most 160 lines high to fit completely; the build prints how many lines the bar hides at the bottom of each room. The tall rooms of the original lose part of their front walls there; to show them completely, their Godot scenes would have to be made lower.
+Every room is centred vertically between the two text rows and the bar. The build does that on its own: it renders the room once, measures its height and computes the shift (`room(..., shift="auto")` in the script, the default). The living room moves down 16 pixels, the kitchen 7. The space between window and bar is 160 lines (lines 16 to 175), so a taller room loses the same number of lines at the top and at the bottom: the top lines are hidden only while a text is shown, the bottom lines lie behind the bar. The build prints both numbers for each room. For a single room the position can be set by hand with `shift=N` (in pixels).
 
 Two raster interrupts do the split. The first one, at line 251 below the picture, positions the sprites and, if a window is open, switches to text mode for the next frame. The second one switches back to the bitmap at the end of the window.
 
@@ -116,7 +116,8 @@ There are no verb buttons for inspect. What a click on an object does depends on
 |---|---|
 | Single click on an object | Walk there and **inspect** it, every time |
 | Double click on an object | Walk there and **interact** with it |
-| Hand tile, then an object | Walk there and **interact** (the cursor turns light red until you click the object; a click on the floor or the hand again cancels) |
+| Hand tile while standing at an object | **Interact** with that object at once, like an item is used with it |
+| Hand tile at no object, then an object | Walk there and **interact** (the cursor turns light red until you click the object; a click on the floor or the hand again cancels) |
 | Item in the bar | **Use** the item with the object you are standing at |
 
 The double click costs no waiting: the player starts walking on the first click. The click remembers the object and starts a window of 25 frames (half a second, `DBLCLICK` in `main.s`). A second click on the same object inside that window turns the pending inspect into interact. Only the arrival waits for the window: if the player already stands at the object, its inspect text comes after half a second. The same logic works for a joystick fire button now and for a mouse button later.

@@ -38,8 +38,10 @@ SCRATCH, SCRATCH_END = 0x4000, 0x6200
 BLOCK_MAX = 0x8000             # a whole room block, as linked from ROOMBUF
 ROOM_H = 176
 # The text window at the top has at most TEXT_ROWS rows (TEXTROWS in main.s, #76). The room
-# picture starts right below it: room(..., shift="auto") moves it down until its top line is
-# at WIN_H. PROBE_SHIFT is the shift of the render that finds the top line.
+# room(..., shift="auto") centres the room picture vertically between the window and the bar
+# (rows WIN_H..ROOM_H-1); a room that is too high loses the same number of lines at the top
+# (under the window, visible while no text is shown) and at the bottom. A number instead of
+# "auto" sets the shift in pixels. PROBE_SHIFT is the shift of the render that finds the room.
 TEXT_ROWS = 2
 WIN_H = 8 * TEXT_ROWS
 PROBE_SHIFT = 48
@@ -118,23 +120,27 @@ def content_rows(path):
 
 
 def resolve_shift(room, hide, show):
-    """shift="auto": render once at PROBE_SHIFT, then move the room so its top line is at WIN_H."""
+    """shift="auto": centre the room vertically between the text window and the bar, so a
+    room that is too high loses the same number of lines at the top and at the bottom."""
     if room.shift != "auto":
         return
     room.shift = PROBE_SHIFT
-    top, _ = content_rows(capture(room, "base", hide, show) + "_c64.png")
+    top, bottom = content_rows(capture(room, "base", hide, show) + "_c64.png")
     if top is None or top == 0:
         raise SystemExit(f"{room.name}: cannot find the top of the room in the probe render")
-    room.shift = PROBE_SHIFT - top + WIN_H
+    if bottom == 199:                    # the probe cuts the room off: probe again, top at 0
+        room.shift = PROBE_SHIFT - top
+        top, bottom = content_rows(capture(room, "base", hide, show) + "_c64.png")
+    height = bottom - top + 1
+    room.shift = room.shift - top + WIN_H + (ROOM_H - WIN_H - height) // 2
 
 
 def check_window(room, prefix):
     """The text window must cover nothing of the room; report what the bar hides at the bottom."""
     top, bottom = content_rows(prefix + "_c64.png")
-    if top is not None and top < WIN_H:
-        print(f"  warning: {room.name}: lines {top}..{WIN_H - 1} lie under the text window (shift {room.shift})")
+    under = max(0, WIN_H - top) if top is not None else 0
     hidden = max(0, bottom - (ROOM_H - 1)) if bottom is not None else 0
-    print(f"  {room.name}: shift {room.shift}, {hidden} lines hidden by the bar"
+    print(f"  {room.name}: shift {room.shift}, {under} lines under the text window, {hidden} hidden by the bar"
           + (" (or more: the render ends there)" if bottom == 199 else ""))
 
 
