@@ -5,7 +5,9 @@
 
 A .crt is attached as cartridge (EasyFlash), a .prg is autostarted.
 """
+import atexit
 import os
+import signal
 import socket
 import subprocess
 import time
@@ -27,7 +29,9 @@ class Vice:
         else:
             args += ["-autostartprgmode", "1", "-autostart", path]
         self.proc = subprocess.Popen(args,
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     start_new_session=True)
+        atexit.register(self._kill)     # no VICE left behind when a test fails
         for _ in range(50):
             try:
                 socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
@@ -84,6 +88,12 @@ class Vice:
         self.cursor(x, y)
         time.sleep(settle)
         self.fire()
+
+    def _kill(self):
+        try:
+            os.killpg(self.proc.pid, signal.SIGTERM)
+        except OSError:
+            pass
 
     def quit(self):
         try:

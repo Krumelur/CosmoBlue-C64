@@ -29,6 +29,7 @@ def wait_walk(v, t=15):
             break
         v.wait(0.4)
     v.wait(0.3)
+    print("player at", list(v.peek(0x37, 3))[::2])
 
 
 def bar(v, slot):
@@ -69,7 +70,7 @@ bar(v, 1)
 v.wait(0.4)
 finish_text(v)
 shot(v, "mug_taken")
-print("inv", v.peek(0x5a)[0], v.peek(0xbf80, 2))
+print("inv", v.peek(0x5a)[0], v.peek(0x6600, 2))
 bar(v, 2)                  # use mug with table
 v.wait(0.4)
 shot(v, "use_mug")
@@ -86,6 +87,10 @@ bar(v, 1)
 v.wait(0.4)
 finish_text(v)
 shot(v, "wire")
+bar(v, 2)                  # use the mug with the box: phrase with {item} and {obj}
+v.wait(0.4)
+shot(v, "combine")
+finish_text(v)
 v.click(196, 94)           # floor behind the couch
 wait_walk(v)
 shot(v, "behind_couch")

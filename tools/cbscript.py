@@ -8,9 +8,14 @@ Example:
     def _(s):
         s.say("There's enough light in here.")
 
-Builder ops: say(*texts), sayq(text), set(flag), clr(flag), if_(flag) / if_not(flag) (context
-managers, with .else_()), goroom(room, marker), give(item), take(item), pickup(item_obj),
+Builder ops: say(*texts), sayq(text), set(flag), clr(flag), if_(cond) / if_not(cond) (context
+managers, with .else_()), goroom(room, marker), give(item), take(item), pickup(item),
 default(), end().
+
+A condition (cond) is a flag name or taken(item): true once the item's object has left its
+room (the player has it, or it is gone). Every object of the game has a global ID and one
+state byte in the engine (owner: in its room / player / gone, and an "inspected" bit);
+give/take/pickup change the owner, like SCUMM's object owner.
 """
 import re
 
@@ -22,6 +27,29 @@ EV_ENTER, EV_ARRIVE, EV_INSPECT, EV_INTERACT, EV_USE = 1, 2, 3, 4, 5
 ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
+
+COND_OBJ = 0x8000      # condition word: flag number, or COND_OBJ | object ID ("not in its room")
+
+
+class Taken:
+    """Condition: the object has left its room (picked up, given or gone)."""
+    def __init__(self, room, obj):
+        self.room, self.obj = room, obj
+        self.key = f"TAKEN_{obj}"       # name of the render variant
+
+    def __eq__(self, o):
+        return isinstance(o, Taken) and (self.room, self.obj) == (o.room, o.obj)
+
+    def __hash__(self):
+        return hash((self.room, self.obj))
+
+
+def taken(it):
+    return Taken(it.room.name, it.obj)
+
+
+def cond_key(c):
+    return c.key if isinstance(c, Taken) else c
 
 
 class Game:
@@ -110,15 +138,16 @@ class Script:
         self.emit(("b", OP_GOROOM), ("room", room), ("marker", (room, marker)))
 
     def give(self, item):
+        """Owner of the item's object becomes the player (it leaves its room)."""
         self.emit(("b", OP_GIVE), ("item", item))
 
     def take(self, item):
+        """Owner becomes "gone" (out of the inventory, not back in the room)."""
         self.emit(("b", OP_TAKE), ("item", item))
 
     def pickup(self, item):
         """Godot's pickup(): item into the inventory, object leaves the scene."""
         self.give(item)
-        self.set("TAKEN_" + item)
 
     def active(self, obj):
         """Make obj the object the player is standing at (like setting active_room_object)."""
@@ -146,7 +175,9 @@ class _If:
     def __enter__(self):
         # jump to else-part if condition does not hold
         op = OP_JMPNF if self.positive else OP_JMPF
-        self.s.emit(("b", op), ("b", GAME.flag(self.flag)), ("w", self.l_else))
+        if not isinstance(self.flag, Taken):
+            GAME.flag(self.flag)
+        self.s.emit(("b", op), ("cond", self.flag), ("w", self.l_else))
         return self
 
     def __exit__(self, *a):
@@ -185,11 +216,13 @@ class Room:
         self.id = len(GAME.rooms)
         GAME.rooms.append(self)
         self.events = []        # (type, a, b, Script)
-        self.vis = {}           # object -> ("when"/"unless", flag)
+        self.vis = {}           # object -> ("when"/"unless", cond)
 
     def visible(self, obj, when=None, unless=None):
         self.vis[obj] = ("when", when) if when else ("unless", unless)
-        GAME.flag(when or unless)
+        c = when or unless
+        if not isinstance(c, Taken):
+            GAME.flag(c)
 
     def _handler(self, ev, a=ANY, b=ANY):
         def deco(fn):

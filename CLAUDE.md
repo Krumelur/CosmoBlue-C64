@@ -56,16 +56,32 @@ A session can only start sessions with the same or a cheaper model, so the coord
 
 ## How the engine works (short)
 
-- **Cartridge:** the game is a 1 MB EasyFlash `.crt` (no PRG/D64 any more; a disk version is milestone 8). Bank 0 ROMH holds the boot code (`src/engine/boot.s`, at $E000 in Ultimax mode after reset). From bank 1 on: the engine image (copied to $0800 at boot), then one block per room, each starting on a page and allowed to run into the next bank. `tools/make_crt.py` packs it and patches the engine's `room_dir` (bank, page, pages per room). The cartridge is off while the game runs; `copy_room` switches it on (16K mode, $01=$37, interrupts off, screen already blanked) only to copy a room block to `ROOMBUF`.
-- **Room blocks:** `build_game.py` puts each room into its own ld65 segment (`ROOM_<name>`), all linked to run at `ROOMBUF` ($4000, max. up to $8EFF; constants at the top of `build_game.py`, linker template `src/engine/game.cfg` → `build/gen/game.cfg`). The descriptor comes first in the block. Texts the engine itself uses (messages, default phrases, item names) are global; all other texts are copied into every room block that uses them.
-- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800 up to $3FFF, current room block $4000–$8EFF. Buffers from $8F00 up to $BFFF (walk map, BFS queue, colour buffer, text buffer, object table, flags, inventory). See the constants at the top of `main.s`.
+- **Cartridge:** the game is a 1 MB EasyFlash `.crt` (no PRG/D64 any more; a disk version is milestone 8). Bank 0 ROMH holds the boot code (`src/engine/boot.s`, at $E000 in Ultimax mode after reset). From bank 1 on: the engine image (copied to $0800 at boot), then one block per room, each starting on a page and allowed to run into the next bank. `tools/make_crt.py` packs it and patches the engine's `room_dir` (bank and page per room). The cartridge is off while the game runs. **`flash_read` is the only routine that switches it on** (16K mode, $01=$37): it copies bytes from the current room's block (address as linked from `ROOMBUF`, across bank boundaries) to RAM. Interrupts stay on: with the KERNAL in, the IRQ goes through the KERNAL entry and `($0314)` to `irq_body`. While it runs, $8000–$BFFF is the cartridge, so nothing the IRQ uses (later: the sound player and its data) may live there.
+- **Room blocks:** `build_game.py` puts each room into its own ld65 segment (`ROOM_<name>`), all linked from `ROOMBUF` ($4000; constants at the top of `build_game.py`, linker template `src/engine/game.cfg` → `build/gen/game.cfg`). Order in the block: descriptor (with the sizes of the parts), resident part (objects, masks, walk grid, markers, patches, events, scripts), packed pictures, texts. Only the resident part is copied to `ROOMBUF` (it must end below `ROOMEND`, $5800). On a room change the packed pictures are copied to `SCRATCH` ($4000–$61FF, before the resident part and the walk map are loaded there) and unpacked from it. Texts stay on the cartridge: `say` and the status line copy a room text (any text address from `ROOMBUF` up) to `TXTSRC`/`NAMEBUF` when it is shown. Texts the engine itself uses (messages, default phrases, item names) are global, in the engine; all other texts are copied into every room block that uses them. The disk version (#73) needs its own way to get texts and pictures.
+- **Memory:** VIC bank 3. Bitmap colour screen at $C000, text screen $C400, charset copy $C800, sprites $CC00, bitmap $E000. ROMs off ($01=$35). Engine code + global data from $0800, then the global game state (segment `BSS`: flags, object states; not in the image, cleared at start), all below $4000; then the buffers and **20.5 KB free from $6E00 to $BFFF**. See the constants at the top of `main.s`:
+
+  | Address | What |
+  |---|---|
+  | $0800–$3FFF | engine code, global data (texts, icons, player sprites), BSS (flags, object states) |
+  | $4000–$57FF | resident part of the current room (`ROOMBUF`–`ROOMEND`) |
+  | $5800–$5FFF | walk map (46 rows × 41 bytes) |
+  | $6000–$61FF | BFS queue (ring of 256 cells) |
+  | $4000–$61FF | also `SCRATCH`: packed pictures during a room change |
+  | $6200 | mask rows (126 bytes) |
+  | $6280 | object table of the current room (23 × 32 bytes) |
+  | $6560 / $6600 | icon bar colours / inventory |
+  | $6680 / $6880 / $6980 | text buffer (512) / room text from the cartridge (256) / object name (128) |
+  | $6A00–$6DE7 | colour buffer |
+  | **$6E00–$BFFF** | **free (20.5 KB)**; cartridge while `flash_read` runs |
+  | $C000–$FFFF | VIC bank 3: colour screen, text screen, charset, sprites, bitmap |
 - **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 2 or 4 rows). A second IRQ switches back to bitmap mode below the window.
 - **Room position:** rooms are drawn 24 px lower than in Godot (`room(..., shift=24)`) so the text window covers less. `build_game.py` shifts all coordinates from Godot by the same amount.
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered.
 - **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.
-- **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target.
-- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF flag, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
-- **Visibility flags** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table.
+- **Walking:** 40×44 grid of 4×4 cells from the Godot navigation polygon, BFS from the target. One map, one byte per cell ($ff blocked, 0 free, 1–8 next step, 9 target), rows of 41 bytes; the BFS queue is a ring of 256 cells, and the build checks that every room fits (`bfs_queue_max`).
+- **Game state is global (like SCUMM):** flags plus one state byte per global object ID (`OSTATE`): owner (in its room / player / gone) and an "inspected" bit. The build assigns the IDs and keeps them in `scripts/object_ids.txt` (commit it; IDs never change). GIVE/TAKE change the owner; an object that left its room is hidden. Conditions (IF, visibility, patches) are a 16-bit word: a flag number, or `$8000 | ID` for `taken(item)`.
+- **Scripts:** a small byte-code VM (SAY, SET/CLR flag, IF condition, GOROOM, GIVE/TAKE item, DEFAULT, ACTIVE). Events: ENTER, ARRIVE, INSPECT, INTERACT, USE. Without a handler, the default behaviour of the original game applies (inspect message, random phrases, doors change rooms).
+- **Visibility conditions** change parts of the room through cell patches (base and variant render), e.g. the mug disappears from the table once `taken(MUG)`.
 
 ## Changing a room for the C64 (conversion workflow)
 
@@ -86,7 +102,7 @@ The pipeline: scene in `godot/` → Godot renders it (`tools/capture_room.gd`) �
 3. Objects without a C64 graphic print "no C64 version for …" during the build. Convert them (`tools/objconv.py`) or draw them into `art/objects/fixed/`.
 4. Build, play it in VICE, extend `story_test.py`, check the screenshots (occlusion, click areas, text).
 
-**Limits:** the engine and its global data must stay below `ROOMBUF` ($4000), the biggest room block must fit into $4000–$8EFF (ld65 reports an overflow). `INSPECTED` keeps 32 bytes per room at $BEC0 and is only big enough for two rooms.
+**Limits:** the engine, its global data and the global state must stay below `ROOMBUF` ($4000). A room's resident part must end below `ROOMEND` ($5800, 6 KB), its packed pictures must fit into `SCRATCH` (8.5 KB), the whole block into 32 KB (ld65 reports each). At most 32 objects per room. A text is at most 249 bytes.
 
 ## Rules
 
