@@ -35,7 +35,7 @@ Happy retro gaming! – René
 ### The rules I set for the port
 
 - It has to run on a **real C64**, not an accelerated emulator.
-- 160×200 multicolor, the standard C64 font, English only, no sound for now.
+- 160×200 multicolor, the standard C64 font, English only, SID music and sound effects.
 - A **joystick cursor** in the style of Maniac Mansion. There are no verbs: you click an object to look at it, or first choose the hand or an inventory item and then click the object.
 - The player must be able to **walk behind things**. That mattered more to me than anything else. It completes the illusion of a 3D game using 2D technique and is what I find so fascinating about isometric games.
 - It does not have to be a 1:1 copy. Simplifying is fine where the C64 needs it.
@@ -154,9 +154,9 @@ With a network password, add `-H "X-Password: yourpassword"` to the command.
 
 ## Status
 
-This is a prototype. The engine and the pipeline work end to end for two rooms.
+The first part of the game, chapter 1, is complete and fully playable on a real C64: from the load screen, the intro and the main menu through all seven rooms of René's home to the departure in the shuttle, with sound effects and an original SID title tune composed by Claude.
 
-The plan for the full game is in [PLAN.md](PLAN.md) and in the [milestones](https://github.com/Krumelur/CosmoBlue-C64/milestones): first an analysis of all rooms and one graphics pass for the whole game, then the engine for the full game on an EasyFlash cartridge, then one chapter after the other, each as its own release. Sound comes after that, and a disk version is a bonus at the end.
+The plan for the full game is in [PLAN.md](PLAN.md) and in the [milestones](https://github.com/Krumelur/CosmoBlue-C64/milestones): first an analysis of all rooms and one graphics pass for the whole game, then the engine for the full game on an EasyFlash cartridge, then one chapter after the other, each as its own release. A disk version is a bonus at the end.
 
 ## License
 
