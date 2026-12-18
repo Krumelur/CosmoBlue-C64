@@ -2842,13 +2842,14 @@ skip_spaces:
 ; window also counts as a click in the room or the bar: it is kept for the main loop, which
 ; runs it next, and further texts of the running event are skipped (#86). While more pages
 ; follow, every click only turns the page, so a long text is not skipped by accident.
+; Two exceptions: a 2nd click on the same object within DBLCLICK frames is always the
+; double click (kept, on any page); on the last page a click on the object the text
+; belongs to only closes it.
 wait_fire:
 @w:     jsr frame
         lda fire_edge
         beq @w
-        lda lastpg
-        beq @r
-        lda topwin              ; a click on the text window only closes it
+        lda topwin              ; a click on the text window only turns the page / closes it
         asl
         asl
         asl
@@ -2856,9 +2857,9 @@ wait_fire:
         lda cy
         cmp t0
         bcc @r
-        cmp #176                ; in the room: a click on the object the text belongs
-        bcs @keep               ; to (the object of the running event) only closes it
-        lda ptr0
+        cmp #176
+        bcs @bar
+        lda ptr0                ; in the room: which object was clicked?
         pha
         lda ptr0+1
         pha
@@ -2875,14 +2876,24 @@ wait_fire:
         sta ptr0+1
         pla
         sta ptr0
-        ldx ev_a                ; the event's object: b for USE, else a
-        lda ev
+        lda dbl_timer           ; 2nd click on the same object within DBLCLICK frames:
+        beq @nodbl              ; always the double click (interact), on any page;
+        lda t0                  ; the look text is dropped
+        cmp dbl_obj
+        beq @keep
+@nodbl: lda lastpg
+        beq @r
+        ldx ev_a                ; last page: a click on the object the text belongs to
+        lda ev                  ; (b for USE, else a) only closes it
         cmp #EV_USE
         bne :+
         ldx ev_b
 :       cmp #EV_ENTER
         beq @keep
         cpx t0
+        beq @r
+        bne @keep
+@bar:   lda lastpg
         beq @r
 @keep:  lda #1
         sta click_pend
