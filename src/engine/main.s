@@ -2856,7 +2856,35 @@ wait_fire:
         lda cy
         cmp t0
         bcc @r
-        lda #1
+        cmp #176                ; in the room: a click on the object the text belongs
+        bcs @keep               ; to (the object of the running event) only closes it
+        lda ptr0
+        pha
+        lda ptr0+1
+        pha
+        lda cx_hi
+        lsr
+        lda cx_lo
+        ror
+        sta hx
+        lda cy
+        sta hy
+        jsr object_at
+        sta t0
+        pla
+        sta ptr0+1
+        pla
+        sta ptr0
+        ldx ev_a                ; the event's object: b for USE, else a
+        lda ev
+        cmp #EV_USE
+        bne :+
+        ldx ev_b
+:       cmp #EV_ENTER
+        beq @keep
+        cpx t0
+        beq @r
+@keep:  lda #1
         sta click_pend
         sta txt_skip
 @r:     rts

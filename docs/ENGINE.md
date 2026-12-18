@@ -132,7 +132,7 @@ A double click on an object, with nothing chosen, is the shortcut for interact: 
 | The floor | Walk there, nothing chosen |
 | Something else while walking | The new target replaces the old one, the old action is dropped |
 
-While more pages follow, every click only turns the page, wherever it lands, so a long text (the answering machine) cannot be skipped by accident; a small triangle in the last column says that more follows. That includes the next message of the same script (`op_say` looks whether another SAY comes next). On the last page a click on a tile, an object or the floor closes the text and is carried out at once (`lastpg`, `click_pend` in `wait_fire`); a click on the text window only closes it.
+While more pages follow, every click only turns the page, wherever it lands, so a long text (the answering machine) cannot be skipped by accident; a small triangle in the last column says that more follows. That includes the next message of the same script (`op_say` looks whether another SAY comes next). On the last page a click on a tile, an object or the floor closes the text and is carried out at once (`lastpg`, `click_pend` in `wait_fire`); a click on the text window, or on the object the text belongs to (the object of the running event), only closes it, so closing a text never runs the same action again.
 
 Room scripts did not change for this: the engine raises the same events as before (INSPECT, INTERACT, USE with item and object). The script command `active` still sets the object the player stands at, but clicks no longer use it.
 
