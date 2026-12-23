@@ -63,7 +63,7 @@ func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObj
 			play_fx("FillGlass")
 			say_localized("Bubbly.")
 			remove_inventory_item("EmptyGlass")
-			pickup($PositioningNode/NavigationRegion2D/RoomElements/GlassOfSpaceCola)
+			pickup($PositioningNode/NavigationRegion2D/RoomElements/GlassOfSpaceCola, true)
 			
 		_:
 			super(inventory_item, on_room_object, action_id)

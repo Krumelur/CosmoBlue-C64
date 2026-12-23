@@ -13,6 +13,17 @@ signal mouse_clicked
 @onready var hud : Hud = $"/root/InGameMain/HUD"
 @onready var room_boundaries : StaticBody2D = $PositioningNode/RoomBoundaries
 
+enum Action { LOOK, HAND, ITEM }
+const DOUBLE_CLICK_GRACE_MS := 400
+
+var classic_controls : bool
+var pending_action := Action.LOOK
+var pending_item : InventoryItem
+var pending_target : RoomObject
+var hover_objects : Array[RoomObject]
+var look_started_ms : int
+var _show_room_name := true
+
 var context_menu : ContextMenu
 var active_room_object : RoomObject
 var room_objects_memory : Dictionary = {}
@@ -30,13 +41,20 @@ func update_language() -> void:
 	TranslationServer.set_locale(current_language)
 	#TranslationServer.set_locale("de")
 	
-# Called when the node enters the scene tree for the first time.
+## Place the room at the gameplay origin before its children enter the tree.
+func _enter_tree() -> void:
+	# Discard the placeholder's editor offset before navigation and actors use global coordinates.
+	position = Vector2.ZERO
+
+
 func _ready():
 	GodotLogger._set_loglevel("info")
 	
 	update_language()
 	
 	context_menu = hud.context_menu
+	classic_controls = Global.CLASSIC_CONTROLS
+	context_menu.configure_controls(classic_controls)
 	context_menu.button_quit.visible = true
 	clear_active_room_object()
 	
@@ -53,13 +71,32 @@ func _ready():
 	
 	GodotLogger.info("Room ready", name)
 	
-	for room_object in get_room_objects():
-		#GodotLogger.info("Found room object", room_object.name)
+	# Godot sends unhandled clicks in reverse scene order. Match that priority on hover.
+	hover_objects = get_room_objects()
+	hover_objects.reverse()
+	for room_object in hover_objects:
 		room_object.room_object_event.connect(_on_room_object_event)
 		
-	# Show current room's name but don't swallow the next mouse click.
-	say(get_display_name(), false, false)
-		
+	if classic_controls:
+		# The HUD survives room changes. Replace any previous speech with the room name.
+		hud.say_nothing()
+		hud.status_text.visibility_changed.connect(_on_speech_visibility_changed)
+		context_menu.show_action(false, null, null, get_display_name())
+	else:
+		say(get_display_name(), false, false)
+
+
+## Suppresses the command throughout dialogue and refreshes it when speech ends.
+func _on_speech_visibility_changed() -> void:
+	if not is_inside_tree():
+		return
+	context_menu.action_line.visible = not hud.is_saying_something()
+	if context_menu.action_line.visible:
+		_refresh_action()
+	else:
+		context_menu.inventory_hover.hide()
+
+
 func say_room_introduction(message : String) -> void:
 	if get_room_memory("SKIP_INTRO", "NO") == "NO":
 		set_room_memory("SKIP_INTRO", "YES")
@@ -84,6 +121,11 @@ func check_icicle_melting() -> bool:
 	
 	return false
 		
+## Returns whether a click on this object should try a room transition immediately.
+func is_navigation_door(room_object : RoomObject) -> bool:
+	return room_object.name.begins_with("DoorTo")
+
+
 func auto_navigate_door(room_object : RoomObject) -> bool:
 	# Helper function to navigate to a destination room and marker by using conventions.
 	# Assumes that "DoorToFoo" will mean there is a room named "Foo" that the player can go
@@ -92,7 +134,7 @@ func auto_navigate_door(room_object : RoomObject) -> bool:
 	if not room_object:
 		return false
 		
-	if room_object.name.begins_with("DoorTo"):
+	if is_navigation_door(room_object):
 		var level_name : String = get_parent().name
 		if level_name == "HomeOnPlanetEarth":
 			play_fx("Door")
@@ -382,15 +424,57 @@ func try_move_room_object(obj : RoomObject) -> void:
 		obj.action_move(player.global_position)
 		play_fx("Move")
 
+## Shows the locked destination while walking, otherwise the object under the cursor.
+## mouse_pos is the viewport position that triggered the refresh.
+func _refresh_action(mouse_pos : Vector2 = get_viewport().get_mouse_position()) -> void:
+	if hud.is_saying_something():
+		# An arrival may reset the selected tile while the resulting text is open.
+		context_menu.selection.hide()
+		return
+	var target := pending_target
+	if not target and mouse_pos.y < context_menu.position.y - 2:
+		for obj in hover_objects:
+			if obj.is_under_mouse(mouse_pos):
+				target = obj
+				break
+	var idle_text := get_display_name() if _show_room_name else ""
+	context_menu.show_action(pending_action == Action.HAND, pending_item, target, idle_text, mouse_pos)
+
+
+## Replaces any walk with the selected action and optional inventory item.
+func _select_action(action : Action, item : InventoryItem = null) -> void:
+	if player.nav_agent.target_position != Vector2.INF:
+		player.stop_moving()
+	pending_target = null
+	pending_action = action
+	pending_item = item
+	_refresh_action()
+
+
 func _on_inventory_item_selected(item : InventoryItem) -> void:
 	#GodotLogger.info("Selected inventory item", obj)
 	Global.handle_event()
-	var action_id : String
-	if active_room_object:
-		action_id = "%s_%s" % [item.name, active_room_object.name]
-	else:
-		action_id = "%s" % item.name
-	use_inventory_item(item, active_room_object, action_id)
+	if classic_controls:
+		if not is_input_enabled:
+			return
+		if item == pending_item:
+			_select_action(Action.LOOK)
+			# Some rooms count any item use as a puzzle attempt, even without a target.
+			# Inspecting the tile must never trigger those effects.
+			say_localized(item.inspect_message if item.inspect_message != "" else item.display_name)
+		else:
+			_select_action(Action.ITEM, item)
+		return
+
+	_use_item_on(item, active_room_object)
+
+
+## Builds the puzzle key for item and its optional target in either control scheme.
+func _use_item_on(item : InventoryItem, target : RoomObject) -> void:
+	var action_id := "%s_%s" % [item.name, target.name] if target else item.name
+	# Item handlers may free the item and synchronously refresh the HUD during dialogue.
+	pending_item = null
+	use_inventory_item(item, target, action_id)
 
 
 func _on_context_menu_selected(action : Global.ACTION_VERBS) -> void:
@@ -401,6 +485,11 @@ func _on_context_menu_selected(action : Global.ACTION_VERBS) -> void:
 	if hud.is_saying_something():
 		return
 	
+	if classic_controls and action == Global.ACTION_VERBS.INTERACT:
+		if is_input_enabled:
+			_select_action(Action.LOOK if pending_action == Action.HAND else Action.HAND)
+		return
+
 	match action:
 		Global.ACTION_VERBS.QUIT:
 			go_to_main_menu()
@@ -447,15 +536,23 @@ func _on_room_object_event(obj : RoomObject, event_type : String) -> void:
 		return
 		
 	match event_type:
-		"event_roomobject_selected":
-			var global_mouse_pos := get_global_mouse_position()
+		"event_roomobject_selected", "event_roomobject_double_clicked":
+			if classic_controls:
+				if not is_input_enabled or not context_menu.visible:
+					return
+				pending_target = obj
+				if pending_action == Action.LOOK:
+					look_started_ms = Time.get_ticks_msec()
+					if event_type == "event_roomobject_double_clicked":
+						pending_action = Action.HAND
+				_refresh_action()
 			# If an object is clicked, navigate to center of its collision shape.
 			# This gets the character into pretty good positions.
 			var projected_pos := obj.get_collisionshape_center_global()
 			GodotLogger.info("Shape pos", projected_pos)
 			player.set_target_pos(projected_pos)
-			# Say where we're headed to but don't swallow the next click so that the player can navigate somwehere else by clicking.
-			say(Global.localize("go to %s") % obj.get_display_name(), false, false)
+			if not classic_controls:
+				say(Global.localize("go to %s") % obj.get_display_name(), false, false)
 			clear_active_room_object()
 		
 		"event_roomobject_did_move":
@@ -464,12 +561,16 @@ func _on_room_object_event(obj : RoomObject, event_type : String) -> void:
 			#GodotLogger.info("RoomObject velocity", velocity)
 			update_navigation_polygon()
 	
+## Handles automatic arrival effects and exits for the object reached, or null on the floor.
 func player_arrived(at_object : RoomObject) -> void:
-	# If player arrives at a door, try navigating through it.
 	if at_object and at_object.name.begins_with("DoorTo") and auto_navigate_door(at_object):
 		return
-		
-	# In other cases if arriving at an object, inspect the object.
+
+	# The classic command is independent of whether a room calls this base method.
+	if classic_controls:
+		return
+
+	# Touch auto-inspects only on first arrival.
 	if at_object:
 		# Test: Always inspect? Or is this annoying?
 		if not at_object.has_been_inspected:
@@ -502,7 +603,49 @@ func player_arrived(at_object : RoomObject) -> void:
 		#else:
 			#say_localized(at_object.get_display_name(), false, false)
 		
+## Check that target is still selected and gameplay still owns the input.
+func _can_execute_action(target : RoomObject) -> bool:
+	return (is_instance_valid(target) and target == pending_target and target.is_in_scene
+		and is_input_enabled and context_menu.visible and not die_on_next_click
+		and not hud.is_saying_something())
+
+
+## Apply the selected command to target independently of the automatic arrival callback.
+func _execute_pending_action(target : RoomObject) -> void:
+	match pending_action:
+		Action.LOOK:
+			inspect_room_object(target)
+		Action.HAND:
+			interact_room_object(target)
+		Action.ITEM:
+			_use_item_on(pending_item, target)
+
+
+## Resolves the collider at_object against the selected target before dispatching a command.
 func _on_player_arrived_at_target_pos(at_object : RoomObject) -> void:
+	if classic_controls:
+		# A floor click may end beside an unrelated collider. Only act on explicit targets.
+		if not pending_target:
+			return
+		# A blocked path can end at another object. Never act through it or use an item on it.
+		if at_object != pending_target:
+			_select_action(Action.LOOK)
+			return
+		# At close range the inspection text would swallow the second click.
+		if pending_action == Action.LOOK and not is_navigation_door(at_object):
+			var started := look_started_ms
+			var remaining := DOUBLE_CLICK_GRACE_MS - (Time.get_ticks_msec() - started)
+			if remaining > 0:
+				await get_tree().create_timer(remaining / 1000.0).timeout
+				if pending_target != at_object or pending_action != Action.LOOK or started != look_started_ms:
+					return
+		# A cutscene or death can start during the walk or the double-click window.
+		if not is_inside_tree():
+			return
+		if not _can_execute_action(at_object):
+			_select_action(Action.LOOK)
+			return
+
 	active_room_object = at_object
 	
 	if at_object:
@@ -512,6 +655,14 @@ func _on_player_arrived_at_target_pos(at_object : RoomObject) -> void:
 		GodotLogger.info("Player arrived")
 	
 	player_arrived(at_object)
+	# A transition removes the old room synchronously and hands the HUD to the next room.
+	if not classic_controls or not is_inside_tree():
+		return
+	# Recheck after the room hook. Exits, scripted dialogue and deaths consume the arrival.
+	if _can_execute_action(at_object) and not is_navigation_door(at_object):
+		_execute_pending_action(at_object)
+	if is_inside_tree():
+		_select_action(Action.LOOK)
 
 
 func is_floor_at_global_position(global_pos : Vector2) -> bool:
@@ -520,6 +671,17 @@ func is_floor_at_global_position(global_pos : Vector2) -> bool:
 	return is_floor
 
 func _input(event: InputEvent) -> void:
+	if classic_controls and is_input_enabled and context_menu.visible:
+		# Only the idle label expires. Keep the click available for its normal action.
+		if event.is_action_pressed("mouse_click") or event.is_action_pressed("mouse_cancel"):
+			_show_room_name = false
+		if event.is_action_pressed("mouse_cancel"):
+			_select_action(Action.LOOK)
+			Global.handle_event()
+			return
+		if event is InputEventMouseMotion and not pending_target and not hud.is_saying_something():
+			_refresh_action(event.position)
+
 	if not event.is_action_pressed("mouse_click"):
 		return
 
@@ -529,7 +691,12 @@ func _input(event: InputEvent) -> void:
 		die_message = ""
 		Global.handle_event()
 		return
-	
+
+	# Consume the press before GUI buttons or room objects can act on it.
+	# Minigames hide the inventory and handle their own start clicks.
+	if classic_controls and is_input_enabled and context_menu.visible and hud.is_saying_something():
+		Global.handle_event()
+		hud.status_text.advance()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -541,7 +708,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 		
 	var global_mouse_pos := get_global_mouse_position()
+	if classic_controls and event is InputEventMouseButton:
+		global_mouse_pos = get_canvas_transform().affine_inverse() * event.position
 	
+	if classic_controls:
+		_select_action(Action.LOOK)
+
 	if is_floor_at_global_position(global_mouse_pos):
 		clear_active_room_object()
 		player.set_target_pos(global_mouse_pos)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=4 uid="uid://bunlvbdur7esu"]
+[gd_scene load_steps=15 format=4 uid="uid://bunlvbdur7esu"]
 
 [ext_resource type="Script" uid="uid://beu7nmcdm4y8a" path="res://scenes/rooms/Moon/TeleporterMiniGame/teleporter_mini_game.gd" id="1_qgk6b"]
 [ext_resource type="PackedScene" uid="uid://djdyl8vhh76dh" path="res://scenes/player/player.tscn" id="2_1xuwi"]
@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" uid="uid://dptl4u5e6d673" path="res://assets/teleporterminigame/teleporter_vertical.png" id="4_evpfw"]
 [ext_resource type="Texture2D" uid="uid://bgeqmv40gfxa1" path="res://assets/teleporterminigame/teleporter_moon.png" id="4_kwgg4"]
 [ext_resource type="Texture2D" uid="uid://cpc54lhsnnc7" path="res://assets/teleporterminigame/teleporter_horizontal.png" id="5_kwgg4"]
-[ext_resource type="Texture2D" uid="uid://32ugvgkcgon2" path="res://assets/teleporterminigame/teleporter_button_retry.png" id="7_hy164"]
 [ext_resource type="Texture2D" uid="uid://hmfxa8i0mgw6" path="res://assets/teleporterminigame/teleporter_horizontal_highlight.png" id="7_kwgg4"]
 [ext_resource type="Texture2D" uid="uid://btegdpet02l1s" path="res://assets/teleporterminigame/teleporter_vertical_highlight.png" id="8_hy164"]
 [ext_resource type="Texture2D" uid="uid://bcvfj5auay8yq" path="res://assets/teleporterminigame/teleporter_target_background.png" id="8_k8nol"]
@@ -158,16 +157,10 @@ texture = ExtResource("8_k8nol")
 [node name="ControlKnob" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/TeleporterTargetBackground"]
 texture = ExtResource("11_jwg08")
 
-[node name="RetryQuit" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls"]
+[node name="QuitControls" type="Node2D" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls"]
 position = Vector2(146, 0)
 
-[node name="ButtonRetry" type="TextureButton" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit"]
-visible = false
-offset_right = 24.0
-offset_bottom = 24.0
-texture_normal = ExtResource("7_hy164")
-
-[node name="ButtonQuit" type="TextureButton" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit"]
+[node name="ButtonQuit" type="TextureButton" parent="PositioningNode/NavigationRegion2D/RoomElements/Controls/QuitControls"]
 offset_left = 28.0
 offset_right = 52.0
 offset_bottom = 24.0
@@ -176,5 +169,4 @@ texture_normal = ExtResource("8_qgk6b")
 [node name="Timer" type="Timer" parent="."]
 one_shot = true
 
-[connection signal="pressed" from="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit/ButtonRetry" to="." method="_on_button_retry_pressed"]
-[connection signal="pressed" from="PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit/ButtonQuit" to="." method="_on_button_quit_pressed"]
+[connection signal="pressed" from="PositioningNode/NavigationRegion2D/RoomElements/Controls/QuitControls/ButtonQuit" to="." method="_on_button_quit_pressed"]

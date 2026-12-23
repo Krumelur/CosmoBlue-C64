@@ -4,12 +4,21 @@ After a wild party night, you wake up on Saturday craving nothing more than a st
 Navigate 8-bit corridors, decipher retro-futuristic mishaps, and try to contain the crisis before the crew returns on Monday. Good luck!
 
 = Controls =
-- The game uses a simple one-click control interface.
-- There are no direct inventory-combination puzzles.
-- Mini-games within the game may require dedicated on-screen controls, which will be explained when needed.
+You can click or tap. Your character performs the action on arrival.
 
-In general, click or tap an object to walk toward it. Any object you reach becomes the one you are currently interacting with.
-Click or tap one of your action icons (look, use) or an inventory item to apply that action or item to the active object in the scene.
+- Walk to: With nothing selected, click an object to walk over and look at it. Click an open doorway to go through.
+- Use: Select the hand, then click a target. With nothing selected, double-click the target to use it.
+- Select an inventory item, then click a target in the room.
+
+Point at an item to see its name. A yellow outline marks your selection. Click the selected item again to examine it and clear the selection. Click the selected hand again to deselect it.
+
+Clicking another item switches your selection. You cannot combine inventory items.
+
+Right-click to cancel. Click the floor to clear your selection and walk there. You can pick a new target while walking.
+
+Click once to finish revealing the current text. Click again to see the next message or close the text box.
+
+Mini-games explain their own controls.
 
 Note: In some situations, your character may require a bit of persuasion before agreeing to perform an action.
 

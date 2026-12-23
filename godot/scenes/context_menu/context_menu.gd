@@ -9,6 +9,10 @@ class_name ContextMenu
 @onready var inventory_root : Node2D = $InventoryRoot
 @onready var inventory_template_button : TextureButton = $InventoryRoot/InventoryTemplateButton
 
+@onready var action_line : Label = $ActionLine
+@onready var inventory_hover : ColorRect = $InventoryHover
+@onready var selection : ColorRect = $Selection
+
 @export var x_spacing : int = 24 
 
 var inventory : Array[InventoryItem] = []
@@ -18,6 +22,77 @@ signal inventory_item_selected(item : InventoryItem)
 
 func _ready() -> void:
 	update_layout()
+
+## Resets the shared HUD when entering a room with classic or touch controls.
+func configure_controls(classic : bool) -> void:
+	# Minigames hide the shared menu. Restore it before the next room accepts commands.
+	if classic:
+		show()
+	button_inspect.visible = not classic
+	action_line.visible = classic
+	selection.hide()
+	update_layout()
+
+
+## Finds the hand or a visible inventory tile at viewport position mouse_pos.
+func _action_button_at(mouse_pos : Vector2) -> TextureButton:
+	if mouse_pos.y < inventory_root.global_position.y:
+		return null
+	if button_interact.is_visible_in_tree() and button_interact.get_global_rect().has_point(mouse_pos):
+		return button_interact
+	for button : TextureButton in inventory_root.get_children():
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(mouse_pos):
+			return button
+	return null
+
+
+## Places frame one game pixel around button, or hides it when no tile applies.
+func _frame_button(frame : ColorRect, button : TextureButton) -> void:
+	frame.visible = button != null
+	if button:
+		# The hand and inventory buttons have different parents.
+		var bounds := button.get_global_rect().grow(1)
+		frame.global_position = bounds.position
+		frame.size = bounds.size
+
+
+## Shows the hand or selected item with the optional target, or room_name when idle.
+## mouse_pos previews inventory names without changing the selection or a walking target.
+func show_action(use_hand : bool, item : InventoryItem, target : RoomObject, room_name : String, mouse_pos : Vector2 = Vector2.ZERO) -> void:
+	var button : TextureButton
+	var previous_text := action_line.text
+	var object_name := target.get_display_name() if target else ""
+	if item:
+		button = get_inventory_button_by_name(item.name)
+	elif use_hand:
+		button = button_interact
+
+	# Keep the selected action visible on its own tile and while walking.
+	var hovered := _action_button_at(mouse_pos) if not target else null
+	_frame_button(selection, button)
+	_frame_button(inventory_hover, hovered if hovered != button else null)
+	if inventory_hover.visible:
+		if hovered == button_interact:
+			action_line.text = Global.localize("Use")
+		else:
+			action_line.text = Global.localize(get_inventory_item_by_name(hovered.name).display_name)
+	elif item:
+		if target:
+			action_line.text = Global.localize("Use %s with %s") % [item.display_name, object_name]
+		else:
+			action_line.text = Global.localize("Use %s with …") % item.display_name
+	elif use_hand:
+		action_line.text = Global.localize("Use %s") % object_name if target else Global.localize("Use")
+	else:
+		action_line.text = Global.localize("Walk to %s") % object_name if target else room_name
+
+	if previous_text == action_line.text:
+		return
+
+	# Keep the lower edge above the inventory as the number of lines changes.
+	action_line.size.y = maxf(13.0, action_line.get_minimum_size().y)
+	action_line.position.y = -2.0 - action_line.size.y
+
 
 func show_menu() -> void:
 	visible = true
@@ -60,6 +135,9 @@ func has_inventory_item(item_name : String, fuzzy_match : bool = false) -> bool:
 	return item != null
 	
 func update_layout() -> void:
+	inventory_hover.hide()
+	# Leave room for the hand and twelve 20-pixel icons before Quit at x=294.
+	var spacing := x_spacing if button_inspect.visible else 22
 	var x_pos : int = 0
 
 	# Action buttons
@@ -68,8 +146,10 @@ func update_layout() -> void:
 			button_interact,
 			#button_push
 		]:
+		if not btn.visible:
+			continue
 		btn.position.x = x_pos
-		x_pos += x_spacing
+		x_pos += spacing
 	
 	# Remove current inventory buttons
 	for inventory_button : TextureButton in inventory_root.get_children():
@@ -100,7 +180,7 @@ func update_layout() -> void:
 			
 		inventory_button.position = Vector2(x_pos, 0)
 		inventory_button.visible = true
-		x_pos += x_spacing
+		x_pos += spacing
 	
 	
 ###################################################

@@ -5,16 +5,22 @@ class_name CrewGalleyRoom
 func on_after_memory_updated() -> void:
 	say_room_introduction("The Crew Galley. The final frontier. This is where it all comes to an end.")
 
-func player_arrived(at_object : RoomObject) -> void:
-	if at_object and at_object.name == "DoorToMainAisleFloor3":
+## Keep the sealed exit available as an inventory target when checking room_object.
+func is_navigation_door(room_object : RoomObject) -> bool:
+	return room_object.name != "DoorToMainAisleFloor3" and super(room_object)
+
+
+## Describe the sealed exit when inspecting obj.
+func inspect_room_object(obj : RoomObject) -> void:
+	if obj.name == "DoorToMainAisleFloor3":
 		say_localized("Fantastic - the door is locked. The glitch lasted just long enough to let me in and then reality snapped back. Retro-glitch research clearly has some gaps.", true, true)
-		return
-		
-	super(at_object)
+	else:
+		super(obj)
+
 
 func interact_room_object(obj : RoomObject) -> void:
 	match obj.name:
-		"DoorToMainAisleFloor":
+		"DoorToMainAisleFloor3":
 			say_localized("I cannot open the door with my hands!")
 			
 		"StorageShelfWithPhone":

@@ -38,10 +38,25 @@ func _physics_process(delta: float) -> void:
 			play_fx("Dripping")
 			wj.position = waterjet_starter_positions[i].position
 
+## A missing clip means the player already searched the drain, including in older saves.
+func _drain_is_clogged() -> bool:
+	return $PositioningNode/NavigationRegion2D/RoomElements/Clip.is_in_scene and get_room_memory("DRAIN_CLEANED") != "YES"
+
+
+## Shows the obstruction when inspecting the exposed grate.
+func inspect_room_object(obj : RoomObject) -> void:
+	if obj.name == "DrainGrate" and _drain_is_clogged():
+		say_localized("The drain is clogged with a thick layer of orbital poopcrete. Something’s glinting in there.")
+	else:
+		super(obj)
+
+
 func interact_room_object(obj : RoomObject) -> void:
 	match obj.name:
 		"DrainGrate":
-			if $PositioningNode/NavigationRegion2D/RoomElements/Clip.is_in_scene:
+			if _drain_is_clogged():
+				say_localized("I’m not sticking my hand in there! I need drain cleaner. Or something just as corrosive.")
+			elif $PositioningNode/NavigationRegion2D/RoomElements/Clip.is_in_scene:
 				say_localized("There's something in there. Let me try and get it...CLIPPY!? No, just a regular paperclip.")
 				pickup($PositioningNode/NavigationRegion2D/RoomElements/Clip)
 			else:
@@ -63,6 +78,16 @@ func interact_room_object(obj : RoomObject) -> void:
 
 func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObject, action_id : String) -> void:	
 	match action_id:
+		"GlassOfSpaceCola_DrainGrate":
+			if not _drain_is_clogged():
+				super(inventory_item, on_room_object, action_id)
+				return
+
+			remove_inventory_item("GlassOfSpaceCola")
+			context_menu.add_inventory_item(InventoryItem.empty_glass())
+			set_room_memory("DRAIN_CLEANED", "YES")
+			say_localized("It hisses. It bubbles. The poopcrete dissolves.")
+
 		"Plunger_ToiletFlooded1":
 			say_localized("Success! This one's unblocked! The water pressure is falling.")
 			$PositioningNode/NavigationRegion2D/RoomElements/ToiletFlooded1.set_is_in_scene(false)

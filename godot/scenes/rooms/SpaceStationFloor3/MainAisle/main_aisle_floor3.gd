@@ -8,21 +8,34 @@ func on_after_memory_updated() -> void:
 	say_room_introduction("The inner sanctum, the station's scientific research section! I'm getting closer. The teleporter is striaght down the corridor.")
 	has_visited_moon = get_global_memory("MOON_HAS_FOUND_NOTE", "NO") == "YES"
 	
-func player_arrived(at_object : RoomObject) -> void:
-	# Prevent entering galley and VR deck unless player was on moon.
-	if at_object and at_object.name == "DoorToCrewGalleyRoom":
-		if not has_visited_moon:
-			say_localized("I can visit the galley later. I'm SO close to the teleporter and I want to find my sandwich.")
-			return
-		elif $PositioningNode/NavigationRegion2D/RoomElements/BiometricScannerLocked.is_in_scene:
-			say_localized("The door won't open. It's protected by a biometric lock next to it.")
-			return
-		
-	if at_object and at_object.name == "DoorToVRDeck":
-		if not has_visited_moon:
+## Decide whether room_object is a usable exit or still a puzzle target.
+func is_navigation_door(room_object : RoomObject) -> bool:
+	match room_object.name:
+		"DoorToCrewGalleyRoom":
+			# An item aimed at the door stays a combination even after the scanner unlocks.
+			return (not pending_item and has_visited_moon
+				and not $PositioningNode/NavigationRegion2D/RoomElements/BiometricScannerLocked.is_in_scene)
+		"DoorToVRDeck":
+			return has_visited_moon
+	return super(room_object)
+
+
+## Show the appropriate travel or lock hint for the inspected object obj.
+func inspect_room_object(obj : RoomObject) -> void:
+	match obj.name:
+		"DoorToCrewGalleyRoom":
+			if not has_visited_moon:
+				say_localized("I can visit the galley later. I'm SO close to the teleporter and I want to find my sandwich.")
+			else:
+				say_localized("The door won't open. It's protected by a biometric lock next to it.")
+		"DoorToVRDeck":
 			say_localized("I can play on the VR deck later when I'm back from moon and have succesfully recovered the Cosmo-Blue sandwich.")
-			return
-			
+		_:
+			super(obj)
+
+
+## Prevent backtracking via the security lock when at_object is the return door.
+func player_arrived(at_object : RoomObject) -> void:
 	if at_object and at_object.name == "DoorToSecurityLock":
 		if has_visited_moon:
 			say_localized("I stay here. Remember, the sandwich is in the GALLEY! I rather go and grab it!")
@@ -74,7 +87,7 @@ func interact_room_object(obj : RoomObject) -> void:
 			if not has_visited_moon:
 				say_localized("As much as I love the station's low gravity coffee blend, I really should try and get to the moon now to find my sandwich!")
 			else:
-				super(obj)
+				inspect_room_object(obj)
 			
 		"DoorToVRDeck":
 			if not has_visited_moon:

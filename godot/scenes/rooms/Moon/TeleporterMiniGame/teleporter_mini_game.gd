@@ -3,8 +3,7 @@ class_name TeleporterMiniGame
 
 @onready var label_target_lock : Label = $PositioningNode/NavigationRegion2D/RoomElements/LabelLock/LabelLock
 @onready var label_time        : Label = $PositioningNode/NavigationRegion2D/RoomElements/LabelTime/LabelTimeValue
-@onready var retry_quit        : Node2D = $PositioningNode/NavigationRegion2D/RoomElements/Controls/RetryQuit
-@onready var scanline_controls : Node2D = $PositioningNode/NavigationRegion2D/RoomElements/Controls/ScanLines
+@onready var quit_controls     : Node2D = $PositioningNode/NavigationRegion2D/RoomElements/Controls/QuitControls
 @onready var crosshair        : Node2D = $PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/Crosshair
 @onready var moon        : Node2D = $PositioningNode/NavigationRegion2D/RoomElements/TeleporterPlayingArea/TeleporterMoon
 @onready var control_knob      : Sprite2D = $PositioningNode/NavigationRegion2D/RoomElements/Controls/TeleporterTargetBackground/ControlKnob
@@ -101,20 +100,20 @@ func _physics_process(delta):
 	
 	match status:
 		"INIT":
-			retry_quit.visible = false
+			quit_controls.visible = false
 			label_time.text = "0:%02d" % MAX_TIME_SECONDS
 			
 		"TIME_OVER":
 			status = "GAMEOVER"
 			label_target_lock.text = "0%"
-			retry_quit.visible = true
+			quit_controls.visible = true
 			set_global_memory("SPACE_STATION_TELEPORTER_STATUS", "FAILED")
 			await say_localized("Dang. That did not go as planned. I need to try harder.", true, true)
 			go_to_room("SpaceStationTeleporterRoom")
 			
 		"TELEPORTING":
 			say_nothing()
-			retry_quit.visible = true
+			quit_controls.visible = true
 			label_time.text = "0:%02d" % floori(timer.time_left)
 			
 			_update_jerky_node_physics(delta, crosshair)
@@ -128,7 +127,7 @@ func _physics_process(delta):
 
 		"TARGET_ACQUIRED":
 			status = "GAMEOVER"
-			retry_quit.visible = false
+			quit_controls.visible = false
 			set_global_memory("SPACE_STATION_TELEPORTER_STATUS", "SUCCESS")
 			play_fx("Correct")
 			await say_localized("Success! Coordinates calibration done!", true, true)
@@ -254,10 +253,6 @@ func _update_moon_idle(delta: float) -> void:
 	p.x = clamp(p.x, FIELD_MIN.x, FIELD_MAX.x)
 	p.y = clamp(p.y, FIELD_MIN.y, FIELD_MAX.y)
 	moon.position = p
-
-
-func _on_button_retry_pressed() -> void:
-	go_to_room("SpaceStationTeleporterMiniGameRoom")
 
 
 func _on_button_quit_pressed() -> void:

@@ -14,7 +14,7 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 ## Repos
 
 - This repo: `/Users/rene/Develop/CosmoBlue-C64`, public, github.com/Krumelur/CosmoBlue-C64.
-- `godot/` is a one-time copy of the original Godot project (CosmoBlue-Godot-OSS at `efd00b9`, see `godot/SOURCE.md`). It is the source of the C64 version from now on: the build renders the rooms from it, and C64 simplifications (walls, object positions, walk area) are made directly in its scenes. The original repo `../CosmoBlue-Godot-OSS` is never changed and not needed by the build; it is only a reference.
+- `godot/` is a one-time copy of the original Godot project (CosmoBlue-Godot-OSS at `efd00b9`, updated to 1.2.0 at `3162692`, see `godot/SOURCE.md`). It is the source of the C64 version from now on: the build renders the rooms from it, and C64 simplifications (walls, object positions, walk area) are made directly in its scenes. The original repo `../CosmoBlue-Godot-OSS` is never changed and not needed by the build; it is only a reference.
 
 ## Commands
 

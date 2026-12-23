@@ -34,6 +34,19 @@ func player_arrived(at_object : RoomObject) -> void:
 	super(at_object)
 
 
+## Unlocks the bed search until the badge is collected. use_hand selects the search dialogue.
+func _check_nightstand(use_hand : bool) -> void:
+	if get_room_memory("BADGE_STATUS") == "COLLECTED":
+		say_localized("A nightstand. It's empty.")
+		return
+
+	set_room_memory("BADGE_STATUS", "CAN_BE_FOUND_IN_BED")
+	if use_hand:
+		say_localized("I moved the nightstand a bit but my access badge isn't there either.")
+	else:
+		say_localized("My access badge to the Orbital Station should be here on the nightstand. I always place it there. But right now I cannot see it. I probably dropped into bed directly after I returned from the party.")
+
+
 func inspect_room_object(obj : RoomObject) -> void:
 	if not has_completed_tutorial:
 		say_localized("I can check this out later...now my prio is COFFEE!")
@@ -41,12 +54,7 @@ func inspect_room_object(obj : RoomObject) -> void:
 	
 	match obj.name:
 		"Nightstand":
-			# After nightstand inspection the badge can be found in the bed.
-			if get_room_memory("BADGE_STATUS") == "COLLECTED":
-				hud.say_localized("A nightstand. It's empty.")
-			else:
-				hud.say_localized("My access badge to the Orbital Station should be here on the nightstand. I always place it there. But right now I cannot see it. I probably dropped into bed directly after I returned from the party.")
-				set_room_memory("BADGE_STATUS", "CAN_BE_FOUND_IN_BED")
+			_check_nightstand(false)
 
 		_:
 			super(obj)
@@ -60,7 +68,7 @@ func interact_room_object(obj : RoomObject) -> void:
 	
 	match obj.name:
 		"Nightstand":
-			say_localized("I moved the nightstand a bit but my access badge isn't there either.")
+			_check_nightstand(true)
 			
 		"Bookshelf":
 			say_localized("No time to read right now.")

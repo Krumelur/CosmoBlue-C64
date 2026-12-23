@@ -1,66 +1,97 @@
-[gd_scene load_steps=8 format=3 uid="uid://cn6wlbedid5pu"]
+[gd_scene format=3 uid="uid://cn6wlbedid5pu"]
 
-[ext_resource type="Script" path="res://scenes/context_menu/context_menu.gd" id="1_b4t43"]
+[ext_resource type="Script" uid="uid://30enbsxsh56c" path="res://scenes/context_menu/context_menu.gd" id="1_b4t43"]
 [ext_resource type="Texture2D" uid="uid://5tc0fcme4ejw" path="res://assets/icons/icon_background.png" id="2_e41vr"]
 [ext_resource type="Texture2D" uid="uid://cqewg7f1cv7bv" path="res://assets/icons/icon_inspect.png" id="3_empg4"]
 [ext_resource type="Texture2D" uid="uid://65bbf3dqp4nq" path="res://assets/icons/icon_quit.png" id="4_rdlau"]
 [ext_resource type="Texture2D" uid="uid://5e7vslolh67b" path="res://assets/icons/icon_interact.png" id="4_un7sq"]
 [ext_resource type="Texture2D" uid="uid://cj2thhsdpsn34" path="res://assets/icons/icon_push.png" id="5_5uyl0"]
 [ext_resource type="Texture2D" uid="uid://ba4jx6f7vdru1" path="res://assets/icons/icon_key.png" id="6_fj3g0"]
+[ext_resource type="Theme" uid="uid://cyb2u34x0aj7" path="res://DefaultTheme.tres" id="7_theme"]
 
-[node name="ContextMenu" type="Node2D"]
+[sub_resource type="StyleBoxFlat" id="StyleBox_action"]
+bg_color = Color(0, 0, 0, 0.9)
+
+[node name="ContextMenu" type="Node2D" unique_id=794768562]
 position = Vector2(5.06131, 6.98681)
 script = ExtResource("1_b4t43")
 
-[node name="ButtonInspect" type="TextureButton" parent="."]
+[node name="ActionLine" type="Label" parent="." unique_id=301798762]
+auto_translate_mode = 2
+visible = false
+offset_left = -3.0
+offset_top = -15.0
+offset_right = 317.0
+offset_bottom = -2.0
+theme = ExtResource("7_theme")
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_styles/normal = SubResource("StyleBox_action")
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="InventoryHover" type="ColorRect" parent="." unique_id=618374652]
+visible = false
+offset_right = 22.0
+offset_bottom = 22.0
+mouse_filter = 2
+
+[node name="Selection" type="ColorRect" parent="." unique_id=1475861041]
+visible = false
+offset_right = 22.0
+offset_bottom = 22.0
+mouse_filter = 2
+color = Color(1, 0.9, 0.45, 1)
+
+[node name="ButtonInspect" type="TextureButton" parent="." unique_id=1583489120]
 offset_left = -25.0
 offset_right = -5.0
 offset_bottom = 20.0
 texture_normal = ExtResource("2_e41vr")
 
-[node name="icon_inspect" type="Sprite2D" parent="ButtonInspect"]
+[node name="icon_inspect" type="Sprite2D" parent="ButtonInspect" unique_id=500270281]
 position = Vector2(9.72851, 9.70744)
 texture = ExtResource("3_empg4")
 
-[node name="ButtonQuit" type="TextureButton" parent="."]
+[node name="ButtonQuit" type="TextureButton" parent="." unique_id=203044475]
 offset_left = 294.0
 offset_right = 314.0
 offset_bottom = 20.0
 texture_normal = ExtResource("2_e41vr")
 
-[node name="icon_quit" type="Sprite2D" parent="ButtonQuit"]
+[node name="icon_quit" type="Sprite2D" parent="ButtonQuit" unique_id=113622543]
 position = Vector2(9.72851, 9.70744)
 texture = ExtResource("4_rdlau")
 
-[node name="ButtonInteract" type="TextureButton" parent="."]
+[node name="ButtonInteract" type="TextureButton" parent="." unique_id=58234016]
 offset_right = 20.0
 offset_bottom = 20.0
 texture_normal = ExtResource("2_e41vr")
 
-[node name="icon_interact" type="Sprite2D" parent="ButtonInteract"]
+[node name="icon_interact" type="Sprite2D" parent="ButtonInteract" unique_id=551685467]
 position = Vector2(9.90086, 9.54254)
 texture = ExtResource("4_un7sq")
 
-[node name="ButtonPush" type="TextureButton" parent="."]
+[node name="ButtonPush" type="TextureButton" parent="." unique_id=267237933]
 visible = false
 offset_left = 23.0
 offset_right = 43.0
 offset_bottom = 20.0
 texture_normal = ExtResource("2_e41vr")
 
-[node name="icon_push" type="Sprite2D" parent="ButtonPush"]
+[node name="icon_push" type="Sprite2D" parent="ButtonPush" unique_id=959577259]
 position = Vector2(10.3832, 10.399)
 texture = ExtResource("5_5uyl0")
 
-[node name="InventoryRoot" type="Node2D" parent="."]
+[node name="InventoryRoot" type="Node2D" parent="." unique_id=1669583993]
 position = Vector2(46, 0)
 
-[node name="InventoryTemplateButton" type="TextureButton" parent="InventoryRoot"]
+[node name="InventoryTemplateButton" type="TextureButton" parent="InventoryRoot" unique_id=768974979]
 offset_right = 20.0
 offset_bottom = 20.0
 texture_normal = ExtResource("2_e41vr")
 
-[node name="Icon" type="Sprite2D" parent="InventoryRoot/InventoryTemplateButton"]
+[node name="Icon" type="Sprite2D" parent="InventoryRoot/InventoryTemplateButton" unique_id=1587705575]
 position = Vector2(9.5954, 9.69464)
 texture = ExtResource("6_fj3g0")
 

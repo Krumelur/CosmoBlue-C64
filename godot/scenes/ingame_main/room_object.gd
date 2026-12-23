@@ -132,46 +132,41 @@ func get_collisionshape_center_global() -> Vector2:
 	var rect_center : Vector2 = rect.get_center()
 	return collision_shape.global_position + rect_center
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Don't report clicks on objects that should currently not be part of the scene.
+## Shares the click hit test with classic hover, including open door frames.
+## Uses the viewport position from the input event, even for queued events.
+func is_under_mouse(mouse_pos : Vector2) -> bool:
 	if not is_in_scene:
-		return
-		
-	if event.is_action_pressed("mouse_click"):
-		var global_mouse_pos = get_global_mouse_position()
-		for sprite in sprites:
-			var sprite_local_pos = sprite.get_local_mouse_position()
-			if sprite is Sprite2D:
-				if sprite.is_pixel_opaque(sprite_local_pos):
-					GodotLogger.info("Clicked room object", name)
-					emit_signal(room_object_event.get_name(), self, "event_roomobject_selected")
-					Global.handle_event()
-					break
-				elif sprite.texture.resource_path.contains("/object_passage") or sprite.texture.resource_path.contains("/object_slidingdoor") :
-					# Special treatment for objects  using textures "object_passage*".
-					# If the empty area of the door frame is clicked we still want to detect it as a click on
-					# the object.
-					var sprite_rect : Rect2 = sprite.get_rect()
-					if sprite_rect.has_point(sprite_local_pos):
-						GodotLogger.info("Clicked passage/door frame of object", sprite.name)
-						emit_signal(room_object_event.get_name(), self, "event_roomobject_selected")
-						Global.handle_event()
-						break
-			elif sprite is AnimatedSprite2D:
-				var anim := sprite as AnimatedSprite2D
-				var frames := anim.sprite_frames
-				if frames and anim.animation != "":
-					# Use current frame texture to build a rect, similar idea to get_rect()
-					var tex := frames.get_frame_texture(anim.animation, anim.frame)
-					if tex:
-						var size := tex.get_size()
-						# If your AnimatedSprite2D is centered, this matches Sprite2D’s rect logic
-						var sprite_rect : Rect2 = Rect2(-size * 0.5, size)
-						if sprite_rect.has_point(sprite_local_pos):
-							GodotLogger.info("Clicked AnimatedSprite2D of room object", anim.name)
-							emit_signal(room_object_event.get_name(), self, "event_roomobject_selected")
-							Global.handle_event()
-							break
+		return false
+
+	for sprite in sprites:
+		var point := sprite.get_global_transform_with_canvas().affine_inverse() * mouse_pos
+		if sprite is Sprite2D and sprite.texture:
+			if sprite.is_pixel_opaque(point):
+				return true
+			# The transparent opening of a passage also accepts clicks.
+			var path : String = sprite.texture.resource_path
+			if path.contains("/object_passage") or path.contains("/object_slidingdoor"):
+				if sprite.get_rect().has_point(point):
+					return true
+		elif sprite is AnimatedSprite2D and sprite.sprite_frames and sprite.animation != "":
+			var texture : Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+			if texture:
+				var size := texture.get_size()
+				var origin : Vector2 = sprite.offset
+				if sprite.centered:
+					origin -= size * 0.5
+				if Rect2(origin, size).has_point(point):
+					return true
+	return false
+
+
+## Reports a left click from event, preserving double clicks for the room.
+func _unhandled_input(event : InputEvent) -> void:
+	if event is InputEventMouseButton and event.is_action_pressed("mouse_click") and is_under_mouse(event.position):
+		var double_click : bool = event.double_click
+		room_object_event.emit(self, "event_roomobject_double_clicked" if double_click else "event_roomobject_selected")
+		Global.handle_event()
+
 
 func _physics_process(delta: float) -> void:
 	if not is_in_scene:

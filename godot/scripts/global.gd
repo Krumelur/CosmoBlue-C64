@@ -1,5 +1,11 @@
 extends  Node
 
+# Internal switch only. Legacy save preferences must not override the control scheme.
+const CLASSIC_CONTROLS := true
+
+# Save format version, independent of the game release number.
+const SAVE_VERSION := 1
+
 func localize(s : String) -> String:
 	var localized = tr(s.strip_edges())
 	return localized
@@ -112,6 +118,7 @@ func save_global_memory() -> void:
 	
 func save_player(level : String, room_name : String, player_marker_name : String) -> void:
 	_save_json("gamestate", "player.json", {
+		"save_version" : SAVE_VERSION,
 		"level_name" : level,
 		"room_name" : room_name,
 		"player_marker_name" : player_marker_name

@@ -6,9 +6,10 @@
 - Auch wenn du Fehler machen und sterben kannst, kannst du es immer sofort erneut versuchen.
 - Du kannst nichts vergessen, was du später noch brauchst.
 - Es gibt keine Inventar-Kombinationsrätsel (Benutze Inventargegenstand A mit Inventargegenstand B).
-- Die Spielfigur untersucht automatisch jedes Objekt, sobald du es erreichst. Wenn du es noch einmal manuell untersuchen willst, nutze das Lupen-Symbol.
-- Die einzige verfügbare Aktion ist **Benutzen** (Hand-Symbol).
-- Aktionen werden auf dem Objekt ausgeführt, zu dem du hingelaufen bist – das gilt auch für Inventargegenstände.
+- Wenn nichts ausgewählt ist, klicke auf ein Objekt, um hinzugehen und es anzusehen. Klicke auf eine offene Tür, um hindurchzugehen.
+- Wähle zuerst die **Benutzen**-Hand oder einen Inventargegenstand und klicke dann auf das Ziel. Ohne Auswahl genügt ein Doppelklick auf ein Objekt.
+- Mit Rechtsklick brichst du eine ausgewählte Aktion ab. Auch unterwegs kannst du ein neues Ziel wählen.
+- Klicks im Dialog zeigen den Text vollständig an oder blättern weiter; sie aktivieren keine Objekte im Raum.
 
 ---
 
@@ -164,17 +165,19 @@ Du landest im Hangar.
 
 - Gehe zurück in die Schlafräume.
 - Benutze den Hebel mit den halben Gummibällen und erhalte als Ergebnis einen **Pümpel 3000**.
+- Besuche die Kantine, fülle das leere Glas am Space-Cola-Spender und gehe zurück ins Crew-Badezimmer.
 - Gehe zurück ins Crew-Badezimmer.
 - Weiche dem heißen Wasser aus und bahne dir den Weg zu den Toiletten.
 - Beseitige die Verstopfungen mithilfe des Pümpel 3000.
-- Entdecke einen Abflussdeckel. Benutze den Abflussdeckel, um **Clippy**, die Büroklammer, zu finden.
+- Die freien Toiletten legen das Abflussgitter frei. Benutze das Glas mit Space Cola damit, um die Verstopfung aufzulösen. Benutze dann das Gitter, um **Clippy**, die Büroklammer, zu holen.
 
 ### Kantine und Quartier des Kommandanten
 
 - Zurück im Gang findest du die Kantine und betrittst sie.
 - Benutze den Getränkeautomaten, bis du eine Tüte **Zero-Gummibears** erhältst.
-- Du kannst außerdem das leere Glas am Spender mit Space Cola füllen.
+- Fülle das leere Glas am Space-Cola-Spender nach, wenn du später wieder Space Cola brauchst.
 - Verlasse die Kantine und betritt das Quartier des Kommandanten auf der gegenüberliegenden Gangseite.
+- Untersuche die verschlossene Tür und benutze Clippy mit dem winzigen **RESET**-Loch. Die Büroklammer bleibt erhalten.
 - „Leih“ dir die Uniform und sieh dir das Gemälde an: Der Kommandant trägt seine N.A.S.A.-Medaille.  
   Sie sieht aus wie die, die wir am Arcadeautomaten gewonnen haben. Cool.
 - Untersuche den Computer und stelle fest, dass ein alter Kaugummi mit einem Fingerabdruck daran klebt. Eklig.
@@ -202,6 +205,7 @@ Die Sicherheitskonsole verlangt etwas, das du weißt, etwas, das du bist, und et
 - **Etwas, das du weißt**: Benutze den Zettel ASTRAL BODY mit der Konsole.
 - **Etwas, das du bist**: Wir brauchen ein biometrisches Merkmal einer Person mit höherer Berechtigung.
 - **Etwas, das du besitzt**: Wir brauchen einen einzigartigen Gegenstand einer Person mit höherer Berechtigung.
+- Nach der Schlüsselkarte folgt eine Kleiderkontrolle. Benutze die Uniform mit der letzten Konsole, um die Sicherheitsschleuse zu öffnen. Behalte sie für spätere Rätsel.
 
 ### Die Berechtigungen des Kommandanten
 

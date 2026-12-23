@@ -30,7 +30,7 @@ func show_spaceflight_stats(should_show : bool) -> void:
 	
 func update_spaceflight_stats(distance : int, damage : int) -> void:
 	$SpaceFlightHud/DistanceLabel.text = Global.localize("Distance: %d miles") % distance
-	$SpaceFlightHud/DamageLabel.text = "Damage: %d%%" % damage
+	$SpaceFlightHud/DamageLabel.text = Global.localize("Damage: %d%%") % damage
 
 func say_localized(msg : String, animate : bool = true, swallow_next_click : bool = false) -> Signal:
 	return say(Global.localize(msg), animate, swallow_next_click)

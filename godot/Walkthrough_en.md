@@ -6,9 +6,10 @@
 - While you can make mistakes and die, you can always retry immediately.
 - You cannot forget things that you need later.
 - There are no inventory puzzles (use inventory item A with inventory item B).
-- The player auto-inspects every object when you reach it. If you want to manually inspect it again, use the magnification icon.
-- The only action you have available is **Use** (hand symbol).
-- Actions are performed on the object you walked up to, and so are inventory items.
+- With nothing selected, click an object to walk over and look at it. Click an open doorway to go through.
+- Select the **Use** hand or an inventory item first, then click the target. Without a selection, double-click an object to use it.
+- Right-click cancels a selected action. You can choose a new target while walking.
+- Dialogue clicks reveal or advance text; they do not activate room objects.
 
 ---
 
@@ -164,17 +165,19 @@ You land in the hangar.
 
 - Go back to the dormitory.
 - Use the lever with the rubber ball halves and get a **Pümpel 3000** in return.
+- Visit the mess hall and use the empty glass with the Space Cola dispenser to fill it.
 - Go back to the crew bathroom.
 - Evade the hot water and make it to the toilets.
 - Remove the blockages using the Pümpel 3000.
-- Discover a drain gate. Use the drain gate to find **Clippy**, the paper clip.
+- The cleared toilets expose the drain grate. Use the glass of Space Cola on it to dissolve the blockage, then use the grate to retrieve **Clippy**, the paper clip.
 
 ### Mess Hall and Commander’s Cabin
 
 - Back in the aisle, find the mess hall and enter.
 - Use the vending machine until you get a pack of **Zero-Gummibears**.
-- You can also fill the empty glass with Space Cola at the dispenser.
+- Refill the empty glass with Space Cola whenever you need another serving.
 - Leave and enter the Commander's master cabin opposite the aisle.
+- Inspect the locked door and use Clippy on its tiny **RESET** hole to unlock it. Clippy is not consumed.
 - "Borrow" the uniform and look at the painting: the Commander is wearing his N.A.S.A. medal.  
   It looks like the one we won at the arcade. Cool.
 - Inspect the computer and find there's an old chewing gum stuck to it with a fingerprint. Gross.
@@ -202,6 +205,7 @@ The security console asks for something you know, something you are, and somethi
 - **Something you know**: Use the ASTRAL BODY note with the console.
 - **Something you are**: We need a biometric credential from a person with higher permissions.
 - **Something you own**: We need a unique item from a person with higher permissions.
+- After the keycard is accepted, the console runs a dress-code check. Use the uniform on the final console to open the security lock; keep it for later.
 
 ### Getting the Commander’s Credentials
 

@@ -3,6 +3,7 @@ extends Node2D
 class_name StatusText
 
 @onready var status_label = $StatusTextLabel
+@onready var background : Panel = $StatusTextBackground
 
 var should_animate_status_text : bool = false
 var text_anim_delay_counter : float = 0
@@ -16,6 +17,10 @@ var message_queue : Array[String] = []
 var showing_multiple : bool = false
 var should_swallow_next_click : bool = false
 var is_input_enabled : bool = false
+
+# Typewriter timing (seconds).
+const CHAR_DELAY : float = 0.020
+const SENTENCE_PAUSE : float = 0.15
 
 
 func _ready():
@@ -37,6 +42,9 @@ func say(msg : String, animate : bool = true, swallow_next_click : bool = false)
 
 	visible = true
 	status_label.text = msg
+	status_label.offset_top = status_label.offset_bottom - status_label.get_combined_minimum_size().y
+	background.offset_top = status_label.offset_top
+	background.offset_bottom = status_label.offset_bottom
 
 	if animate:
 		status_label.visible_characters = 0
@@ -72,29 +80,51 @@ func _process(delta):
 	if not should_animate_status_text:
 		return
 
-	var stripped_text = status_label.text.replace(" ", "")
-	if stripped_text.strip_edges() == "":
-		return  # Nothing to animate
+	var total_chars : int = status_label.get_total_character_count()
+	var text : String = status_label.text
+	if status_label.visible_characters >= total_chars or text.strip_edges() == "":
+		_finish_animation()
+		return
 
-	if status_label.visible_characters < stripped_text.length():
-		text_anim_delay_counter += delta
-
-		var next_char = stripped_text[status_label.visible_characters]
-		var anim_delay = 0.020
-		if next_char == '.' or next_char == '!' or next_char == '?':
-			anim_delay = 0.002
-
-		if text_anim_delay_counter >= anim_delay:
-			text_anim_delay_counter = 0
+	text_anim_delay_counter += delta
+	var delay := _delay_before_next_char(text, status_label.visible_characters)
+	while text_anim_delay_counter >= delay and status_label.visible_characters < total_chars:
+		text_anim_delay_counter -= delay
+		status_label.visible_characters += 1
+		while status_label.visible_characters < total_chars \
+				and text[status_label.visible_characters] in [" ", "\n"]:
 			status_label.visible_characters += 1
+		delay = _delay_before_next_char(text, status_label.visible_characters)
 
-		if status_label.visible_characters >= stripped_text.length():
-			status_label.visible_characters = -1
-			should_animate_status_text = false
-	
+	if status_label.visible_characters >= total_chars:
+		_finish_animation()
+
+func _delay_before_next_char(text : String, next_index : int) -> float:
+	var last_char_index := next_index - 1
+	while last_char_index >= 0 and text[last_char_index] in [" ", "\n"]:
+		last_char_index -= 1
+	if last_char_index < 0 or last_char_index == next_index - 1:
+		return CHAR_DELAY
+	if text[last_char_index] in [".", "!", "?"]:
+		return CHAR_DELAY + SENTENCE_PAUSE
+	return CHAR_DELAY
+
+func _finish_animation() -> void:
+	status_label.visible_characters = -1
+	should_animate_status_text = false
+	text_anim_delay_counter = 0.0
 
 func enable_input(is_enabled : bool) -> void:
 	is_input_enabled = is_enabled
+
+func advance() -> void:
+	if should_animate_status_text:
+		_finish_animation()
+	elif showing_multiple:
+		_show_next_in_queue(true)
+	else:
+		dismiss()
+		output_completed.emit()
 
 func _input(event):
 	# Only handle clicks if the label is visible
@@ -103,23 +133,6 @@ func _input(event):
 			GodotLogger.info("Status text: Input not enabled. Ignoring input.")
 			return
 		
-		# If text is still animating, skip to the end
-		if should_animate_status_text:
-			status_label.visible_characters = -1
-			should_animate_status_text = false
-			# If clicking while text is animating we always swallow the click event.
+		if should_animate_status_text or showing_multiple or should_swallow_next_click:
 			Global.handle_event()
-		else:
-			# If the text is finished
-			if showing_multiple:
-				# Move on to the next queued message
-				_show_next_in_queue(true)
-				Global.handle_event()
-			else:
-				# Just a single message (or we've reached the end of multiple),
-				# so the next click dismisses
-				GodotLogger.info("Dismissing text")
-				dismiss()
-				if should_swallow_next_click:
-					Global.handle_event()
-				emit_signal(output_completed.get_name())
+		advance()

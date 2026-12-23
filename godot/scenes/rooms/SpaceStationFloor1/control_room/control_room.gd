@@ -17,9 +17,15 @@ func on_after_memory_updated():
 		set_global_memory("VACCUMBOT_STATE", "IDLING")
 		# Set to a state not checked so that we don't enter this code block here again.
 		set_global_memory("VACUUMBOT_CODE_STATUS", "FINISHED")
-		$PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframe/AnimatedSprite2D.visible = false
-	elif code_status == "FINISHED":
-		$PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframe/AnimatedSprite2D.visible = false
+
+	# FINISHED only means the last attempt has been acknowledged, even on failure.
+	$PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframe/AnimatedSprite2D.visible = not _bot_disabled()
+
+
+## Returns whether the cleaning robot is actually safe to approach.
+func _bot_disabled() -> bool:
+	return get_global_memory("VACCUMBOT_STATE", "CLEANING") == "IDLING"
+
 
 func interact_room_object(obj: RoomObject) -> void:
 	if obj.name.contains("Mainframe"):
@@ -29,10 +35,10 @@ func interact_room_object(obj: RoomObject) -> void:
 	
 	match obj.name:
 		"ControlTerminal":
-			if get_global_memory("VACCUMBOT_STATE", "CLEANING") == "IDLING":
+			if _bot_disabled():
 				say_localized("The code was already accepted. I should go and check what effect it had.")
 			else:
-				if get_room_memory("READ_ABOUT_KINAMO_CHEAT_CODE", "NO") == "YES":
+				if get_global_memory("READ_ABOUT_KINAMO_CHEAT_CODE", "NO") == "YES":
 					# UPUPDOWN
 					await say_localized("Ok, KINAMO is building these mainframes and I have a hint for a KINAMO cheat code", true, true)
 					go_to_room("DisableVacuumBot")
@@ -46,7 +52,7 @@ func interact_room_object(obj: RoomObject) -> void:
 func inspect_room_object(obj : RoomObject) -> void:
 	match obj.name:
 		"WasteProcessingMainframe":
-			if get_global_memory("VACUUMBOT_CODE_STATUS", "UNKONWN") == "FINISHED":
+			if _bot_disabled():
 				say_localized("Kinamo-Tech Waste Processing Mainframe - CLEANING ROBOT: DISABLED.")
 			else:
 				say_localized(obj.inspect_message)
@@ -60,9 +66,8 @@ func inspect_room_object(obj : RoomObject) -> void:
 func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObject, action_id : String) -> void:	
 	match action_id:
 		"RetroMagazine_ControlTerminal":
-			if get_global_memory("READ_ABOUT_KINAMO_CHEAT_CODE", "NO") == "YES":
-				await say_localized("Ok, KINAMO is building these mainframes and I have a hint for a KINAMO cheat code", true, true)
-				go_to_room("DisableVacuumBot")
+			if _bot_disabled() or get_global_memory("READ_ABOUT_KINAMO_CHEAT_CODE", "NO") == "YES":
+				interact_room_object(on_room_object)
 			else:
 				say_localized("The console is pretty retro but I don't know how the Retro Gamer magazine would help me here. I haven't even read it.")
 

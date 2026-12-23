@@ -83,7 +83,6 @@ func go_to_room(level_name : String, room_name : String, player_marker_name : St
 		return
 	
 	Global.active_room = room
-	Global.active_room.position = Vector2.ZERO
 
 func load_savegame(force_level : String = "", force_room :String = "", force_player_marker_name :String = "") -> void:
 	# Read global properties.

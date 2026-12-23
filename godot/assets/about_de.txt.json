@@ -5,12 +5,21 @@ Was als ruhiges Wochenende beginnt, entwickelt sich zu einem Wettlauf gegen eine
 Durchquere 8-Bit-Korridore, entschlüssele retro-futuristische Rätsel und versuche, die Krise einzudämmen, bevor die Crew am Montag zurückkehrt. Viel Glück!
 
 = Steuerung =
-- Das Spiel nutzt eine einfache Ein-Klick-Steuerung.
-- Es gibt keine klassischen Inventar-Kombinationsrätsel.
-- Die Steuerungen von Minispielen können abweichen und werden bei Bedarf erläutert.
+Du kannst klicken oder tippen. Die Figur führt deine Aktion am Ziel aus.
 
-Im Allgemeinen gilt: Klicke oder tippe auf ein Objekt, um dich darauf zuzubewegen. Sobald du es erreicht hast, wird es zum aktiven Objekt.
-Klicke oder tippe dann auf eines deiner Aktionssymbole (anschauen, benutzen) oder ein Inventarobjekt, um diese Aktion auf das aktive Objekt anzuwenden.
+- Gehe zu: Klicke ohne Auswahl auf ein Objekt, um hinzugehen und es anzusehen. Klicke auf eine offene Tür, um hindurchzugehen.
+- Benutze: Wähle zuerst die Hand und klicke dann auf ein Ziel. Ohne Auswahl genügt auch ein Doppelklick auf das Ziel.
+- Wähle einen Gegenstand im Inventar und dann das Ziel im Raum.
+
+Zeige auf einen Gegenstand, um seinen Namen zu sehen. Der gelbe Rahmen markiert deine Auswahl. Klicke noch einmal auf den gewählten Gegenstand, um ihn anzusehen und abzuwählen. Ein Klick auf die gewählte Hand wählt sie ab.
+
+Ein anderer Gegenstand ersetzt die Auswahl. Du kannst Gegenstände im Inventar nicht kombinieren.
+
+Mit Rechtsklick brichst du die Aktion ab. Ein Klick auf den Boden hebt die Auswahl auf und schickt die Figur dorthin. Auch unterwegs kannst du ein neues Ziel wählen.
+
+Ein Klick zeigt den laufenden Text sofort vollständig an. Der nächste Klick blättert weiter oder schließt das Textfenster.
+
+Minispiele erklären ihre Steuerung im Spiel.
 
 Hinweis: In manchen Situationen braucht dein Charakter ein wenig Überredungskunst, bevor er einer Aktion zustimmt.
 

@@ -127,7 +127,7 @@ func _physics_process(delta):
 				else:
 					say_localized("Touchdown! You have already been awarded the N.A.S.A. platinum medal replica.")
 			else:
-				say(Global.localize("Touchdown! Well done! Get a score of %d or more points to receive the N.A.S.A. platinum medal replica." % MIN_MEDAL_SCORE))
+				say(Global.localize("Touchdown! Well done! Get a score of %d or more points to receive the N.A.S.A. platinum medal replica.") % MIN_MEDAL_SCORE)
 			
 				
 		

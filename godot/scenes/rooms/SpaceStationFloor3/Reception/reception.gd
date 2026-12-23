@@ -6,14 +6,12 @@ class_name Reception
 @onready var secretary_distracted : RoomObject = $PositioningNode/NavigationRegion2D/RoomElements/SecretaryRobotDistracted
 @onready var laser_barrier : RoomObject = $PositioningNode/NavigationRegion2D/RoomElements/LaserBarrier
 
-func auto_navigate_door(room_object : RoomObject) -> bool:
-	if room_object == $PositioningNode/NavigationRegion2D/RoomElements/DoorToSecurityLock:
-		if get_room_memory("A38_STATUS", "") == "DOOR_UNLOCKED":
-			return super(room_object)
-		else:
-			return false
-	else:
-		return super(room_object)
+## Treat the security door as an action target until the card reader unlocks it.
+func is_navigation_door(room_object : RoomObject) -> bool:
+	if room_object.name == "DoorToSecurityLock":
+		return get_room_memory("A38_STATUS") == "DOOR_UNLOCKED"
+	return super(room_object)
+
 
 func on_after_memory_updated():
 	if not check_icicle_melting():
@@ -33,14 +31,13 @@ func on_after_memory_updated():
 	update_navigation_polygon()
 	
 	
-func player_arrived(at_object : RoomObject) -> void:
-	if at_object == $PositioningNode/NavigationRegion2D/RoomElements/DoorToSecurityLock:
-		if get_room_memory("A38_STATUS", "") != "DOOR_UNLOCKED":
-			say_localized("The door won't open.")
-		else:
-			super(at_object)
+## Describe the locked security door when inspecting obj.
+func inspect_room_object(obj : RoomObject) -> void:
+	if obj.name == "DoorToSecurityLock":
+		say_localized("The door won't open.")
 	else:
-		super(at_object)
+		super(obj)
+
 
 func interact_room_object(obj : RoomObject) -> void:
 	match obj.name:
@@ -103,7 +100,7 @@ func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObj
 		set_room_memory("HAS_PRESENTED_PORTRAIT", "YES")
 		return
 		
-	if action_id in ["Uniform_SecretaryRobotDistracted", "Uniform_Secretary"]:
+	if action_id in ["Uniform_SecretaryRobotDistracted", "Uniform_SecretaryRobot"]:
 		say_localized("To make the robot believe that I'm the Commander I would have to wear the uniform. But the Commander is as tall as his ego is big. In other words: That uniform would not fit me at all.")
 		return
 		

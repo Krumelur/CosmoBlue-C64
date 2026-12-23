@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://b2baywyyemym1"]
+[gd_scene load_steps=14 format=3 uid="uid://b2baywyyemym1"]
 
 [ext_resource type="Script" uid="uid://dp3dwbwxaxdn0" path="res://scenes/main_menu/main_menu.gd" id="1_3ovsr"]
 [ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_5seab"]
@@ -12,6 +12,18 @@
 [ext_resource type="Texture2D" uid="uid://bl51amvrrweh6" path="res://assets/objects/object_shuttle_top_view.png" id="8_lqpn7"]
 [ext_resource type="Texture2D" uid="uid://rxfrvwht686d" path="res://assets/main_menu_moon.png" id="10_x2yjq"]
 [ext_resource type="AudioStream" path="res://assets/fx/intro_timing.ogg" id="12_qel0l"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_hover"]
+bg_color = Color(1, 0.9, 0.45, 1)
+expand_margin_left = 1.0
+expand_margin_top = 1.0
+expand_margin_right = 1.0
+expand_margin_bottom = 1.0
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+anti_aliasing = false
 
 [node name="MainMenu" type="Node2D"]
 script = ExtResource("1_3ovsr")
@@ -74,7 +86,7 @@ grow_vertical = 2
 theme = ExtResource("3_4xg86")
 theme_override_colors/font_color = Color(0.627451, 0.627451, 0.627451, 1)
 text = "Cosmo Blue - A Space Odor Mystery v%s
-(c) 2025 René Ruppert"
+(c) 2026 René Ruppert"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -86,6 +98,8 @@ custom_minimum_size = Vector2(140, 0)
 offset_right = 120.0
 offset_bottom = 12.0
 theme = ExtResource("3_4xg86")
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.45, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
 text = "Continue Game"
 icon = ExtResource("4_thkx5")
 icon_alignment = 1
@@ -96,6 +110,8 @@ offset_top = 30.0
 offset_right = 140.0
 offset_bottom = 50.0
 theme = ExtResource("3_4xg86")
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.45, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
 text = "Start New Game"
 icon = ExtResource("4_thkx5")
 icon_alignment = 1
@@ -106,6 +122,8 @@ offset_top = 60.0
 offset_right = 140.0
 offset_bottom = 80.0
 theme = ExtResource("3_4xg86")
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.45, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
 text = "About"
 icon = ExtResource("4_thkx5")
 icon_alignment = 1
@@ -116,6 +134,8 @@ offset_top = 90.0
 offset_right = 140.0
 offset_bottom = 110.0
 theme = ExtResource("3_4xg86")
+theme_override_colors/font_hover_color = Color(1, 0.9, 0.45, 1)
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
 text = "Language"
 icon = ExtResource("4_thkx5")
 icon_alignment = 1

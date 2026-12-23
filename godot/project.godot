@@ -14,7 +14,7 @@ config/name="Cosmo-Blue - A Space Odor Mystery"
 config/description="\"Cosmo-Blue - A Space Odor Mystery\" is an isometric, C64-style pixel retro adventure.
 After a wild party night, you wake up on Saturday craving nothing more than a strong cup of coffee - only to discover that something you brought home, something with a legendary reputation, has gone missing. What begins as a quiet weekend spirals into a race against an escalating olfactory biohazard aboard Orbital Station E-17.
 Navigate 8-bit corridors, decipher retro-futuristic mishaps, and try to contain the crisis before the crew returns on Monday. Good luck!"
-config/version="1.1.4"
+config/version="1.2.0"
 run/main_scene="res://scenes/HtmlForceClick/html_force_click.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Cosmo Blue Source Edition"
@@ -28,6 +28,7 @@ config/icon="res://assets/appicons/ios/AppIcon-83.5@2x~ipad.png"
 GodotLogger="*uid://cr4kqhbl2vlrl"
 Global="*res://scripts/global.gd"
 Transition="*res://scenes/transition.tscn"
+ClassicCursor="*res://scripts/classic_cursor.gd"
 
 [display]
 
@@ -93,6 +94,11 @@ font_data_dynamic={
 mouse_click={
 "deadzone": 0.5,
 "events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":1,"canceled":false,"pressed":false,"double_click":false,"script":null)
+]
+}
+mouse_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":2,"canceled":false,"pressed":false,"double_click":false,"script":null)
 ]
 }
 

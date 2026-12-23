@@ -26,24 +26,27 @@ func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObj
 		_:
 			super(inventory_item, on_room_object, action_id)
 
+## Records the discovery and shows the full note, including on repeat inspections.
+func _read_note() -> void:
+	set_global_memory("MOON_HAS_FOUND_NOTE", "YES")
+	say_multiple_localized([
+		"This is where I left my sandwich...but it’s gone.",
+		"There’s a note on the table:",
+		"'All forgotten personal belongings have been returned to Orbital Station E-17’s crew galley - including one suspiciously smelling sandwich.'",
+		"Signed: The Event Crew.",
+		"Oh no.",
+		"That means the Cosmo-Blue is already back on the station and I literally walked past the galley!",
+		"On the Moon it was just a smelly leftover.",
+		"Orbital Station E-17 it's a sealed tin can full of vents and air recyclers.",
+		"That’s exactly how the 2276 Cosmo-Blue Meltdown started!",
+		"If I don’t get there before the systems spread that stench through the decks - or before the crew comes back - we’re in big trouble. And be 'we' I mean ME!",
+		"I need to get back to the station. Now."
+	])
+
+
 func inspect_room_object(obj : RoomObject) -> void:
 	if obj and obj.name == "Table":
-		set_global_memory("MOON_HAS_FOUND_NOTE", "YES")
-		say_multiple_localized(
-				[
-					"This is where I left my sandwich...but it’s gone.",
-					"There’s a note on the table:",
-					"'All forgotten personal belongings have been returned to Orbital Station E-17’s crew galley - including one suspiciously smelling sandwich.'",
-					"Signed: The Event Crew.",
-					"Oh no.",
-					"That means the Cosmo-Blue is already back on the station and I literally walked past the galley!",
-					"On the Moon it was just a smelly leftover.",
-					"Orbital Station E-17 it's a sealed tin can full of vents and air recyclers.",
-					"That’s exactly how the 2276 Cosmo-Blue Meltdown started!",
-					"If I don’t get there before the systems spread that stench through the decks - or before the crew comes back - we’re in big trouble. And be 'we' I mean ME!",
-					"I need to get back to the station. Now."
-				]
-			)
+		_read_note()
 		return
 		
 	super(obj)
@@ -72,7 +75,10 @@ func interact_room_object(obj : RoomObject) -> void:
 			say_localized("Nothing interesting in there.")
 			
 		"Table":
-			say_localized("I don't need the note. The Cosmo Blue is at the station. I better hurry to get back there.")
+			if get_global_memory("MOON_HAS_FOUND_NOTE", "NO") == "YES":
+				say_localized("I don't need the note. The Cosmo Blue is at the station. I better hurry to get back there.")
+			else:
+				_read_note()
 			
 		"Skeleton":
 			say_localized("The bones of this Lunolotl are firmly embedded into the wall.")

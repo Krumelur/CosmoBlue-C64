@@ -2,16 +2,46 @@ extends Room
 
 class_name SecurityLock
 
-func on_after_memory_updated() -> void:
-	pass
+@onready var locked_door : RoomObject = $PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3Locked
+@onready var open_door : RoomObject = $PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3
 	
-func auto_navigate_door(room_object : RoomObject) -> bool:
-	if room_object == $PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3Locked:
+## Allows a double click on the locked door to request its hint at close range.
+func is_navigation_door(room_object : RoomObject) -> bool:
+	if room_object == locked_door:
 		return false
 			
 	return super(room_object)
 
+## The saved console and door states distinguish pending checks from completed ones.
+func _dress_check_pending(obj : RoomObject) -> bool:
+	return obj.name == "SecurityConsoleThreeOfThree" and locked_door.is_in_scene
+
+
+## Repeats the console messages. Only the first failure gets a player comment.
+func _announce_dress_check(first_time : bool) -> void:
+	var messages : Array[String] = [
+		"Identity confirmed. Welcome back, Commander.",
+		"A routine dress code inspection is due.",
+		"ERROR: Uniform not detected!"
+	]
+	if first_time:
+		messages.append("I came. I saw. I failed the dress code.")
+	say_multiple_localized(messages)
+
+
+## Gives a hint about the missing uniform even when it is still in the cabin.
+func inspect_room_object(obj : RoomObject) -> void:
+	if _dress_check_pending(obj):
+		say_localized("This thing actually has a problem with the way I dress.")
+	else:
+		super(obj)
+
+
 func interact_room_object(obj : RoomObject) -> void:
+	if _dress_check_pending(obj):
+		_announce_dress_check(false)
+		return
+
 	if obj.name.begins_with("SecurityConsole"):
 		say_localized("What do we have here...`TripleSec, the first line of defense against intruders, demands a trifecta of trust: Something you know, something you are, and something you own.`", true, true)
 		set_global_memory("KNOWS_ABOUT_TRIPLESEC", "YES")
@@ -29,6 +59,21 @@ func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObj
 			say_localized("There's a button on the console reaing 'START'. Maybe I should tap that first?")
 			return
 		
+		if action_id == "Uniform_SecurityConsoleThreeOfThree":
+			if not locked_door.is_in_scene:
+				inspect_room_object(on_room_object)
+				return
+			say_multiple_localized([
+				"I hold the uniform up to the scanner.",
+				"(CONSOLE) Regulation uniform detected. Access granted.",
+				"Good thing nobody checks whether I'm actually wearing it."
+			])
+			await hud.status_text.output_completed
+			play_fx("CodeConfirmed")
+			locked_door.set_is_in_scene(false)
+			open_door.set_is_in_scene(true)
+			return
+
 		if (action_id.contains("_SecurityConsole")
 			and not action_id.begins_with("Fingerprint_")
 			and not action_id.begins_with("AstralBodyNote_")
@@ -86,13 +131,11 @@ func use_inventory_item(inventory_item : InventoryItem, on_room_object : RoomObj
 			"KeyCard_SecurityConsoleTwoOfThree":
 				await say_localized("Something I own...or something the machine thinks I would own as the station's Commander to identify myself? Open sesame!", true, true)
 				play_fx("CodeConfirmed")
-				say_localized("It accepted the Commander's faked keycard!", true, true)
 				remove_inventory_item("KeyCard")
 				$PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleTwoOfThree.set_is_in_scene(false)
 				$PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleThreeOfThree.set_is_in_scene(true)
-				$PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3Locked.set_is_in_scene(false)
-				$PositioningNode/NavigationRegion2D/RoomElements/DoorToMainAisleFloor3.set_is_in_scene(true)
 				active_room_object = $PositioningNode/NavigationRegion2D/RoomElements/SecurityConsoleThreeOfThree
+				_announce_dress_check(true)
 				
 			_ :
 				super(inventory_item, on_room_object, action_id)
