@@ -44,7 +44,10 @@ FUSEBOX_FIXED = flag("FUSEBOX_FIXED", "room HomeOnPlanetEarth/garage_dark/garage
 GARAGE_ELECTRICITY_BACK = flag("GARAGE_ELECTRICITY_BACK", "global garage_dark.gd:41; read livingroom.gd:61")
 
 # ---------------------------------------------------------------- chapter 2: flight ---
-# SpaceFlight/spaceflight.gd:42,151 uses room memory SKIP_INTRO -> SEEN_SpaceFlight.
+# The flight is a mini-game (src/minigames/spaceflight.s, #30) started by the garage. It sets both.
+SEEN_SPACEFLIGHT = flag("SEEN_SpaceFlight", "room SpaceFlight/spaceflight.gd:42,151 SKIP_INTRO: after a death without the introduction")
+FLIGHT_STATUS = var("FLIGHT_STATUS", "NONE", "START", "DEAD", "ARRIVED",
+                    note="flight_state of spaceflight.gd:15, as far as the garage needs it; not in chapter codes")
 
 # ---------------------------------------------------------------- chapters 3 and 5: E-17
 # floor 1

@@ -40,7 +40,7 @@ How the numbers were made: rooms, objects, animations and deaths were read from 
 
 | Room (Godot path) | Category | Objects | Items found | Flags read/written | Text (bytes) | Animations/NPCs | Deaths | Simplification |
 |---|---|---|---|---|---|---|---|---|
-| Asteroid flight (mini-game)<br>`scenes/rooms/SpaceFlight/spaceflight.tscn` | **special** | 61 asteroids + shuttle | - | R: SKIP_INTRO (rw) | 578 | Scrolling road, 61 asteroids (16 big, 20 medium, 25 small), starfield particles | 1 | Own screen. The route is 1008 px at 20 px/s (about 50 s). The shuttle flies to the clicked point at 90 px/s. Hits cost 25 % (4 hits survive, the 5th kills). On arrival the inventory is cleared and the Hangar gives the 4 items back. Show at most 6 to 8 asteroids at once, scroll the road with the character set. |
+| Asteroid flight (mini-game)<br>`scenes/rooms/SpaceFlight/spaceflight.tscn` | **special** | 61 asteroids + shuttle | - | R: SKIP_INTRO (rw) | 578 | Scrolling road, 61 asteroids (16 big, 20 medium, 25 small), starfield particles | 1 | Own screen. The last asteroid passes after about 98 s (the 1008 miles are only a display). The shuttle flies to the clicked point at 90 px/s. Hits cost 25 % (4 hits survive, the 5th kills). On arrival the inventory is cleared and the Hangar gives the 4 items back. Show at most 6 to 8 asteroids at once, scroll the road with the character set. |
 
 ## Chapter 3: Orbital Station E-17 (levels 1 to 3, science section)
 

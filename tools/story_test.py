@@ -292,5 +292,26 @@ click_obj(v, "Office", "Whiteboard", double=True, tag="pin")  # takes the PIN
 inv(v)
 click_obj(v, "Office", "Whiteboard", double=True, tag="pin_again")
 click_obj(v, "Office", "Computer", double=True, tag="computer")   # CRAPTCHA text only (#28)
+v.wait(4)                                                  # the CRAPTCHA counts down
+v.click(55, 37)                                            # 7 - 4 = 3: light the top of the 1,
+v.click(247, 56)                                           # turn off the top left of the 9
+shot(v, "craptcha_solved")
+v.fire()                                                   # back to the office
+v.wait(3)
+print("CRAPTCHA_SOLVED", v.peek(sym("CRAPTCHA_SOLVED"))[0])
+finish_text(v)
 floor(v, 190, 125, "office_floor")
+
+# ---------------------------------------------- garage: the end of chapter 1, the flight -----
+# The navigation update, the fuse and the PIN pad are not played: their flags are set.
+for name in ("MEMORY_CARD_IS_UPDATED", "GARAGE_ELECTRICITY_BACK", "HAS_OPENED_GARAGE_DOOR",
+             "HAS_ANNOUNCED_ELECTRICITY_BACK"):
+    v.poke(sym(name), 1)
+room_change(v, "Office", "DoorToLivingRoom")
+room_change(v, "LivingRoom", "DoorToGarage")
+shot(v, "garage")
+click_obj(v, "Garage", "Teslol", double=True, tag="departure")
+v.wait(3)
+shot(v, "flight")                                          # chapter 2 (#30): tools/flight_test.py
+print("flight state", v.peek(0x49)[0], "asteroids passed", v.peek(0x47)[0], "(0 0: the introduction)")
 v.quit()

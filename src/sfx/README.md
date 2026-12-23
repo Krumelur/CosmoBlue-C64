@@ -10,7 +10,7 @@ The sound effects of Cosmo Blue 64 are made by Claude for this port and play whe
 | `preview.s`, `preview.cfg` | a PSID that plays every effect once, for listening |
 | `../../tools/sfxc.py` | compiles `effects.sfx` to `build/gen/sfx_data.s` and `build/gen/sfx_ids.inc`, and wraps the preview as a PSID |
 
-`make sfx` builds `build/cosmoblue_sfx.sid`; `make sfx-mp3` records it to `build/cosmoblue_sfx.mp3` with VICE's `vsid` (real time, about 40 s).
+`make sfx` builds `build/cosmoblue_sfx.sid`; `make sfx-mp3` records it to `build/cosmoblue_sfx.mp3` with VICE's `vsid` (real time, about 60 s).
 
 ## In the game
 

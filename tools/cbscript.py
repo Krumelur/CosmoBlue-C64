@@ -44,7 +44,7 @@ DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SE
 DLG_SEP_CODE = 0xFE
 DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY = 13, 14, 15, 16, 17, 18, 19, 20
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV = 13, 14, 15, 16, 17, 18, 19, 20, 21
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -401,6 +401,11 @@ class Script:
         """Owner becomes "gone" (out of the inventory, not back in the room)."""
         self.emit(("b", OP_TAKE), ("item", item))
 
+    def clear_inventory(self):
+        """Godot's context_menu.clear_inventory(): everything in the bar is gone (as after
+        take()). A later room gives things back as objects of its own (hangar.gd:44)."""
+        self.emit(("b", OP_CLRINV))
+
     def pickup(self, item):
         """Godot's pickup(): item into the inventory, object leaves the scene, with
         the "Take" sound (room.gd:285)."""
@@ -446,7 +451,8 @@ class Script:
 
     def halt(self, text):
         """Show text (one line, at most 40 characters) in the window and stop the
-        game: the end of what is ported so far (end of chapter 1)."""
+        game: the end of what is ported so far (end of chapter 2). In an ENTER event
+        before anything else is shown, the screen is black but for the text and the bar."""
         assert len(text) <= 40, text
         self.emit(("b", OP_HALT), ("w", GAME.text(text)))
 

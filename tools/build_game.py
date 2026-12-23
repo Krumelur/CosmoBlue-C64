@@ -72,6 +72,10 @@ FULLINV_ITEMS = [
     ("AstralBodyNote", "icon_note_astral_body"), ("PortraitOfCommander", "icon_portrait"),
     ("Fingerprint", "icon_finger"), ("ZeroGummiesBag", "icon_gummibear_torn_open"),
     ("Icicle", "icon_icicle"), ("ElectricWire2", "icon_wire"), ("Clip", "icon_clip")]
+# Test build (make flight, #30): the game starts in the garage, which starts the asteroid
+# flight at once, with the four things the garage asks for in the bar.
+FLIGHT = os.environ.get("FLIGHT") == "1"
+FLIGHT_ITEMS = ["CoffeeMug", "ChuckThePlant1", "Badge", "Towel"]
 MSG = {
     "goto": "go to {obj}",
     "nothing_here": "I don't see anything interesting here.",
@@ -353,6 +357,9 @@ def main():
     rd = {}                        # room name -> exported json
     room_by_name = {r.name: r for r in GAME.rooms}
     start_items = []
+    if FLIGHT:
+        start_items = [next(i.id for i in GAME.items if i.name == n) for n in FLIGHT_ITEMS]
+        GAME.vars["FLIGHT_STATUS"].start = GAME.vars["FLIGHT_STATUS"].val("START")
     if os.environ.get("FULLINV"):
         start_items = [cbscript.item(name, icon).id for name, icon in FULLINV_ITEMS]
 
@@ -657,6 +664,7 @@ def main():
     out.append("  .byte " + ", ".join(str(i) for i in [len(start_flags)] + start_flags))
     out.append("start_items:")
     out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
+    out.append(f"quickstart: .byte {int(FLIGHT)}         ; 1: no intro and menu at boot (make flight)")
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
     for m in GAME.minigames:                       # e.g. MG_MENU, started at boot (#17)
@@ -665,9 +673,10 @@ def main():
     out.append(f"ROOMEND = ${ROOMEND:04x}")
     # A new game starts in the bedroom at its first marker (ingame_main.gd:150 loads
     # HomeOnPlanetEarth/Bedroom; room.gd:211 puts the player at the first Marker2D).
-    start = room_by_name[START_ROOM_NAME]
+    start_room, start_marker = ("Garage", "MarkerDoorToLivingRoom") if FLIGHT else (START_ROOM_NAME, START_MARKER_NAME)
+    start = room_by_name[start_room]
     out.append(f"START_ROOM = {GAME.rooms.index(start)}")
-    out.append(f"START_MARKER = {marker_index(START_ROOM_NAME, START_MARKER_NAME)}")
+    out.append(f"START_MARKER = {marker_index(start_room, start_marker)}")
     out.append(f"NUM_FLAGS = {max(1, len(GAME.flags))}")
     out.append(f"NUM_VARS = {max(1, len(GAME.vars))}")
     out.append("var_init:                  ; start values of the variables (VARS)")

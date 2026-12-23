@@ -287,6 +287,7 @@ pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_mark
 
 ; =====================================================================================
 .segment "CODE"
+engine_start:
         jmp start               ; $0800: the boot code jumps here (cartridge off)
 
 ; Mini-game API (#28): a fixed jump table at $0803, see src/minigames/mgapi.inc
@@ -387,6 +388,8 @@ start:
         ; which starts the music, #72), main menu (#17, returns on "Start New Game")
         lda warm
         bne @warm
+        lda quickstart          ; test build (make flight): right into the first room
+        bne @game
         lda #MG_INTRO
         jsr run_minigame
         jmp @menu
@@ -394,7 +397,7 @@ start:
         jsr MUS_START
 @menu:  lda #MG_MENU
         jsr run_minigame
-        jsr MUS_STOP            ; the music ends when the game starts
+@game:  jsr MUS_STOP            ; the music ends when the game starts
         lda #START_ROOM
         ldx #START_MARKER
         jsr load_room
@@ -405,6 +408,9 @@ start:
 ; IRQ: line 251 -> sprites, text mode for the window at the top (if any)
 ;      end of the window -> bitmap mode for the room
 ; =====================================================================================
+        ; The timing loops below must stay inside a page: start at a multiple of 64
+        ; (the segment starts at $0800)
+        .res (64 - (* - engine_start) .mod 64) .mod 64
 irq:
         pha
         txa
@@ -2030,6 +2036,7 @@ load_room:
         lda #$0b
         sta v_d011tx
         lda #0
+        sta room_dark
         sta spr_en
         sta walking
         sta arrived
@@ -2247,6 +2254,28 @@ load_room:
         lda #1
         sta spr_dirty
         jsr compose_player
+        inc room_dark           ; 0 -> 1: the ENTER event runs before the room is shown
+        lda t7
+        cmp #KEEP_POS
+        beq show_room
+        lda #EV_ENTER
+        ldx #$ff
+        ldy #$ff
+        jsr run_event
+        lda pend_dlg            ; ENTER goes on to somewhere else (death dialog, mini-game,
+        bne @r                  ; room): this room stays dark
+        lda pend_mg
+        and pend_room
+        cmp #$ff
+        beq show_room
+@r:     rts
+
+; Switch the picture on after load_room; the first text of ENTER does it too (say)
+show_room:
+        lda room_dark
+        beq @r
+        lda #0
+        sta room_dark
         jsr waitframe
         lda #$3b
         sta v_d011bm
@@ -2254,13 +2283,6 @@ load_room:
         sta v_d011tx
         lda #%111111
         sta spr_en
-        lda t7
-        cmp #KEEP_POS
-        beq @r
-        lda #EV_ENTER
-        ldx #$ff
-        ldy #$ff
-        jmp run_event
 @r:     rts
 
 ; X = offset of a picture pointer in RD -> lz_src = that picture in SCRATCH
@@ -2802,7 +2824,8 @@ say:
         lda txt_skip            ; a click on a tile or an object closed the text
         beq :+
         rts
-:       jsr text_in_ram
+:       jsr show_room
+        jsr text_in_ram
         lda #1
         sta in_text
         lda #TEXTROWS
@@ -3491,7 +3514,7 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy
+        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv
 
 op_end: sec
         rts
@@ -3610,6 +3633,20 @@ op_take:
         clc
         rts
 
+; CLRINV: everything in the bar is gone, as TAKE for each item (spaceflight.gd:107)
+op_clrinv:
+        lda ninv
+        beq @r
+        lda INV
+        sta itm
+        lda #OWN_GONE
+        jsr set_owner
+        lda itm
+        jsr remove_item
+        jmp op_clrinv
+@r:     clc
+        rts
+
 ; itm = item, A = new owner -> owner of the item's object set, patches updated;
 ; A = old owner
 set_owner:
@@ -3697,9 +3734,28 @@ op_jmpv:
 @hold:  clc
         rts
 ; HALT text.w: the text in the one-line window, then nothing more happens (the end of
-; what is ported so far: end of chapter 1). The IRQ keeps the screen up.
+; what is ported so far: end of chapter 2). The IRQ keeps the screen up. If the room is not
+; shown yet (in ENTER, before any text), its picture stays black: only text and bar.
 op_halt:
         jsr fetchw
+        lda room_dark
+        beq @lit
+        lda #0
+        tax
+@blk:   sta SCRBM,x             ; rows 0-21: all colours black
+        sta SCRBM+$100,x
+        sta SCRBM+$200,x
+        sta SCRBM+$270,x
+        sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$270,x
+        inx
+        bne @blk
+        jsr show_room
+        lda #0
+        sta spr_en
+@lit:
         jsr show_status
 @h:     jsr waitframe
         jmp @h
@@ -3998,6 +4054,7 @@ player_ok: .byte 0              ; the frames are at PLRSPR (0 at boot and after 
 warm:    .byte 0                ; 1: `start` runs again for the main menu (to_menu)
 say_hold: .byte 0               ; say: return with the text shown (op_busy)
 mg_result: .byte 0              ; A at the end of the last mini-game (the dialog's answer)
+room_dark: .byte 0              ; 1: the room is loaded but not shown yet (show_room)
 sfx_on:  .byte 0                ; the block is at SFX_BASE (0 while a mini-game runs)
 
 ; Global game state (#9): one fixed 1 KB block at $6E00, not in the cartridge image,

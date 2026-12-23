@@ -7,14 +7,16 @@ livingroom.gd:56-68). In the dark garage the wire bridges the fuse (FUSEBOX_FIXE
 light switch sets GARAGE_ELECTRICITY_BACK and the player is in the lit garage.
 
 C64 simplifications:
-- Leaving in the shuttle: the original says its last line and goes to the space flight
-  (chapter 2, #30). Here the game stops with "End of chapter 1" (s.halt).
+- Leaving in the shuttle: the original says its last line and goes to the room SpaceFlight.
+  Here the flight is a mini-game (#30, src/minigames/spaceflight.s), and a mini-game belongs
+  to a room: the garage's ENTER event starts it again after "Retry", shows the death dialog
+  and ends chapter 2. The garage itself is not shown then (docs/ENGINE.md, "Mini-games").
 """
-from cbscript import room, item, has, any_, all_
+from cbscript import room, item, minigame, has, any_, all_
 from state import (FUSEBOX_FIXED, GARAGE_ELECTRICITY_BACK, HAS_ANNOUNCED_ELECTRICITY_BACK,
                    NAVIGATION_MEMORY_CARD_STATUS as CARD, MEMORY_CARD_IS_UPDATED as UPDATED,
                    CAN_DISCOVER_GARAGE_PIN_ON_WHITEBOARD as CAN_PIN, HAS_USED_TOILET,
-                   HAS_OPENED_GARAGE_DOOR)
+                   HAS_OPENED_GARAGE_DOOR, FLIGHT_STATUS)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
@@ -23,6 +25,8 @@ from bathroom import TOWEL
 # the shift of the lit garage (same positions in both scenes).
 GARAGE_DARK = room("GarageDark", "res://scenes/rooms/HomeOnPlanetEarth/garage_dark/garage_dark.tscn", shift=11)
 GARAGE = room("Garage", "res://scenes/rooms/HomeOnPlanetEarth/garage/garage.tscn")
+
+FLIGHT = minigame("SpaceFlight", "spaceflight.s", data="tools/spaceflight_gfx.py")
 
 # The navigation disk: not in the scene (is_in_scene = false); interacting with the shuttle
 # puts it into the inventory (garage.gd:62-66).
@@ -95,6 +99,19 @@ def _(s):
 # ---------------------------------------------------------------- garage ---------------
 @GARAGE.on_enter
 def _(s):
+    with s.if_(FLIGHT_STATUS == "START"):           # "Retry" (or the test build, make flight)
+        s.minigame(FLIGHT, "MarkerDoorToLivingRoom")
+        s.end()
+    with s.if_(FLIGHT_STATUS == "DEAD"):            # spaceflight.gd:151-157
+        s.let(FLIGHT_STATUS, "START")
+        s.die("Astro Beltway Blues: You are dead",
+              "Asteroid collisions are the leading cause of shuttle fatalities on the Astro Beltway. Turns out dodging asteroids is harder than it looks! Give up or retry?",
+              retry=("Garage", "MarkerDoorToLivingRoom"))
+    with s.if_(FLIGHT_STATUS == "ARRIVED"):         # spaceflight.gd:104-110
+        s.clear_inventory()     # the Hangar gives the four things in the car back
+        # Chapter 3 (the Hangar): replace the halt by
+        #   s.let(FLIGHT_STATUS, "NONE"); s.goroom("Hangar", <its marker>)
+        s.halt("End of chapter 2")
     with s.if_not(HAS_ANNOUNCED_ELECTRICITY_BACK):
         s.set(HAS_ANNOUNCED_ELECTRICITY_BACK)
         s.say("It worked. The electricity is back and the light is on.")
@@ -129,7 +146,7 @@ def _(s):
     s.sfx("EXPAND")                                 # garage.gd:56
     s.say("I think I have everything I need and should get on my way to Orbital Station E-17!")
     # go_to_room_in_other_level("FlightToSpaceStation", "SpaceFlight"): chapter 2 (#30)
-    s.halt("End of chapter 1")
+    s.minigame(FLIGHT, "MarkerDoorToLivingRoom")
 
 
 @GARAGE.on_interact("LightSwitch")

@@ -10,10 +10,17 @@ import os
 import signal
 import socket
 import subprocess
+import sys
 import time
 
 X64 = "/Applications/vice-arm64-gtk3-3.9/bin/x64sc"
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+# A test that is stopped from outside (kill, closed terminal) ends like a failed one, so that
+# atexit runs and quits its VICE too.
+for _sig in (signal.SIGTERM, signal.SIGHUP):
+    signal.signal(_sig, lambda num, frame: sys.exit(128 + num))
 
 
 class Vice:

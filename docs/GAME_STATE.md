@@ -2,6 +2,8 @@
 
 All state of Cosmo Blue 64 is global, as in SCUMM ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9)). Nothing is stored per room, so a room script can test anything any other room has done. This page lists what the original game remembers, how each part maps to the C64, and which part a chapter code ([#10](https://github.com/Krumelur/CosmoBlue-C64/issues/10)) has to carry.
 
+The asteroid flight adds `FLIGHT_STATUS` (`NONE`, `START`, `DEAD`, `ARRIVED`: what the garage does when the flight returns; not in chapter codes) and `SEEN_SpaceFlight` (the original's room memory `SKIP_INTRO`, set by a death). On arrival `s.clear_inventory()` empties the bar: the owner of each item becomes "gone".
+
 ## What the original remembers
 
 The Godot game has four kinds of memory. Paths are relative to `godot/scenes/rooms/`.
@@ -82,7 +84,7 @@ def _(s):
         s.let(A38_STATUS, "HANDED_OVER")
 ```
 
-A plain string is no longer a flag: `s.set("FOO")` is an error, so a typo cannot create a new flag. Commands: `set`/`clr` (flag), `let`/`inc`/`dec`/`add` (variable), `intro` (first visit), `give`/`take`/`pickup` (owner). Conditions: a flag, `taken(item)`, `has(item)`, a comparison of a variable (`==`, `!=`, `<`, `>=`, `>`, `<=`, with a value name or a number), and `~c`, `all_(...)`, `any_(...)`. The compiler turns `all_`/`any_`/`~` into jumps; the engine only knows three tests:
+A plain string is no longer a flag: `s.set("FOO")` is an error, so a typo cannot create a new flag. Commands: `set`/`clr` (flag), `let`/`inc`/`dec`/`add` (variable), `intro` (first visit), `give`/`take`/`pickup`/`clear_inventory` (owner). Conditions: a flag, `taken(item)`, `has(item)`, a comparison of a variable (`==`, `!=`, `<`, `>=`, `>`, `<=`, with a value name or a number), and `~c`, `all_(...)`, `any_(...)`. The compiler turns `all_`/`any_`/`~` into jumps; the engine only knows three tests:
 
 | Engine | Bytes | Meaning |
 |---|---|---|

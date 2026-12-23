@@ -10,6 +10,7 @@
 #                   make game/deploy TUTORIAL=1: the release build, with the tutorial
 #   make sfx        the sound effects as build/cosmoblue_sfx.sid (sfx-mp3: record it)
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
+#   make flight     test build that starts right in the asteroid flight (flight-game, flight-deploy)
 #   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
@@ -45,7 +46,7 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) $(wildcard src/sfx/*) tools/sfxc.py tools/craptcha_gfx.py tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) $(wildcard src/sfx/*) tools/sfxc.py tools/craptcha_gfx.py tools/spaceflight_gfx.py $(wildcard godot/assets/asteroids/*.png) tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 
 $(CRT): $(GAME_DEPS)
 	./build.sh
@@ -70,6 +71,25 @@ fullinv-game: fullinv
 
 fullinv-deploy: fullinv
 	tools/c64u.sh crt build/cosmoblue_fullinv.crt
+
+# Test build for the asteroid flight (#30): starts right in it, as build/cosmoblue_flight.crt.
+FLIGHT_CRT = build/cosmoblue_flight.crt
+flight:
+	FLIGHT=1 CRT_OUT=$(FLIGHT_CRT) ./build.sh
+	rm -f $(CRT) $(DEV_CRT)     # build/gen is the test build's now
+
+flight-game: flight
+	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(FLIGHT_CRT) &
+
+flight-deploy: flight
+	tools/c64u.sh crt $(FLIGHT_CRT)
+
+# Plays the flight in VICE: introduction, hits, death, Retry, Give up, arrival; measures
+# the frame time (screenshots build/fl_*.png)
+flighttest:
+	FLIGHT=1 MGFLAGS="-D FLIGHT_DEBUG" CRT_OUT=build/cosmoblue_flighttest.crt ./build.sh
+	rm -f $(CRT) $(DEV_CRT)
+	$(PY) tools/flight_test.py
 
 gametest: $(CRT)
 	$(PY) tools/story_test.py
@@ -98,7 +118,7 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy
+.PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune
@@ -130,8 +150,8 @@ build/cosmoblue_sfx.sid: src/sfx/effects.sfx src/sfx/player.s src/sfx/preview.s 
 
 sfx: build/cosmoblue_sfx.sid
 
-# Records the preview with vsid in real time to build/cosmoblue_sfx.mp3 (~40 s).
+# Records the preview with vsid in real time to build/cosmoblue_sfx.mp3 (~60 s).
 sfx-mp3: build/cosmoblue_sfx.sid
-	tools/render_sid.sh $< 40 build/cosmoblue_sfx
+	tools/render_sid.sh $< 62 build/cosmoblue_sfx
 
 .PHONY: sfx sfx-mp3

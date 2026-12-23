@@ -167,7 +167,7 @@ Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (
 
 ## Mini-games
 
-Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA is the first; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
+Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA was the first, the asteroid flight the second; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
 
 A room script starts one and names the marker where the player stands afterwards:
 
@@ -210,6 +210,20 @@ The engine offers a small **jump table** at a fixed address, so a mini-game need
 
 The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
 
+A mini-game always belongs to a room, whose ENTER event runs afterwards. If that event goes straight on to something else (a death dialog, another mini-game, another room), the room is never shown: `load_room` runs ENTER while the screen is still dark (`room_dark`), and the first text, or the end of the event, switches the picture on (`show_room`). `s.halt(...)` in ENTER before any text shows its line and the bar on black.
+
+### The asteroid flight
+
+[src/minigames/spaceflight.s](../src/minigames/spaceflight.s) ([#30](https://github.com/Krumelur/CosmoBlue-C64/issues/30)) is chapter 2: the shuttle on the space highway, steered directly with the joystick, between 61 asteroids. The garage starts it; it sets `FLIGHT_STATUS` to `DEAD` or `ARRIVED`, and the garage's ENTER event shows the death dialog or ends the chapter. Retry sets `FLIGHT_STATUS` to `START`, which starts the flight again; `SEEN_SpaceFlight` makes it begin right before the first asteroid on the road.
+
+**Tuning:** `pace` makes the whole flight faster (1.25 now; not the shuttle). Speeds, limits, hits, safe time and the table of all asteroids are in [src/minigames/spaceflight.tune](../src/minigames/spaceflight.tune), with a comment on every line. [tools/spaceflight_gfx.py](../tools/spaceflight_gfx.py) reads it, converts the original's pictures, and plays the flight on paper: the build prints whether there is a way through without a hit, and warns when asteroids would flicker because too many are at the same height.
+
+- **Road and stars** are characters on a text screen that never scrolls. The road repeats every 44 lines, so its edge and its three dashed lines are 4 × 11 characters whose pictures are rewritten when the road has moved a pixel. Each of the 12 stars is one character that moves from cell to cell.
+- **Texts** are in a window over the top two rows, as in the rooms: a second screen at `$C000` with blank sprite pointers, so asteroids pass behind it. A page with the triangle waits for fire: the introduction (the asteroids start after its last page, unlike in the original) and the arrival. The texts on the way have no triangle and go on after 4 seconds. The IRQ switches `$D018` to the road's screen at the end of row 1.
+- **Sprites:** the shuttle takes two hires sprites on top of each other (red; cyan that turns light red in the middle), and the second one is used again below it for the exhaust. The other six show the asteroids: one multicolor sprite for a small or medium one, 2 × 2 for a big one, at most 14 in the table as it is. The main loop sorts them by height and writes a list of events (raster line, sprite, position, picture); the raster IRQ works through it. A hardware sprite gets its next asteroid only when all 21 lines of the old picture are over. There are two lists, so the IRQ never reads a half-written one.
+- **Hits** use the original's shapes (circles, and a capsule for the shuttle) minus 2 pixels: for every kind and every line of distance a table says how near is a hit. Each asteroid hits only once, as in the original, and nothing can hit for a second after a hit, while the shuttle blinks (the original has no such pause).
+- **Time:** the longest frame of a whole flight takes 234 of 312 raster lines, IRQs included, measured in VICE by the program itself (`-D FLIGHT_DEBUG`). `make flighttest` repeats that: it flies the whole route by itself along the way the build has found.
+
 ## Dialogs: death and quit
 
 One program in the mini-game frame, [src/minigames/dialog.s](../src/minigames/dialog.s), asks every full-screen question: a title, a message and two answers, which the player chooses with the cursor. It is used for a death ([#11](https://github.com/Krumelur/CosmoBlue-C64/issues/11)) and for RUN/STOP ([#87](https://github.com/Krumelur/CosmoBlue-C64/issues/87)), but knows nothing about either. The engine (`dialog` in `main.s`) copies the text to `DLG_TEXT` (`$6680`), runs the program and gets the number of the answer back in A. The text is one string with four fields; `dialog_text()` in [tools/cbscript.py](../tools/cbscript.py) builds it and stops the build if it does not fit (message: 14 lines of 36 characters, all together 512 bytes). The longest death text of the original, the one of the VR deck, takes 11 lines.
@@ -229,7 +243,7 @@ s.die("Oh, oh...you are dead.", "Your last thought as a nasty rash ... Retry or 
 
 A mini-game cannot call `die` itself: it returns with a flag or variable, and the room script (e.g. its ENTER event) calls `die`. Entering the room after a mini-game saves the state again.
 
-**RUN/STOP** asks "Quit to main menu?". The key only counts in the main loop, when nothing else is going on: it is ignored while a script runs or a text is shown, during a room change, in a mini-game, the menu and the dialog itself, and at "End of chapter 1" (a script that never ends). A key pressed at such a moment is used up; it does not open the question later. While the player walks it works; the walk and its action are dropped.
+**RUN/STOP** asks "Quit to main menu?". The key only counts in the main loop, when nothing else is going on: it is ignored while a script runs or a text is shown, during a room change, in a mini-game, the menu and the dialog itself, and at "End of chapter 2" (a script that never ends). A key pressed at such a moment is used up; it does not open the question later. While the player walks it works; the walk and its action are dropped.
 
 - **No** loads the room again from the current state with the marker number `KEEP_POS`: the player keeps his position and direction, ENTER does not run, the state saved for Retry stays as it was. The hand or item chosen in the bar is no longer chosen.
 - **Yes** (and Give up) goes to `to_menu`, which runs the engine's start code again, only without load screen and intro and with the music started. So a new game always begins with a cleared state, in the dev build with the tutorial passed.

@@ -122,3 +122,26 @@ effect WRONG            # wrong.mp3, 0.9 s: a flat beep, a low buzzing drop, two
   saw 220hz 10 to=150hz
   pulse 580hz 8 arp=513hz
 end
+
+effect ENGINE           # shuttle_flying.ogg (loop; node ShuttleFlying in spaceflight.tscn):
+  env 10 0 3 9          # a quiet low purr under the flight, two low triangle notes in turn,
+  repeat 8              # rising and falling a little. About 20 s; the flight starts it
+    tri 88hz 64 to=96hz arp=tri:46hz    # again whenever nothing else plays
+    tri 96hz 64 to=88hz arp=tri:46hz
+  end
+  off 10
+end
+
+effect HIT              # hit_asteroid (spaceflight.gd:130): an asteroid hits the shuttle.
+  env 1 8 0 4           # A dull thud, no crash: dark noise over a falling low tone
+  noise $0c00 3 arp=tri:110hz
+  tri 110hz 14 to=45hz
+  off 6
+end
+
+effect EXPLODE          # explosion (spaceflight.gd:146): the shuttle is gone. A dark rumble
+  env 3 11 0 8          # that dies away slowly, without a sharp start
+  noise $1600 20 to=$0a00 jitter=$0300
+  noise $0a00 40 to=$0300 jitter=$0100
+  off 14
+end

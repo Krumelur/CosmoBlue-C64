@@ -1,0 +1,98 @@
+# Tuning of the asteroid flight (#30): speeds, hits and the table of all asteroids.
+# Read by tools/spaceflight_gfx.py at build time; change a number here, then "make flight-game".
+# The build prints whether the flight can still be won without a hit, and warns if too many
+# asteroids share the same height (6 hardware sprites: a big asteroid takes 2 side by side)
+# or if the sprites would come too fast one below the other; those would flicker.
+#
+# Positions are pixels of the original's 320 x 176 screen, speeds pixels per second.
+
+pace        1.25        # the whole flight faster (1 = the original's speed): road, stars and
+                        # asteroids and the times in the table below, but not the shuttle
+
+road        20          # the road scrolls (spacehighway.gd)
+stars       25 35       # slowest, fastest star (StarField.tscn)
+big         30          # speed of each kind of asteroid (Asteroid/*.tscn)
+medium      75
+small       100
+
+shuttle     90          # speed of the shuttle (playershuttle.gd)
+start       160 100     # where it starts
+limits      90 230 40 160   # left, right, top, bottom for its centre
+
+forgive     2           # pixels an asteroid may overlap the original's hit shapes unnoticed
+damage      25 50 75 99 # shown after each hit; the hit after the last one is the end
+safe        1.0         # seconds without a further hit after a hit (the shuttle blinks)
+
+page        4           # seconds a text page stays during the flight (the first and the last
+                        # text wait for fire)
+retry       1.5         # seconds before the first asteroid on the road after "Retry"
+
+# The asteroids: time in seconds after the first text at which it touches the top edge, kind, x of its centre.
+# The order must be by time. The first asteroid passing the shuttle starts the second text.
+# "evading": from the next asteroid on hits count ("Great. Buckle up!"); Retry starts here.
+# "quiet": the text goes away. Converted from spaceflight.tscn; only the last nine come
+# earlier than in the original, where the end is mostly empty road (98 s instead of 80 s).
+asteroids
+    4.16  big      24   # FirstAsteroidNextToRoad
+    6.29  big     290   # AsteroidBig2
+    9.46  big     277   # AsteroidBig3
+   13.79  big      34   # LastAsteroidNextToRoad
+evading
+   19.35  big      98   # FirstAsteroidOnRoad
+   22.97  big     170   # AsteroidBig2
+   23.73  medium   84   # AsteroidMedium
+   25.88  medium  196   # AsteroidMedium2
+   27.24  big     224   # LastAsteroidOnRoad
+quiet
+   28.12  medium  147   # AsteroidMedium3
+   29.92  medium   96   # AsteroidMedium4
+   31.25  medium  223   # AsteroidMedium5
+   34.87  medium  127   # AsteroidMedium6
+   35.86  medium  149   # AsteroidMedium7
+   35.93  small    88   # AsteroidSmall
+   37.73  medium  202   # AsteroidMedium8
+   37.82  small   154   # AsteroidSmall2
+   39.45  medium  129   # AsteroidMedium9
+   39.74  big     197   # AsteroidBig2
+   39.85  small   160   # AsteroidSmall3
+   40.97  medium  169   # AsteroidMedium10
+   40.98  small    90   # AsteroidSmall4
+   42.10  medium  152   # AsteroidMedium11
+   42.49  small   226   # AsteroidSmall5
+   44.23  medium  198   # AsteroidMedium12
+   44.26  big     120   # AsteroidBig4
+   44.44  small   214   # AsteroidSmall6
+   44.74  small   112   # AsteroidSmall7
+   46.05  small   166   # AsteroidSmall8
+   46.31  medium  189   # AsteroidMedium13
+   46.97  big     237   # AsteroidBig3
+   47.29  small    94   # AsteroidSmall9
+   49.08  small   135   # AsteroidSmall10
+   50.90  medium  127   # AsteroidMedium14
+   51.31  small   230   # AsteroidSmall11
+   53.68  small   222   # AsteroidSmall12
+   53.83  medium  201   # AsteroidMedium15
+   54.62  small   130   # AsteroidSmall13
+   55.09  big     169   # AsteroidBig5
+   56.44  medium  166   # AsteroidMedium16
+   56.79  small   205   # AsteroidSmall14
+   56.99  medium  210   # AsteroidMedium17
+   59.27  small   120   # AsteroidSmall15
+   59.58  medium  218   # AsteroidMedium18
+   59.93  medium  101   # AsteroidMedium19
+   60.67  small   146   # AsteroidSmall16
+   61.99  small   202   # AsteroidSmall17
+   63.49  medium  202   # AsteroidMedium20
+   63.55  big     172   # AsteroidBig8
+   63.66  small    91   # AsteroidSmall18
+   64.80  small   151   # AsteroidSmall19
+   66.00  small   219   # AsteroidSmall20
+   66.60  big     104   # AsteroidBig6 (original: 69.95)
+   67.40  small    66   # AsteroidSmall21 (original: 70.14)
+   68.40  small   132   # AsteroidSmall22 (original: 72.95)
+   69.20  small   264   # AsteroidSmall23 (original: 77.01)
+   69.80  big     223   # AsteroidBig7 (original: 77.95)
+   71.00  small   170   # AsteroidSmall24 (original: 81.81)
+   72.00  small    97   # AsteroidSmall25 (original: 84.79)
+   72.80  big     109   # AsteroidBig9 (original: 85.77)
+   75.50  big     134   # AsteroidBig10 (original: 93.24)
