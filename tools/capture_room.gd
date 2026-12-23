@@ -43,12 +43,13 @@ func _hide_pointer() -> void:
 
 var art_dir := ""
 
-func _c64_texture(tex: Texture2D) -> Texture2D:
+func _c64_texture(tex: Texture2D, anim := "") -> Texture2D:
 	if tex == null:
 		return null
 	var file := tex.resource_path
 	if tex is AtlasTexture and tex.atlas and tex.atlas.resource_path == "res://assets/cat.png":
-		file = "res://assets/objects/cat.png"   # Jerrick: all frames are the same picture
+		# Jerrick: all frames are the same picture, only the sleeping one is drawn for the C64
+		file = "res://assets/objects/cat%s.png" % ("_sleeping" if anim == "sleeping" else "")
 	var name := file.get_file().get_basename()
 	var subs := ["fixed", "auto"]
 	if not file.begins_with("res://assets/objects/"):
@@ -101,7 +102,7 @@ func _replace(node: Node) -> void:
 		var w := 0.0
 		for anim in frames.get_animation_names():
 			for i in range(frames.get_frame_count(anim)):
-				var t: Texture2D = _c64_texture(frames.get_frame_texture(anim, i))
+				var t: Texture2D = _c64_texture(frames.get_frame_texture(anim, i), anim)
 				if t:
 					frames.set_frame(anim, i, t, frames.get_frame_duration(anim, i))
 					w = t.get_width()

@@ -535,7 +535,6 @@ room_change(v, "MainAisleFloor2", "DoorToDormitory")
 click_obj(v, "Dormitory", "Cabinet3WithNote", double=True, tag="note")   # 9 note
 click_obj(v, "Dormitory", "JerrickCabinet", double=True, tag="jerrick_hisses")
 click_obj(v, "Dormitory", "JerrickCabinet", use=4, tag="jerrick_plays")  # the ball is gone
-click_obj(v, "Dormitory", "RubberBallHalves", use=4, tag="halves_why")   # lever arm: not yet
 flags("JERRICK_SLEEPING", "BALL_HALVES_ON_FLOOR")
 room_change(v, "Dormitory", "DoorToCrewBathroom")
 shot(v, "water_jets")

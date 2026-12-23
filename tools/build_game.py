@@ -454,6 +454,28 @@ def load_object_ids(rd):
     return ids
 
 
+# ------------------------------------------------------------------ action lines (#95) ---
+def check_action_lines(rd, item_names):
+    """The status line of every object with every item, broken as stat_show in main.s does it: at most
+    two rows of 40. The longest ones of the game go to build/gen/action_lines.txt."""
+    lines = {}
+    for r, j in rd.items():
+        for o in j["objects"]:
+            n = o["display_name"].strip() or o["name"]
+            for t in [MSG["look_at"] + n, MSG["use"] + n] + [MSG["use"] + i + MSG["with"] + n for i in item_names]:
+                lines.setdefault(t, r)
+    for i in item_names:
+        lines.setdefault(MSG["look_at"] + i, "bar")
+    for t, r in lines.items():
+        k = len(t) if len(t) <= 40 else t.rfind(" ", 0, 41)
+        assert k > 0 and len(t) - k - 1 <= 40, f"{r}: action line too long: {t}"
+    long = sorted(lines, key=lambda t: -len(t))
+    with open(os.path.join(GEN, "action_lines.txt"), "w") as f:
+        f.write("".join(f"{len(t):3d}  {t}   ({lines[t]})\n" for t in long if len(t) > 40))
+    print(f"action lines: {sum(len(t) > 40 for t in long)} of {len(long)} need two rows, the longest has "
+          f"{len(long[0])} characters: {long[0]}")
+
+
 # ------------------------------------------------------------------ chapter codes (#10) ---
 def code_test_point():
     """make codevicetest: save point 31, never in a release, with options of every kind."""
@@ -471,6 +493,24 @@ def code_test_point():
                  option(S.VR_VISIT_COUNTER != 0, vars={S.VR_VISIT_COUNTER: 7}),
                  option(S.SNACK_INDEX < 3, otherwise=dict(vars={S.SNACK_INDEX: 3}))]
         + [option(S.BOOKS_CHECKED >= n, vars={S.BOOKS_CHECKED: n}) for n in range(1, 7)])
+
+
+def play_test_point():
+    """Dev build: save point 30, never in a release. René's place in the game of 2026-12-23: Jerrick
+    asleep, the form handed in, the plunger not built yet. Change it for the next test."""
+    S = sys.modules["state"]
+    it = {i.name: i for i in GAME.items}
+    cbscript.save_point(
+        30, "Test: Jerrick is asleep", next(r for r in GAME.rooms if r.name == "Dormitory"), "MarkerDoorToMainAisleFloor2",
+        flags=S.TUTORIAL_DONE + [
+            S.HAS_BELONGINGS, S.HAS_CLONED_CHUCK, S.REACTOR1_ACTIVE, S.REACTOR3_ACTIVE, S.POWER_CORE_FIXED,
+            S.POWER_CODE_SHOWN, S.VACUUMBOT_DISABLED, S.FOUND_RUBBER_BALL, S.DRANK_COFFEE, S.JERRICK_SLEEPING,
+            S.BALL_HALVES_ON_FLOOR, S.WON_NASA_MEDAL, S.FOUND_OUT_ABOUT_BADGE_NOT_WORKING, S.SECRETARY_DISTRACTED,
+            S.PUNCHCARD_MACHINE_FIXED],
+        vars={S.A38_STATUS: "HANDED_OVER", S.BOOKS_CHECKED: 5, S.SNACK_INDEX: 6},
+        items=[it[n] for n in ("Badge", "Towel", "ZeroGummies", "NasaMedal", "LeverArm", "EmptyGlass")],
+        gone=[it[n] for n in ("CoffeeMug", "ChuckThePlant1", "ChuckThePlant3", "RubberBall", "RetroMagazine",
+                                 "UninterestingMagazine", "PunchCardTemplate", "PunchCardA38", "Icicle")])
 
 
 def write_save_points(gid, rd, marker_index):
@@ -560,6 +600,8 @@ def main():
 
     if os.environ.get("CODETEST") == "1":
         code_test_point()
+    if os.environ.get("SKIP_TUTORIAL") == "1":
+        play_test_point()
     out = []                       # assembler lines
     rd = {}                        # room name -> exported json
     room_by_name = {r.name: r for r in GAME.rooms}
@@ -625,6 +667,7 @@ def main():
         o = next(o for o in rd[it.room.name]["objects"] if o["name"] == it.obj)
         desc = (o.get("inventory_description") or o.get("inspect_message") or "").strip() or o["display_name"]
         item_texts.append((GAME.text(o["display_name"]), GAME.text(desc)))
+    check_action_lines(rd, [t for t, lab in GAME.texts.items() for n, _ in item_texts if lab == n])
     msg_texts = {k: GAME.text(v) for k, v in MSG.items()}
     phr_i = [GAME.text(t) for t in DEFAULT_INTERACT]
     phr_c = [GAME.text(t) for t in DEFAULT_COMBINE]

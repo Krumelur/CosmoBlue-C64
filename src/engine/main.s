@@ -126,9 +126,11 @@ EV_USE      = 5
 EV_TOUCH    = 6              ; the character has touched the player (#13)
 
 TEXTCOL   = 1
-TEXTROWS  = 2               ; text window rows of a message (#76); the status line has 1;
+TEXTROWS  = 2               ; text window rows of a message (#76); the status line has 1,
+                            ; or 2 for a long one (#95);
                             ; longer texts come in pages, the next one after a click
 STATUSCOL = 15
+STATMAX   = 80               ; characters of the status line: one row, two if it must be (#95)
 
 ; ---- zero page -----------------------------------------------------------------------
 t0 = $02
@@ -927,8 +929,7 @@ update_ui:
         ldy #>msg_look_at
         jsr stat_addp
         jsr sel_name
-        jsr stat_add
-        jmp stat_show
+        jmp stat_last
 @name:  asl
         asl
         asl
@@ -977,13 +978,67 @@ room_status:
         sta ptr0
         lda O_NAMEH,x
         sta ptr0+1
+        jmp stat_last
+
+; ptr0 = text -> the text alone in the status line
+show_status:
+        lda #0
+        sta statlen
+stat_last:                      ; ptr0 = the last part of the line in STATBUF
         jsr stat_add
+; STATBUF -> the window: one row, or two when the line is longer than 40 characters (#95),
+; broken at the last space that fits (the build checks that the rest fits too). The rows, their
+; colours and the text all change in the border between two pictures (set_topwin).
 stat_show:
-        lda #<STATBUF
-        sta ptr0
-        lda #>STATBUF
-        sta ptr0+1
-        jmp show_status
+        lda #1
+        ldx statlen
+        cpx #41
+        bcc @brk
+        ldx #41
+@sp:    dex
+        lda STATBUF,x
+        cmp #32
+        bne @sp
+        lda #2
+@brk:   stx statbrk             ; length of the first row
+        ldx #STATUSCOL
+        jsr set_topwin
+        bcs :+                  ; the window has just changed: it is empty, still in the border
+        jsr waitframe
+        ldx #TEXTROWS*40-1
+        lda #32
+@cl:    sta SCRTX,x
+        dex
+        bpl @cl
+:       lda #40                 ; each row centred
+        sec
+        sbc statbrk
+        lsr
+        tay
+        ldx #0
+@l1:    cpx statbrk
+        beq @e1
+        lda STATBUF,x
+        sta SCRTX,y
+        iny
+        inx
+        bne @l1
+@e1:    inx                     ; over the space
+        cpx statlen
+        bcs @r
+        txa                     ; column = (40 - (statlen - x)) / 2
+        adc #40                 ; (C = 0)
+        sec
+        sbc statlen
+        lsr
+        tay
+@l2:    lda STATBUF,x
+        sta SCRTX+40,y
+        iny
+        inx
+        cpx statlen
+        bne @l2
+@r:     rts
 
 ; ptr0 = name of the selected item
 sel_name:
@@ -1002,12 +1057,12 @@ sel_name:
 stat_addp:
         sta ptr0
         sty ptr0+1
-; ptr0 = text (may be a room text) -> appended to STATBUF, at most 40 characters
+; ptr0 = text (may be a room text) -> appended to STATBUF, at most STATMAX characters
 stat_add:
         jsr text_in_ram
         ldy #0
         ldx statlen
-@l:     cpx #40
+@l:     cpx #STATMAX
         bcs @e
         lda (ptr0),y
         beq @e
@@ -1097,16 +1152,21 @@ hl_regs:
 hl_sx:  .byte 0
 npc_turn: .byte 0               ; frame: whose turn it is
 
-; A = rows of the top text window (0 = none), X = text colour
+; A = rows of the top text window (0 = none), X = text colour. A change waits for the raster IRQ
+; at line 251, which reads topwin and sets up the next picture; the colours and the empty
+; rows follow at once, long before the window is drawn again, so no picture shows half of a change
+; (#95). C = 1: changed, the rows are empty and there is time to fill them; 0: as it was.
 set_topwin:
         cmp topwin
         bne @chg
         cpx wincol
+        clc
         bne @chg
         rts
 @chg:   stx wincol
         sta topwin
         sta t0
+        jsr waitframe
         ; colour RAM of the top rows back to the room colours, text rows cleared
         ldx #TEXTROWS*40
 @c:     lda COLBUF-1,x
@@ -1125,42 +1185,8 @@ set_topwin:
 @t:     sta COLRAM-1,x
         dex
         bne @t
-@r:     rts
-
-; ptr0 = name -> one-line window with the text centred
-show_status:
-        jsr text_in_ram
-        lda #1
-        ldx #STATUSCOL
-        jsr set_topwin
-        lda #32
-        ldx #39
-@cl:    sta SCRTX,x
-        dex
-        bpl @cl
-        ldy #0
-@len:   lda (ptr0),y
-        beq @l2
-        iny
-        bne @len
-@l2:    sty t0
-        lda #40
-        sec
-        sbc t0
-        lsr
-        clc
-        adc #<SCRTX
-        sta ptr1
-        lda #>SCRTX
-        adc #0
-        sta ptr1+1
-        ldy #0
-@p:     lda (ptr0),y
-        beq @r
-        sta (ptr1),y
-        iny
-        bne @p
-@r:     rts
+@r:     sec
+        rts
 
 ; Clicks (#86, the order of Maniac Mansion): choose the hand or an item in the bar first,
 ; then the object. A click on an object walks there; on arrival it is looked at (mode 0),
@@ -2907,7 +2933,8 @@ draw_tiles:
 @r:     rts
 t7x:    .byte 0
 t8x:    .byte 0
-STATBUF: .res 41                ; status line being built (#86)
+STATBUF: .res STATMAX+1         ; status line being built (#86, #95)
+statbrk: .byte 0                ; length of its first row
 
 ; ptr0 = tile, t7x = slot
 draw_tile:

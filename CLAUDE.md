@@ -34,6 +34,8 @@ René writes in German, addressed with "du". Code, comments, commits and README 
 
 Tools: cc65 (ca65/ld65), VICE 3.9 at `/Applications/vice-arm64-gtk3-3.9`, Godot at `/Applications/Godot.app`.
 
+**Test save point 30:** only in the dev build, `play_test_point()` in `tools/build_game.py`: a place in the game René wants to test from; its code is printed by `make dev`. Change it for the next test.
+
 **Tutorial:** `make game` and `make deploy` run the dev build, which skips the tutorial (phone message and fridge), so René can test without it. `make game TUTORIAL=1` / `make deploy TUTORIAL=1` run the release build `build/cosmoblue.crt` with the tutorial; to switch back for good, set `TUTORIAL ?= 1` in the Makefile. `make` alone always builds the release build.
 
 VICE does not write to the cartridge file (`EasyFlashWriteCRT=0` in `vicerc`), so a test never changes a build.
@@ -94,7 +96,7 @@ A session can only start sessions with the same or a cheaper model, so the coord
   | $BC00–$BFFF | `SNAP`: game state on entering the room, for Retry after a death (#11) |
   | $8000–$BFFF | also the rest of the mini-games' `HI`; hidden behind the cartridge while `flash_read` runs, so never used by the IRQ |
   | $C000–$FFFF | VIC bank 3: colour screen, text screen, charset, sprites, bitmap |
-- **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 1 or 2 rows: the status line has 1, messages 2; longer messages are paged, the next page comes after a click, #76). A second IRQ switches back to bitmap mode below the window, timed to the cycle so the writes land in the border before the badline (#83, see `docs/ENGINE.md`).
+- **Screen:** the room and the inventory bar (rows 22–24) are a multicolor bitmap. A raster IRQ at line 251 sets the sprites and, when there is text, switches the top rows to text mode (`topwin` = 0, 1 or 2 rows: the status line has 1, or 2 when it is longer than 40 characters (#95), messages 2; longer messages are paged, the next page comes after a click, #76). A second IRQ switches back to bitmap mode below the window, timed to the cycle so the writes land in the border before the badline (#83, see `docs/ENGINE.md`).
 - **Room position:** `room(..., shift="auto")`, the default, centres each room vertically between the 2 text rows (line 16) and the bar (line 176): the build renders the room at a probe shift and computes its shift (living room 16, kitchen 7). A room taller than 160 px loses the same number of lines at the top (under the text window, visible while no text is shown) and at the bottom (behind the bar). `build_game.py` shifts all coordinates from Godot by the same amount and prints both numbers per room. A fixed `shift=N` (pixels) overrides it per room, e.g. when René wants a room higher or lower.
 - **Sprites:** 0/1 cursor and its black outline. 2–5 the player: two hires sprites for the outline, two multicolor sprites for the body, double-buffered. 6/7 the light red frame around the chosen hand or item tile (#86); in a room with a moving character they show it, and become the frame below the room (line 222).
 - **Occlusion:** every object has a mask. Objects whose sort-y is below the player's feet cut their mask out of the player sprites.

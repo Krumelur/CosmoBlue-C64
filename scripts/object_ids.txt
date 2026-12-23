@@ -300,3 +300,4 @@
  297 CrewBathroom/FloodedTile4
  298 CrewBathroom/FloodedTile5
  299 RecreationRoom/NasaMedal
+ 300 Dormitory/JerrickCabinetSleeping

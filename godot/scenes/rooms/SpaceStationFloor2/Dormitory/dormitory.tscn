@@ -388,6 +388,31 @@ autoplay = "default"
 frame_progress = 0.569735
 offset = Vector2(0, -16)
 
+[node name="JerrickCabinetSleeping" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(128.46, 51.5336)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_j0cwf")
+display_name = "Jerrick, the cat"
+is_in_scene = false
+inspect_message = "Jerrick is the Station's cat and he's often found in places he shouldn’t be - inside air vents, or...on top of cabinets. Sure, he’s cute, but those paws? They slice through skin like butter."
+
+[node name="FullHeightCabinet" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/JerrickCabinetSleeping"]
+position = Vector2(11.437, -13.6375)
+texture = ExtResource("8_yqnqt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/JerrickCabinetSleeping"]
+position = Vector2(11.815, -0.102736)
+rotation = 1.18685
+shape = SubResource("CapsuleShape2D_ju3hy")
+
+[node name="Jerrick" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/JerrickCabinetSleeping"]
+position = Vector2(11.7832, -28.9649)
+sprite_frames = SubResource("SpriteFrames_h5vf7")
+animation = &"sleeping"
+autoplay = "sleeping"
+offset = Vector2(0, -16)
+
 [node name="BunkBed2" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
 position = Vector2(148.626, 36.9946)
 collision_layer = 2

@@ -35,11 +35,12 @@ The cleaning bot (`scenes/rooms/SpaceStationFloor1/waste_processing/`, #34) chan
 - The running vacuum cleaner makes no sound.
 - Four piles that nobody can see separately are only part of the picture (`decoration`), and a space before the name "miscellaneous trash" is dropped.
 
-The third puzzle chain of the station (medical bay, mess hall, dormitory and crew bathroom, #45 to #49, #96) changes nothing in the scenes. What differs from the original:
+The third puzzle chain of the station (medical bay, mess hall, dormitory and crew bathroom, #45 to #49, #96) changes one thing in the scenes: the dormitory has a second object `JerrickCabinetSleeping`, a copy of `JerrickCabinet` with the animation `sleeping`, which replaces it once Jerrick is asleep. What differs from the original:
 
 - The water jets are cyan sprites without black outline and three pixels shorter. They are always in front of the picture; where they start, the part behind the sink is left out.
 - The drip of a jet that starts again only plays when no other sound does (one voice for all effects).
-- Jerrick does not move. The open source version already draws him with one single pose for all four animations (`THIRD_PARTY_NOTICES.md`); his hissing, playing and sleeping are the sounds and texts. His picture is drawn again with a black outline for the wide C64 pixels (`art/objects/src/cat.txt`, after `assets/cat.png`; credits in `THIRD_PARTY_NOTICES.md`).
+- Jerrick does not move. The open source version already draws him with one single pose for all four animations (`THIRD_PARTY_NOTICES.md`); his hissing and playing are the sounds and texts. Asleep he has a picture of his own, drawn by Claude for the C64 (`art/objects/src/cat_sleeping.txt`). His other picture is drawn again with a black outline for the wide C64 pixels (`art/objects/src/cat.txt`, after `assets/cat.png`; credits in `THIRD_PARTY_NOTICES.md`).
+- The "Pümpel 3000" can be built as soon as the player has the lever arm and the ball halves. In the original the crew bathroom has to be seen first ("Why would I want to do this?"); René dropped that.
 - "Here Jerrick, a toy for you!" has to be clicked away before he sleeps, as every text here.
 - The glass in the bar is drawn after `assets/objects/object_glass.png` and `object_glass_full.png` (`art/icons/src/icon_glass*.txt`).
 
@@ -48,7 +49,7 @@ The commander's cabin and Space-Wrex (#42, #44, #50, #97):
 - `scenes/rooms/SpaceStationFloor2/RecreationRoom/recreation_room.tscn` has a new object `NasaMedal` outside the picture (`is_in_scene` off). In the original the medal belongs to the scene of the mini-game, which is no room on the C64; the recreation room hands it out on the return from the game.
 - The uniform in the bar is drawn for the C64 (`art/icons/src/icon_uniform.txt`).
 - Space-Wrex (`LunarLander/`) changes nothing in the scene. `tools/spacewrex_gfx.py` converts `assets/lunarlander/*.png`: the picture is 160 instead of 164 pixels wide, the lattice of the tower is black on the colour of the ground without its light grey, the platform is not light red, and the buttons have no black edge. The rocket's flame is white all over.
-- It is played with the joystick instead of three buttons, so the main engine and the steering can run together; each uses fuel. Down or RUN/STOP stops the game for Retry and Quit. The physics runs 50 instead of 60 times a second with the same speeds.
+- It is played with the joystick instead of three buttons, so the main engine and the steering can run together; each uses fuel. Down or RUN/STOP stops the game for Retry and Quit. The physics runs 50 instead of 60 times a second with the same speeds. The engine burns 56 instead of 60 percent of the fuel per second (René found the medal a little too hard to win).
 - Own wording there: "Use joystick to steer rocket." and the two lines about the controls below it, "Press fire to start!" for "Tap to start!", "Paused. Up: back to the flight.", and the words "Retry" and "Quit" beside the buttons.
 - A landing makes a sound of its own; the original is silent there.
 

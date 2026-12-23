@@ -277,13 +277,16 @@ for _obj in ("Chair1", "Chair2"):                   # recreation_room.gd:71-77
 # ---------------------------------------------------------------- dormitory ------------
 DORMITORY = room("Dormitory", SCENES + "Dormitory/dormitory.tscn")
 # Jerrick has the animations default, hissing, playing and sleeping in the original, but the open
-# source version draws him with one single pose (godot/THIRD_PARTY_NOTICES.md), so there is
-# nothing to animate: his states are the sounds, the texts and JERRICK_SLEEPING.
+# source version draws him with one single pose (godot/THIRD_PARTY_NOTICES.md). Here he has a
+# second one, asleep: two objects with the same texts, one of them in the room.
+JERRICK = ("JerrickCabinet", "JerrickCabinetSleeping")
 ASTRAL_NOTE = item("AstralBodyNote", "icon_note_astral_body", DORMITORY)
 PLUNGER = item("Plunger", "icon_plunger", DORMITORY)
 DORMITORY.visible("Cabinet3WithNote", unless=taken(ASTRAL_NOTE))
 DORMITORY.visible("Cabinet3", when=taken(ASTRAL_NOTE))
 DORMITORY.visible("RubberBallHalves", when=BALL_HALVES_ON_FLOOR)
+DORMITORY.visible("JerrickCabinet", unless=JERRICK_SLEEPING)
+DORMITORY.visible("JerrickCabinetSleeping", when=JERRICK_SLEEPING)
 
 
 @DORMITORY.on_enter
@@ -302,16 +305,20 @@ def _(s):                                           # dormitory.gd:18-25
     s.say("There's a note pinned to the cabinet. 'ASTRAL BODY'...sounds vaguely familiar. Where did I hear this before? Must have been a long time ago.")
 
 
-@DORMITORY.on_interact("JerrickCabinet")
-def _(s):
+def hiss(s):
     s.sfx("HISS")
     s.say("Alright, alright, Jerrick! No need to turn into a mini tiger. I\u2019ll back off...for now.")
+
+
+for _obj in JERRICK:
+    DORMITORY.on_interact(_obj)(hiss)
 
 
 for _item, _text in ((MUG, "He's already energized enough."),
                      (TOWEL, "Better not. He'd slice it into pieces with his sharp claws."),
                      (LEVER_ARM, "Cat on a stick? No, thanks.")):
-    DORMITORY.on_use(_item.name, "JerrickCabinet")(lambda s: s.say(_text))
+    for _obj in JERRICK:
+        DORMITORY.on_use(_item.name, _obj)(lambda s: s.say(_text))
 
 
 @DORMITORY.on_use(RUBBER_BALL.name, "JerrickCabinet")
@@ -320,6 +327,7 @@ def _(s):                                           # dormitory.gd:58-67
     s.say("Here Jerrick, a toy for you!")
     s.take(RUBBER_BALL.name)
     s.set(JERRICK_SLEEPING)
+    s.active("JerrickCabinetSleeping")
     s.set(BALL_HALVES_ON_FLOOR)
     s.say("He\u2019s exhausted from playing with the rubber ball and is now sleeping peacefully. Those sharp claws of his sliced the ball cleanly into two halves.")
 
@@ -331,9 +339,8 @@ def _(s):
 
 @DORMITORY.on_use(LEVER_ARM.name, "RubberBallHalves")
 def _(s):                                           # dormitory.gd:69-76
-    with s.if_not(HAS_SEEN_CREW_BATHROOM_MESS):
-        s.say("Why would I want to do this?")
-        s.end()
+    # The original wants the crew bathroom to be seen first ("Why would I want to do this?"). Not here:
+    # René found it unnecessary, the plunger can be built at once (godot/C64_CHANGES.md).
     s.take(LEVER_ARM.name)                          # makes room in the bar
     s.give(PLUNGER.name)
     s.clr(BALL_HALVES_ON_FLOOR)
@@ -465,9 +472,8 @@ def _(s):                                           # main_aisle_floor2.gd:24-32
     s.sfx("CORRECT")                                # after the last text is gone
 
 
-@DORMITORY.on_use(UNIFORM.name, "JerrickCabinet")
-def _(s):                                           # dormitory.gd:49-50
-    s.say("I'm not sure the Commander would enjoy the sliced style.")
+for _obj in JERRICK:                                # dormitory.gd:49-50
+    DORMITORY.on_use(UNIFORM.name, _obj)(lambda s: s.say("I'm not sure the Commander would enjoy the sliced style."))
 
 
 @CABIN.on_enter
