@@ -56,12 +56,11 @@ FLIGHT_STATUS = var("FLIGHT_STATUS", "NONE", "START", "DEAD", "ARRIVED",
 # floor 1
 HAS_BELONGINGS = flag("HAS_BELONGINGS", "room SpaceStationFloor1/hangar/hangar.gd:41")
 VACUUMBOT_CODE_STATUS = var("VACUUMBOT_CODE_STATUS", "UNKNOWN", "CODE_CORRECT", "CODE_INCORRECT", "FINISHED",
-                            note="global SpaceStationFloor1/disablevacuumbot/disablevacuumbot.gd:32,35; control_room.gd:9-19,49")
-VACUUMBOT_STATE = var("VACUUMBOT_STATE", "CLEANING", "IDLING",
-                      note="global (spelt VACCUMBOT_STATE) control_room.gd:12,17,32; wasteprocessing.gd:13; reception.gd:137")
+                            note="global SpaceStationFloor1/disablevacuumbot/disablevacuumbot.gd:32,35; control_room.gd:9-19")
+VACUUMBOT_DISABLED = flag("VACUUMBOT_DISABLED", "global VACCUMBOT_STATE (sic) CLEANING/IDLING, control_room.gd:12,17,27; read wasteprocessing.gd:13, reception.gd:134. A flag, because it selects object versions")
 KINAMO_MAINFRAME_STATUS = var("KINAMO_MAINFRAME_STATUS", "UNKNOWN", "DISCOVERED",
-                              note="room SpaceStationFloor1/control_room/control_room.gd:53,71")
-READ_ABOUT_KINAMO_CHEAT_CODE = flag("READ_ABOUT_KINAMO_CHEAT_CODE", "global personal_pod.gd:51; read control_room.gd:63,72. control_room.gd:35 reads it as room memory, which is never set there: that branch never runs in the original")
+                              note="room SpaceStationFloor1/control_room/control_room.gd:59,76 (DISCCOVERED there)")
+READ_ABOUT_KINAMO_CHEAT_CODE = flag("READ_ABOUT_KINAMO_CHEAT_CODE", "global personal_pod.gd:51; read control_room.gd:41,69,77")
 HAS_CLONED_CHUCK = flag("HAS_CLONED_CHUCK", "room SpaceStationFloor1/personal_pod/personal_pod.gd:25")
 FOUND_RUBBER_BALL = flag("FOUND_RUBBER_BALL", "room SpaceStationFloor1/waste_processing/wasteprocessing.gd:37,61")
 # power core: the original remembers which plant runs in which reactor (room memory PLANT_OBJECTS,

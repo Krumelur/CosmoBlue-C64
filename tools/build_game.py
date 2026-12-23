@@ -9,6 +9,7 @@ Godot renders are cached in build/gen/<room>/s<shift>/; delete that folder to re
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import deque
@@ -650,8 +651,10 @@ def main():
                 else:
                     door_room = 0xFE
             ntext = T(GAME.text(o["display_name"] or name))
-            # with a handler of its own the scene's text is never shown (and may be too long)
-            own = any(e[0] == cbscript.EV_INSPECT and e[1] == name for e in room.events)
+            # with a handler of its own the scene's text is never shown (and may be too long),
+            # unless the handler falls back to it with s.default()
+            own = any(e[0] == cbscript.EV_INSPECT and e[1] == name and
+                      ("b", cbscript.OP_DEFAULT) not in e[3].code for e in room.events)
             itext = None if own or not (o["inspect_message"] or "").strip() else T(GAME.text(o["inspect_message"].strip()))
             recs.append((ntext, itext, vmode, vflag, int(oy), x0, y0, w, h,
                          *near_cell(tx, ty),
@@ -787,6 +790,21 @@ def main():
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
     for m in GAME.minigames:                       # e.g. MG_MENU, started at boot (#17)
         out.append(f"MG_{m.name.upper()} = {m.id}")
+    # sound effects of the mini-games (#71): what the engine fetches before it starts one
+    import sfxc
+    effects = sfxc.parse(os.path.join(ROOT, "src", "sfx", "effects.sfx"))
+    sets = {}
+    for m in GAME.minigames:
+        src = re.sub(r";.*", "", open(os.path.join(ROOT, "src", "minigames", m.source), encoding="utf-8").read())
+        used = set(re.findall(r"\bSFX_([A-Z0-9_]+)\b", src))
+        sets[m] = [(i + 1, len(e.code)) for i, e in enumerate(effects) if e.name in used]
+    out.append("mg_fx:                     ; mini-game, effect; $ff at the end")
+    for m, fx in sets.items():
+        for n, _ in fx:
+            out.append(f"  .byte {m.id}, {n}    ; {m.name}: {effects[n - 1].name}")
+    out.append("  .byte $ff")
+    out.append(f"MG_FX_BYTES = {max([sum(k for _, k in fx) for fx in sets.values()] or [0])}")
+    out.append(f"MG_FX_COUNT = {max([len(fx) for fx in sets.values()] or [0])}")
     out.append(f"ROOMBUF = ${ROOMBUF:04x}")
     out.append(f"ROOMEND = ${ROOMEND:04x}")
     # A new game starts in the bedroom at its first marker (ingame_main.gd:150 loads

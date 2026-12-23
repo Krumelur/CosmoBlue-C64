@@ -2,7 +2,9 @@
 Translated from Godot/scenes/rooms/SpaceStationFloor1/hangar/hangar.gd.
 
 The other rooms of this floor follow the hangar. The first puzzle is complete: the clone in the
-personal pod (#37), the power core (#35) and the elevator (#33). In the other rooms (#106) every
+personal pod (#37), the power core (#35) and the elevator (#33). So is the second one: the
+magazine from the recreation room (station2.py, #43) is read in the pod, and its code disables
+the cleaning bot at the terminal of the control room (#38, #39). In the other rooms (#106) every
 place where the original needs more than a picture and a text is still marked
 "# LOGIC: <file.gd:line>, <what>"; the floors 2 and 3 are in station2.py and station3.py. How
 they are written:
@@ -19,9 +21,10 @@ C64 simplifications:
   reactor 3, the plant in reactor 2 stays, and plants come out again only while there is no
   clone. The dark power core (#36) is dropped.
 """
-from cbscript import room, item, save_point, all_, any_
+from cbscript import room, item, save_point, option, minigame, all_, any_
 from state import (HAS_BELONGINGS, HAS_CLONED_CHUCK, REACTOR1_ACTIVE, REACTOR3_ACTIVE,
-                   POWER_CORE_FIXED, POWER_CODE_SHOWN)
+                   POWER_CORE_FIXED, POWER_CODE_SHOWN, READ_ABOUT_KINAMO_CHEAT_CODE,
+                   VACUUMBOT_CODE_STATUS, VACUUMBOT_DISABLED, KINAMO_MAINFRAME_STATUS)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
@@ -83,7 +86,7 @@ AISLE1 = room("Aisle1", "res://scenes/rooms/SpaceStationFloor1/aisle_l2_1/aisle_
 # ---------------------------------------------------------------- waste processing -----
 WASTE = room("WasteProcessing", "res://scenes/rooms/SpaceStationFloor1/waste_processing/wasteprocessing.tscn")
 # LOGIC: wasteprocessing.gd:12-26,77-89, the cleaning bot: it walks around, closes in after the
-#        trash is touched, follows the player and kills him; VACUUMBOT_STATE IDLING shows
+#        trash is touched, follows the player and kills him; VACUUMBOT_DISABLED shows
 #        VacuumBotDisabled instead. Here it is only part of the picture (the build does not
 #        export it as an object).
 # LOGIC: wasteprocessing.gd:47-51, BotEmergencyOffSwitch: click and text, depends on the bot
@@ -116,7 +119,6 @@ def _(s):
 
 # ---------------------------------------------------------------- personal pod ---------
 POD = room("PersonalPod", "res://scenes/rooms/SpaceStationFloor1/personal_pod/personal_pod.tscn")
-# LOGIC: personal_pod.gd:35-55, magazines on the chair and table; READ_ABOUT_KINAMO_CHEAT_CODE
 
 # Not in the scene (is_in_scene = false): the Xorox makes it.
 CLONE = item("ChuckThePlant3", "icon_plant_in_pot", POD)
@@ -158,17 +160,42 @@ def _(s):
     s.say("Rather not. One is enough.")
 
 
+# The magazines come from the bookshelf on floor 2. station2.py is read after this file, so
+# they are named here, not imported.
+@POD.on_use("RetroMagazine", "Chair")
+def _(s):                                           # personal_pod.gd:41-51
+    s.set(READ_ABOUT_KINAMO_CHEAT_CODE)
+    s.say("Let's have a break. There's always time to read some retro magazines.",
+          "So what do we have here...aha...oh, interesting. I see. What? Okay. KINAMO made household devices?",
+          "I thought they only made games. What's that? They discuss the infamous KINAMO cheat code...",
+          "I always wanted to know this cheat code everybody's going on about!",
+          "They say: '...the infamous code UP UP DOWN has since been used across many products...'",
+          "THIS is how my friends kept beating me in Orbital Invaders! I knew it!")
+
+
+@POD.on_use("RetroMagazine", "Table")
+def _(s):
+    s.say("I rather keep it and read it later.")
+
+
+@POD.on_use("UninterestingMagazine", "Chair")
+def _(s):                                           # (it never leaves the recreation room)
+    s.say("Relax here and read a retro magazine? Sounds intriguing but reading this magazine can wait.")
+
+
 # ---------------------------------------------------------------- main aisle, lift -----
 AISLE_F1 = room("MainAisleFloor1", "res://scenes/rooms/SpaceStationFloor1/MainAisle/main_aisle_floor1.tscn")
 AISLE_F1.visible("ElevatorFixed", when=POWER_CORE_FIXED)
 AISLE_F1.visible("ElevatorStuck", unless=POWER_CORE_FIXED)
 
 # The power is back (#10). Every player has the same things here: mug, badge and towel in the
-# bar, both Chucks in the reactors. What may differ later is listed in docs/GAME_STATE.md.
+# bar, both Chucks in the reactors. Option 1: the control room does not need the elevator, so
+# who knows the code can disable the cleaning bot before (docs/GAME_STATE.md).
 POWER_RESTORED = save_point(3, "Power restored", AISLE_F1, "MarkerDoorToPowerCore",
                             flags=[HAS_BELONGINGS, HAS_CLONED_CHUCK, REACTOR1_ACTIVE,
                                    REACTOR3_ACTIVE, POWER_CORE_FIXED, POWER_CODE_SHOWN],
-                            items=[MUG, BADGE, TOWEL], gone=[CHUCK, CLONE])
+                            items=[MUG, BADGE, TOWEL], gone=[CHUCK, CLONE],
+                            options=[option(VACUUMBOT_DISABLED, flags=[VACUUMBOT_DISABLED])])
 
 
 @AISLE_F1.on_enter
@@ -199,30 +226,82 @@ def _(s):
 
 # ---------------------------------------------------------------- control room ---------
 CONTROL = room("ControlRoom", "res://scenes/rooms/SpaceStationFloor1/control_room/control_room.tscn")
-# LOGIC: control_room.gd:9-24, result of the code mini-game on entering; the waste mainframe's
-#        lights stop once the bot is disabled
-# LOGIC: control_room.gd:59-69, ControlTerminal: starts the mini-game DisableVacuumBot
-# LOGIC: control_room.gd:74-82, WasteProcessingMainframe: other text once the bot is disabled,
-#        KINAMO_MAINFRAME_STATUS
-# LOGIC: control_room.gd:88-112, the Retro Gamer magazine on terminal and mainframe
+# The mainframe of the waste processing: its lights are on while the cleaning bot works
+# (control_room.gd:22). The C64 shows one frame of the animation, with a lamp on; ...Off, added
+# to the scene for the C64, shows the frame without.
+CONTROL.visible("WasteProcessingMainframe", unless=VACUUMBOT_DISABLED)
+CONTROL.visible("WasteProcessingMainframeOff", when=VACUUMBOT_DISABLED)
+
+# The terminal (#39): sets VACUUMBOT_CODE_STATUS, or leaves it alone after ESC.
+BOT_TERMINAL = minigame("BotTerminal", "botterminal.s")
 
 
 @CONTROL.on_enter
 def _(s):
     s.intro("The control room is busy as always with its mainframes buzzing. All seems normal in here.")
+    with s.if_(VACUUMBOT_CODE_STATUS == "CODE_INCORRECT"):  # control_room.gd:9-19
+        s.let(VACUUMBOT_CODE_STATUS, "FINISHED")            # said once; the bot goes on
+        s.say("This code didn't have any obvious effect.")
+        s.end()
+    with s.if_(VACUUMBOT_CODE_STATUS == "CODE_CORRECT"):
+        s.let(VACUUMBOT_CODE_STATUS, "FINISHED")
+        s.set(VACUUMBOT_DISABLED)
+        s.say("It actually worked? I mean, of course it did! Who doubted me? Not me, definitely not me.")
 
 
 for _obj in ("NavigationMainframe", "HabitatMaintenanceMainframe", "WasteProcessingMainframe",
-             "PowerPlantMainframe"):
+             "WasteProcessingMainframeOff", "PowerPlantMainframe"):
     CONTROL.on_interact(_obj)(lambda s: s.say(
         "The mainframes are the heart of the station. Just like SkyWet, these computers control everything (dudu dum-du-dum). I can't access them directly, but I can interact with the terminal."))
 
 
 @CONTROL.on_inspect("WasteProcessingMainframe")
-def _(s):
+def _(s):                                           # control_room.gd:54-60
+    s.let(KINAMO_MAINFRAME_STATUS, "DISCOVERED")
     # longer than a text of the engine (249 bytes): the original text in two parts
     s.say("Kinamo-Tech Waste Processing Mainframe: 'Keeping Space Clean Since 1982!'. Of course it\u2019s a Kinamo mainframe - these guys are building anything these days.",
           "Their freaky AI must be controlling it. SOLID WASTE VOLUME: 35.7% CAPACITY. CLEANING-ROBOT: ON DUTY.")
+
+
+@CONTROL.on_inspect("WasteProcessingMainframeOff")
+def _(s):
+    s.let(KINAMO_MAINFRAME_STATUS, "DISCOVERED")
+    s.say("Kinamo-Tech Waste Processing Mainframe - CLEANING ROBOT: DISABLED.")
+
+
+def use_terminal(s):
+    """control_room.gd:37-47. The code also works for a player who has not read about it."""
+    with s.if_(VACUUMBOT_DISABLED):
+        s.say("The code was already accepted. I should go and check what effect it had.")
+        s.end()
+    with s.if_(READ_ABOUT_KINAMO_CHEAT_CODE) as c:
+        s.say("Ok, KINAMO is building these mainframes and I have read about the KINAMO cheat code. Could this actually work?")
+    with c.else_():
+        s.say("How many codes with eight characters can there be?")
+    s.minigame(BOT_TERMINAL, "MarkerControlTerminal")
+
+
+CONTROL.on_interact("ControlTerminal")(use_terminal)
+
+
+@CONTROL.on_use("RetroMagazine", "ControlTerminal")
+def _(s):                                           # control_room.gd:68-72
+    with s.if_not(any_(VACUUMBOT_DISABLED, READ_ABOUT_KINAMO_CHEAT_CODE)):
+        s.say("The console is pretty retro but I don't know how the Retro Gamer magazine would help me here. I haven't even read it.")
+        s.end()
+    use_terminal(s)
+
+
+for _obj in ("WasteProcessingMainframe", "WasteProcessingMainframeOff"):
+    @CONTROL.on_use("RetroMagazine", _obj)
+    def _(s):                                       # control_room.gd:75-82
+        with s.if_(KINAMO_MAINFRAME_STATUS == "UNKNOWN"):
+            s.say("The logo on this mainframe looks familiar. But the mainframe doesn't want to read the Retro Gamer magazine. It's not a fan of retro stuff. It's making itself feel old. Mainframes are so sensitive!")
+            s.end()
+        with s.if_(READ_ABOUT_KINAMO_CHEAT_CODE):
+            s.say("Wait a second...The magazine mentioned something about the KINAMO cheat code! Could it actually work on this mainframe? But how to enter it?")
+            s.end()
+        s.say("What did I read about Kinamo? I don't remember the details. I should maybe take a break and read that article again.")
 
 
 # ---------------------------------------------------------------- power core -----------

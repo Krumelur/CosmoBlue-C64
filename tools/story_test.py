@@ -1,5 +1,5 @@
 """Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
-office, garage, hangar, the first puzzle of the station) with the controls of #86: hand or item first, then the object."""
+office, garage, hangar, the first two puzzles of the station) with the controls of #86: hand or item first, then the object."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -420,4 +420,61 @@ wait_walk(v)
 v.wait(3)
 shot(v, "floor2")
 print("room", v.peek(0x50)[0], f"({list(SH).index('MainAisleFloor2')} = main aisle, floor 2)")
+
+# ---------------------------- the second puzzle: the magazine, the code, the cleaning bot -----
+# Bar: 1 mug, 2 badge, 3 towel, 4 magazine
+def elevator(room, button):
+    v.double(*at(room, button))
+    wait_walk(v)
+    v.wait(3)
+    finish_text(v)
+
+
+def terminal_key(key):
+    """Click a button of the bot terminal (A-Z, ESC, ENTER); the places come from the program."""
+    gen = os.path.join(os.path.dirname(__file__), "..", "build", "gen")
+    num = next(ln.split()[0] for ln in open(f"{gen}/minigames.txt") if ln.split()[1] == "BotTerminal")
+    lbl = {ln.split()[2]: int(ln.split()[1], 16) - 0x4000 for ln in open(f"{gen}/mg_{num}.lbl")}
+    with open(f"{gen}/mg_{num}.bin", "rb") as f:
+        prog = f.read()
+    n = {"ESC": 26, "ENTER": 27}.get(key) or ord(key) - ord("A")
+    col, row, width = (prog[lbl[t] + n] for t in (".btn_col", ".btn_row", ".btn_w"))
+    v.click(col * 8 + width * 4, row * 8 + 12)
+    v.wait(0.3)
+
+
+room_change(v, "MainAisleFloor2", "DoorToRecreationRoom")
+click_obj(v, "RecreationRoom", "Bookshelf", double=True, tag="byte_buzz")
+click_obj(v, "RecreationRoom", "Chair1", use=4, tag="chair_magazine")
+room_change(v, "RecreationRoom", "DoorToMainAisleFloor2")                 # puts it back
+inv(v)
+room_change(v, "MainAisleFloor2", "DoorToRecreationRoom")
+for n in range(2, 7):                                                   # the fifth is Retro Gamer
+    click_obj(v, "RecreationRoom", "Bookshelf", double=True, tag=f"bookshelf{n}")
+click_obj(v, "RecreationRoom", "Chair1", use=4, tag="chair_retro")
+print("BOOKS_CHECKED", v.peek(sym("BOOKS_CHECKED"))[0], "(5)")
+room_change(v, "RecreationRoom", "DoorToMainAisleFloor2")
+inv(v)
+elevator("MainAisleFloor2", "ElevatorButtonDown")
+room_change(v, "MainAisleFloor1", "DoorToAisle1")
+room_change(v, "Aisle1", "DoorToPersonalPod")
+click_obj(v, "PersonalPod", "Chair", use=4, tag="read_magazine")
+print("READ_ABOUT_KINAMO_CHEAT_CODE", v.peek(sym("READ_ABOUT_KINAMO_CHEAT_CODE"))[0], "(1)")
+room_change(v, "PersonalPod", "DoorToAisle1")
+room_change(v, "Aisle1", "DoorToMainAisleFloor1")
+room_change(v, "MainAisleFloor1", "DoorToControlRoom")
+click_obj(v, "ControlRoom", "WasteProcessingMainframe", tag="bot_running")
+for code, bot in (("DOWNDOWN", 0), ("UPUPDOWN", 1)):
+    click_obj(v, "ControlRoom", "ControlTerminal", double=True, tag="terminal_text")
+    v.wait(2.5)
+    for ch in code:
+        terminal_key(ch)
+    shot(v, "terminal_" + code.lower())
+    terminal_key("ENTER")
+    v.wait(4)
+    shot(v, "result_" + code.lower())
+    finish_text(v)
+    print("VACUUMBOT_DISABLED", v.peek(sym("VACUUMBOT_DISABLED"))[0], f"({bot})")
+click_obj(v, "ControlRoom", "WasteProcessingMainframeOff", tag="bot_disabled")
+click_obj(v, "ControlRoom", "ControlTerminal", double=True, tag="terminal_done")
 v.quit()

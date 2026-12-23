@@ -2,7 +2,7 @@
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
   make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>]
-              [--sfx <sound effect block>] [--player <player.spr>] <out.crt>
+              [--sfx <sound effect player>] [--fx <sound effects>] [--player <player.spr>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
@@ -15,9 +15,10 @@ Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode
                  the sizes of the block's parts from the block's descriptor.
                  The mini-game blocks (#28) follow the rooms in the same way; their
                  places go into the engine's mg_dir.
-                 The sound effect block (#71, src/sfx/player.s) and the player sprite
-                 frames (#7, build/player.spr) come last; their places and lengths go into
-                 the engine's sfx_dir and player_dir.
+                 The sound effect player (#71, src/sfx/player.s), the effects (sfx_data.bin,
+                 fetched one by one) and the player sprite frames (#7, build/player.spr) come
+                 last; their places and lengths go into the engine's sfx_dir, fx_dir and
+                 player_dir.
 
 Prints how much RAM is free between the engine and the room buffer ($4000).
 """
@@ -86,7 +87,7 @@ def main():
         music = open(blocks[i + 1], "rb").read()
         del blocks[i:i + 2]
     fixed = []                              # blocks the engine copies to a fixed address
-    for opt, lab, what in (("--sfx", "sfx_dir", "sound effects"), ("--player", "player_dir", "player sprites")):
+    for opt, lab, what in (("--sfx", "sfx_dir", "sound effect player"), ("--fx", "fx_dir", "sound effects"), ("--player", "player_dir", "player sprites")):
         if opt in blocks:
             i = blocks.index(opt)
             fixed.append((blocks[i + 1], lab, what))

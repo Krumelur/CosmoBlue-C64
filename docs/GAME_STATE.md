@@ -30,7 +30,7 @@ Every key, with the file and line where it is set or read, is declared once in [
 
 Two things in the original are worth knowing when porting:
 
-- `control_room.gd:35` reads `READ_ABOUT_KINAMO_CHEAT_CODE` as room memory, but it is only ever set as global memory (`personal_pod.gd:51`). That branch never runs in the original; the C64 keeps it that way.
+- `VACCUMBOT_STATE` (spelt that way) says whether the cleaning bot runs. Between rooms only `CLEANING` and `IDLING` matter, so on the C64 it is the flag `VACUUMBOT_DISABLED`. It alone decides what the control room says and shows, as in 1.2.0 ([#99](https://github.com/Krumelur/CosmoBlue-C64/issues/99)); `VACUUMBOT_CODE_STATUS` only carries the result of the terminal into the room.
 - `ICICLE_MELT_COUNT` starts at -1 ("no icicle"). On the C64 0 means "no icicle"; the count goes 3, 2, 1, melted.
 
 ### Objects shown or hidden
@@ -143,15 +143,15 @@ Numbers 1 to 3 exist. The others are planned; each is declared when its rooms ar
 |---|---|---|
 | 1 | Chapter 2: the asteroid flight | `FLIGHT_STATUS` = `START`; mug, Chuck, badge, towel. No options: the garage lets nobody leave without these four. |
 | 2 | Chapter 3: arrival in the hangar | Mug, Chuck, badge and towel are "gone": they are in the shuttle (`HAS_BELONGINGS` is not set), and the bar is empty. No options: no later room reads any other flag or item of chapters 1 and 2. |
-| 3 | Power restored: main aisle of floor 1, at the door to the power core | `POWER_CORE_FIXED`, `REACTOR1_ACTIVE`, `REACTOR3_ACTIVE`, `HAS_CLONED_CHUCK`, `HAS_BELONGINGS`, `POWER_CODE_SHOWN`; mug, badge and towel in the bar; Chuck and the clone are "gone" (in the reactors). No options so far, see below. |
+| 3 | Power restored: main aisle of floor 1, at the door to the power core | `POWER_CORE_FIXED`, `REACTOR1_ACTIVE`, `REACTOR3_ACTIVE`, `HAS_CLONED_CHUCK`, `HAS_BELONGINGS`, `POWER_CODE_SHOWN`; mug, badge and towel in the bar; Chuck and the clone are "gone" (in the reactors). Option 1: `VACUUMBOT_DISABLED`, see below. |
 | – | Science section open | The door of the security lock is open and stays open. The **uniform** is in the bar (the console needs it and leaves it). To be checked as options: the **glass** (empty or full), the **paperclip**, the drain grate, the commander's door. |
 | – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |
 | – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip** until the sandwich is recovered. |
 
-What can differ between players at save point 3: nothing that exists on the C64 so far. The power needs Chuck, Chuck comes only with the other three things from the shuttle, and no room of floor 1 uses up the mug, the badge or the towel. In the original two more things are possible before the power is back, because the elevator is not needed for them; each becomes an option when its room is ported, with 0 = not done:
+What can differ between players at save point 3: whether the cleaning bot is disabled. Everything else is the same. The power needs Chuck, Chuck comes only with the other three things from the shuttle, and no room of floor 1 uses up the mug, the badge or the towel. Two more things are possible before the power is back, because the elevator is not needed for them. Each is an option, with 0 = not done, so the code without options stays the same (`CT5P YK2L`):
 
-- The cleaning bot is disabled (`VACUUMBOT_STATE` = `IDLING`), by a player who knows or guesses the code without the magazine of floor 2 (`control_room.gd:59-69`). The laser barrier in the reception asks for it later.
-- After that, the rubber ball is taken from the trash (`FOUND_RUBBER_BALL`, the ball in the bar; `wasteprocessing.gd:53-66`).
+- Option 1, done: the cleaning bot is disabled (`VACUUMBOT_DISABLED`), by a player who knows or guesses the code without the magazine of floor 2 (`control_room.gd:37-47`). Code `CT63 DDLD`. The laser barrier in the reception asks for it later.
+- Option 2, to be appended with the waste processing ([#34](https://github.com/Krumelur/CosmoBlue-C64/issues/34)): the rubber ball is taken from the trash (`FOUND_RUBBER_BALL`, the ball in the bar; `wasteprocessing.gd:53-66`).
 
 Without these options nobody gets stuck: such a player finds the bot at work and the ball in the trash again. Not options, because only a text depends on them: `KINAMO_MAINFRAME_STATUS` and the first-visit flags.
 

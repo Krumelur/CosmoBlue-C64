@@ -189,14 +189,14 @@ shape = SubResource("CapsuleShape2D_w153h")
 position = Vector2(158.363, 122.103)
 
 [node name="DoorToAisle1" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
-position = Vector2(183.284, 163.638)
+position = Vector2(183.284, 166.638)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("4_l2biq")
 display_name = "door to aisle"
 
 [node name="MarkerDoorToAisle1" type="Marker2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToAisle1"]
-position = Vector2(-0.354077, -13.2071)
+position = Vector2(-0.354077, -16.2071)
 gizmo_extents = 20.4
 
 [node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToAisle1"]
@@ -204,7 +204,7 @@ position = Vector2(13.2513, -18.3593)
 texture = ExtResource("9_0wj7a")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DoorToAisle1"]
-position = Vector2(12.3625, 0.77589)
+position = Vector2(12.3625, -2.22411)
 rotation = 1.13311
 shape = SubResource("CapsuleShape2D_tsljl")
 

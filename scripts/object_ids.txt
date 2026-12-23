@@ -293,3 +293,4 @@
  290 CrewGalleyRoom/IconRadioactiveWaste
  291 CrewGalleyRoom/Sandwich
  292 CrewGalleyRoom/StorageShelf
+ 293 ControlRoom/WasteProcessingMainframeOff

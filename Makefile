@@ -154,7 +154,7 @@ music-mp3: build/cosmoblue_theme.sid
 build/cosmoblue_sfx.sid: src/sfx/effects.sfx src/sfx/player.s src/sfx/preview.s src/sfx/preview.cfg tools/sfxc.py
 	mkdir -p build/gen build/sfx
 	python3 tools/sfxc.py src/sfx/effects.sfx build/gen
-	ca65 -I build/gen -o build/sfx/player.o src/sfx/player.s
+	ca65 -D PREVIEW -I build/gen -o build/sfx/player.o src/sfx/player.s
 	ca65 -I build/gen -o build/sfx/preview.o src/sfx/preview.s
 	ld65 -C src/sfx/preview.cfg -o build/sfx/preview.prg -m build/sfx/preview.map build/sfx/preview.o build/sfx/player.o
 	python3 tools/sfxc.py --psid build/sfx/preview.prg $@

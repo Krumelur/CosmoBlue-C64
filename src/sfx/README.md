@@ -6,19 +6,21 @@ The sound effects of Cosmo Blue 64 are made by Claude for this port and play whe
 |---|---|
 | `effects.sfx` | all effects, in the text format below; each with a note on the intended sound and where it plays |
 | `player.s` | the player (ca65): one SID voice, one effect at a time, called once per frame |
-| `sfx.cfg` | linker config of the block in the game (at `$7A00`) |
+| `sfx.cfg` | linker config of the player in the game (at `$7A00`, at most 640 bytes) |
 | `preview.s`, `preview.cfg` | a PSID that plays every effect once, for listening |
-| `../../tools/sfxc.py` | compiles `effects.sfx` to `build/gen/sfx_data.s` and `build/gen/sfx_ids.inc`, and wraps the preview as a PSID |
+| `../../tools/sfxc.py` | compiles `effects.sfx` to `build/gen/sfx_data.bin` (the block on the cartridge), `build/gen/sfx_data.s` (for the preview) and `build/gen/sfx_ids.inc`, and wraps the preview as a PSID |
 
 `make sfx` builds `build/cosmoblue_sfx.sid`; `make sfx-mp3` records it to `build/cosmoblue_sfx.mp3` with VICE's `vsid` (real time, about 60 s).
 
 ## In the game
 
-- The player and the effects are one block on the cartridge (about 1.4 KB now). The engine copies it to `$7A00`, right after the music service (`$7200`–`$79FF`), at boot and after every mini-game. It must stay below `$8000` (`sfx.cfg` checks it): the raster IRQ calls it, also while `flash_read` has the cartridge at `$8000`–`$BFFF`.
+- **The player** (`$7A00`–`$7C7F`) is a block on the cartridge. The engine copies it right after the music service (`$7200`–`$79FF`) at boot and after every mini-game.
+- **The effects** are a second block and stay on the cartridge, so there is room for many: at most 127, the build checks the length of each. The player only plays from the buffer `SFX_BUF` (`$7C80`–`$7FFF`, 896 bytes, 8 effects). The engine copies an effect there when it is needed for the first time (`sfx_start`); when the buffer is full it is emptied first. Nothing to do for a new effect: write it at the end of `effects.sfx` and use it.
+- Player and buffer must stay below `$8000`: the raster IRQ reads them, also while `flash_read` has the cartridge at `$8000`–`$BFFF`.
 - **Voice 3** only, plus `$D418` (volume 15, no filter), set at the start of each effect. When music plays during the game later (on the moon), an effect takes voice 3 from the music for its length: the music player has to leave voice 3 and `$D418` alone while `sfx_state` is not 0.
-- Entry points (`src/minigames/mgapi.inc`): `SFX_PLAY` (`$7A00`, A = effect: start it and cut off the one playing), `SFX_SOFT` (`$7A03`, start it only if nothing is playing: footsteps), `SFX_TICK` (`$7A06`, once per frame), `SFX_STOP` (`$7A09`), and `SFX_STATE` (`$7A0C`, 0 while no effect plays).
+- Entry points (`src/minigames/mgapi.inc`): `SFX_PLAY` (`$7A00`, A = effect: start it and cut off the one playing; C = 1 if it is not in the buffer, then nothing happens), `SFX_SOFT` (`$7A03`, start it only if nothing is playing: footsteps), `SFX_TICK` (`$7A06`, once per frame), `SFX_STOP` (`$7A09`), `SFX_STATE` (`$7A0C`, 0 while no effect plays), `SFX_CLEAR` (`$7A0D`, stop and empty the buffer) and `SFX_ADD` (`$7A10`, make room for an effect; the caller copies it).
 - The engine's raster IRQ calls `SFX_TICK` at line 251, right after `MUS_TICK`. While an effect plays, the music player (built with `WITH_SFX`) goes on counting but writes nothing to voice 3 and keeps it out of the filter, so the voice comes back in time when the effect ends.
-- Mini-games: `MG_SFX` (`$0821`) starts an effect and from then on `MG_WAITFRAME` plays it; only for a mini-game that leaves `$7A00`–`$7FFF` alone. The intro and the menu use that RAM and play no effects; the engine copies the player back after every mini-game.
+- Mini-games: `MG_SFX` (`$0821`) starts an effect and from then on `MG_WAITFRAME` plays it; only for a mini-game that leaves `$7A00`–`$7FFF` alone. It cannot load effects itself: the build finds every `SFX_<NAME>` in its main source, and the engine loads these before the start (at most 8 effects and 896 bytes together, the build checks it). The intro and the menu use that RAM and play no effects; the engine copies the player back after every mini-game.
 - Who plays what: the engine plays `DOOR` when a door changes the room by default, and `STEP` once per walk cycle (every 28 frames) if nothing else plays. `s.pickup(item)` in a room script plays `TAKE`. Everything else is `s.sfx("NAME")` in the room scripts, where the original calls `play_fx()`. The effect starts at once and the script goes on, so a text shows while it plays.
 - Each effect starts with a hard restart: one frame with the gate off, the test bit set and the envelope at 0, so it sounds the same every time.
 

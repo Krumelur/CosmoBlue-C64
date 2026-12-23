@@ -367,57 +367,7 @@ hover:  lda MG_ZP_CX+1          ; column of the cursor
         jmp btn_colour
 @r:     rts
 
-; Keyboard: one scan of the matrix -> kev = event of a key that went down since the last
-; scan, or NONE. While a joystick is moved nothing is read: it uses the same lines.
-keys:   lda #NONE
-        sta kev
-        jsr kbd_joy
-        bne kbd_end
-        ldx #7
-kbd_col:
-        lda colsel,x            ; (kbd_read: tools/code_test.py puts its own keys here)
-        sta $dc00
-kbd_read:
-        lda $dc01
-        eor #$ff
-        tay
-        eor kbd_prev,x
-        sta t0
-        tya
-        sta kbd_prev,x
-        and t0                  ; newly pressed
-        beq @nx
-        ldy #7
-@bit:   asl
-        bcs @key
-        dey
-        bpl @bit
-@key:   sty t0                  ; row
-        txa
-        asl
-        asl
-        asl
-        ora t0
-        tay
-        lda keytab,y
-        cmp #NONE
-        beq @nx
-        sta kev
-@nx:    dex
-        bpl kbd_col
-        jsr kbd_joy             ; a joystick moved meanwhile: not a key
-        beq kbd_end
-        lda #NONE
-        sta kev
-kbd_end:
-        rts
-kbd_joy:
-        lda #$ff                ; Z = 0: a joystick line is low
-        sta $dc00
-        lda $dc00
-        and $dc01
-        eor #$ff
-        rts
+.include "kbd.inc"
 
 ; ------------------------------------------------------------------ the page -----------
 page:   stx v
@@ -838,8 +788,6 @@ btn_w:  .repeat NSYM            ; width - 1
         .endrepeat
         .byte 6, 6
 field_col: .byte 3, 7, 11, 15, 22, 26, 30, 34
-
-colsel: .byte $fe, $fd, $fb, $f7, $ef, $df, $bf, $7f
 
 ; keyboard matrix, column by column ($DC00), rows 0-7 ($DC01): event
 keytab:

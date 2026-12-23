@@ -102,12 +102,13 @@ The engine and its global data have to end below `$4000`; the build prints how m
 
 | Address | What |
 |---|---|
-| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 5 KB free |
+| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 3.5 KB free |
 | `$4000`–`$57FF` | resident part of the current room |
 | `$5800`–`$61FF` | walk map and search queue (`$4000`–`$61FF`: packed pictures during a room change) |
 | `$6200`–`$6DFF` | masks, object table, inventory, text and colour buffers |
 | `$6E00`–`$71FF` | game state |
-| `$7200`–`$7FFF` | music service, sound effects |
+| `$7200`–`$79FF` | music service |
+| `$7A00`–`$7FFF` | sound effects: player, and from `$7C80` the buffer for the effects in use |
 | `$8000`–`$93FF` | player sprite frames |
 | `$9400`–`$BBFF` | free (10 KB), meant for NPC sprite frames |
 | `$BC00`–`$BFFF` | the game state on entering the room, for "Retry" after a death |
@@ -169,7 +170,7 @@ Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (
 
 ## Mini-games
 
-Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA was the first, the asteroid flight the second; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
+Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA was the first, the asteroid flight the second, the vacuum bot terminal the third; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
 
 A room script starts one and names the marker where the player stands afterwards:
 
@@ -191,7 +192,7 @@ When the script has ended, the engine turns off its raster IRQ and the sprites, 
 |---|---|
 | Source | `src/minigames/<name>.s`, one ca65 file, linked with [src/minigames/minigame.cfg](../src/minigames/minigame.cfg) |
 | Block | first word: length of the resident part; code from `$4002`. The rest of the block (segment `CART`) stays on the cartridge and can be fetched with `MG_FLASH_READ` |
-| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service; `$7A00`–`$7FFF` holds the sound effect player, so only a mini-game without `MG_SFX` may use it; the player's frames at `$8000` are loaded again afterwards); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
+| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service; `$7A00`–`$7FFF` holds the sound effects, so only a mini-game without `MG_SFX` may use it; the player's frames at `$8000` are loaded again afterwards); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
 | Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
 | Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
 | Build | `build.sh` assembles every mini-game the scripts declare; an optional Python script (`data=`) writes `build/gen/<name>.inc` first, e.g. graphics from the original's images. `make_crt.py` puts the blocks after the rooms |
@@ -208,7 +209,7 @@ The engine offers a small **jump table** at a fixed address, so a mini-game need
 | `$080F` | `MG_PRINT` | copy a text (screen codes) to the screen |
 | `$0812`–`$081B` | `MG_GETFLAG`, `MG_SETFLAG`, `MG_GETVAR`, `MG_SETVAR` | game state |
 | `$081E` | `MG_FLASH_READ` | more data from the mini-game's own block |
-| `$0821` | `MG_SFX` | start a sound effect; `MG_WAITFRAME` then plays it ([#71](https://github.com/Krumelur/CosmoBlue-C64/issues/71)) |
+| `$0821` | `MG_SFX` | start a sound effect; `MG_WAITFRAME` then plays it ([#71](https://github.com/Krumelur/CosmoBlue-C64/issues/71)). The build looks for `SFX_<NAME>` in the program's main source, and the engine loads exactly these effects before it starts the program, so name them there |
 
 The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
 
@@ -225,6 +226,10 @@ A mini-game always belongs to a room, whose ENTER event runs afterwards. If that
 - **Sprites:** the shuttle takes two hires sprites on top of each other (red; cyan that turns light red in the middle), and the second one is used again below it for the exhaust. The other six show the asteroids: one multicolor sprite for a small or medium one, 2 × 2 for a big one, at most 14 in the table as it is. The main loop sorts them by height and writes a list of events (raster line, sprite, position, picture); the raster IRQ works through it. A hardware sprite gets its next asteroid only when all 21 lines of the old picture are over. There are two lists, so the IRQ never reads a half-written one.
 - **Hits** use the original's shapes (circles, and a capsule for the shuttle) minus 2 pixels: for every kind and every line of distance a table says how near is a hit. Each asteroid hits only once, as in the original, and nothing can hit for a second after a hit, while the shuttle blinks (the original has no such pause).
 - **Time:** the longest frame of a whole flight takes 234 of 312 raster lines, IRQs included, measured in VICE by the program itself (`-D FLIGHT_DEBUG`). `make flighttest` repeats that: it flies the whole route by itself along the way the build has found.
+
+## The terminal of the cleaning bot
+
+[src/minigames/botterminal.s](../src/minigames/botterminal.s) ([#39](https://github.com/Krumelur/CosmoBlue-C64/issues/39)) is the terminal in the control room, in the colours of the C64's own start screen. The letters stand as on the original's screen, in three rows of a keyboard with ESC and ENTER; the cursor picks them, and the C64's keyboard works too (RETURN = ENTER, RUN/STOP or the left arrow = ESC). As in the original a letter cannot be deleted, and a ninth one only gets a hint. ENTER sets `VACUUMBOT_CODE_STATUS` to `CODE_CORRECT` or `CODE_INCORRECT`, ESC leaves it alone; the ENTER event of the control room does the rest ([scripts/station1.py](../scripts/station1.py)). The keyboard scan, [src/minigames/kbd.inc](../src/minigames/kbd.inc), is shared with the input screen of the chapter codes.
 
 ## Dialogs: death and quit
 
@@ -291,7 +296,7 @@ So the music never depends on who owns the machine: the engine's IRQ calls `MUS_
 
 ## Sound effects
 
-[#71](https://github.com/Krumelur/CosmoBlue-C64/issues/71). The effects are written in a small text format ([src/sfx/effects.sfx](../src/sfx/effects.sfx), described in [src/sfx/README.md](../src/sfx/README.md)) and compiled by [tools/sfxc.py](../tools/sfxc.py) into byte code for a small player ([src/sfx/player.s](../src/sfx/player.s)). Player and effects are their own block on the cartridge; the engine copies it to `$7A00` (right after the music service) at boot and after every mini-game, and its raster IRQ calls the player once per frame, next to `MUS_TICK`. It uses SID voice 3; while an effect plays, the music player leaves voice 3 alone (it goes on counting, so the voice comes back in time) and plays one effect at a time; a new effect cuts off the old one, except the footsteps, which only start when nothing else plays.
+[#71](https://github.com/Krumelur/CosmoBlue-C64/issues/71). The effects are written in a small text format ([src/sfx/effects.sfx](../src/sfx/effects.sfx), described in [src/sfx/README.md](../src/sfx/README.md)) and compiled by [tools/sfxc.py](../tools/sfxc.py) into byte code for a small player ([src/sfx/player.s](../src/sfx/player.s)). The player is its own block on the cartridge; the engine copies it to `$7A00` (right after the music service) at boot and after every mini-game, and its raster IRQ calls the player once per frame, next to `MUS_TICK`. It uses SID voice 3; while an effect plays, the music player leaves voice 3 alone (it goes on counting, so the voice comes back in time) and plays one effect at a time; a new effect cuts off the old one, except the footsteps, which only start when nothing else plays.
 
 ```python
 @KITCHEN.on_interact("Fridge")
@@ -301,6 +306,8 @@ def _(s):
 ```
 
 The engine itself plays the door sound when a door changes the room by default, and a footstep once per walk cycle; `s.pickup(item)` plays the "take" sound. All other sounds are `s.sfx(...)` calls in the room scripts, where the original calls `play_fx()`.
+
+**The effects themselves stay on the cartridge**, in a block of their own, so their number is not limited by RAM (the build allows 127). RAM holds a buffer of 896 bytes at `$7C80` for up to 8 effects. When one is started that is not in the buffer (`sfx_start` in `main.s`), the engine copies it from the cartridge first, which takes well under a frame for a normal effect, and it stays there for the next time. When the buffer or its 8 slots are full, it is emptied and starts again. The raster IRQ only reads the buffer, never the cartridge: `$8000`–`$BFFF` changes under it while `flash_read` runs. A mini-game cannot copy effects itself (the flight starts them from its IRQ), so the engine loads all effects of a mini-game before it starts; the build checks that they fit together.
 
 ## Walking behind furniture
 

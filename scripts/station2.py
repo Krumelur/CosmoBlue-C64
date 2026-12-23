@@ -1,8 +1,10 @@
 """Level "SpaceStationFloor2" - the crew floor of Orbital Station E-17 (#106).
-First round: walkable and connected, without puzzles, items and mini-games; see station1.py.
+Walkable and connected (#106); of the puzzles only the magazines from the bookshelf in the
+recreation room (#43) are here so far, see station1.py.
 The closet has no door in the original (ROOMS.md) and is left out.
 """
-from cbscript import room
+from cbscript import room, item, has
+from state import BOOKS_CHECKED
 
 SCENES = "res://scenes/rooms/SpaceStationFloor2/"
 
@@ -59,10 +61,11 @@ def _(s):
 
 # ---------------------------------------------------------------- recreation room ------
 RECREATION = room("RecreationRoom", SCENES + "RecreationRoom/recreation_room.tscn")
-# LOGIC: recreation_room.gd:15-19, an uninteresting magazine is put back on leaving
 # LOGIC: recreation_room.gd:30-32, Arcade: the mini-game LunarLander
-# LOGIC: recreation_room.gd:37-65, Bookshelf: BOOKS_CHECKED, the Retro Gamer magazine
-# LOGIC: recreation_room.gd:70-83, magazines on the chairs
+
+# Neither is in the scene (is_in_scene = false): the player finds them in the bookshelf.
+RETRO_MAGAZINE = item("RetroMagazine", "icon_magazine", RECREATION)
+MAGAZINE = item("UninterestingMagazine", "icon_book", RECREATION)
 
 
 @RECREATION.on_enter
@@ -78,6 +81,44 @@ for _obj in ("Chair1", "Chair2"):
 @RECREATION.on_interact("GalacticGlide")
 def _(s):
     s.say("I would need an opponent.")
+
+
+# recreation_room.gd:37-65: four magazines, one after the other, then the one that matters.
+# pickup() comes first: with a full bar it ends the script, and the magazine comes next time.
+@RECREATION.on_interact("Bookshelf")
+def _(s):
+    for n, text in enumerate((
+            "Hey, a classic issue of Byte Buzz! I remember when this magazine was the authority on everything from new hardware to coding tips. They had such a cult following back then.",
+            "An old copy of Electronic Realms. These covers were legendary! Half the thrill was flipping through to see what new game or tech was coming next.",
+            "A Digital Heroes magazine! This one covered all the big names in gaming back in the day. They\u2019d feature developers and even share little hacks for getting through impossible levels.",
+            "A vintage Compute Monthly! They were the first to dive into tech reviews and DIY projects. Every issue came with code snippets you could type out yourself.")):
+        with s.if_(BOOKS_CHECKED == n):
+            s.pickup(MAGAZINE.name)
+            s.inc(BOOKS_CHECKED)
+            s.say(text)
+            s.end()
+    with s.if_(BOOKS_CHECKED == 4):
+        s.take(MAGAZINE.name)
+        s.pickup(RETRO_MAGAZINE.name)
+        s.inc(BOOKS_CHECKED)
+        s.say("Whoa, this is a rare Retro Gamer issue with a feature on 'Kinamo'! Talks about the company\u2019s humble beginnings when all they made were games. This is a treasure!")
+        s.end()
+    s.say("I've already gone through the magazines. That Retro Gamer issue on Kinamo was the best find here.")
+
+
+@RECREATION.on_arrive("DoorToMainAisleFloor2")
+def _(s):                                           # recreation_room.gd:15-20
+    with s.if_(has(MAGAZINE)):
+        s.say("Let me return this magazine before I leave. Others may want to read it.")
+        s.take(MAGAZINE.name)
+    s.default()
+
+
+for _obj in ("Chair1", "Chair2"):                   # recreation_room.gd:71-77
+    RECREATION.on_use(MAGAZINE.name, _obj)(lambda s: s.say(
+        "I'm always up for reading some good stories but this one isn't interesting enough to delay my quest for the Cosmo-Blue sandwich."))
+    RECREATION.on_use(RETRO_MAGAZINE.name, _obj)(lambda s: s.say(
+        "Agreed, I have to read this as soon as possible. But maybe I should find a place where I can be undisturbed?"))
 
 
 # ---------------------------------------------------------------- dormitory ------------

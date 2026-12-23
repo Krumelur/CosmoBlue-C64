@@ -36,6 +36,8 @@ def host():
     # fixed for good: codes that players may have written down
     check("the code of chapter 2 is still CT5L 9HH2", cc.decode("CT5L 9HH2", real) == (1, 0))
     check("the code of chapter 3 is still CT5M MJ7T", cc.decode("CT5M MJ7T", real) == (2, 0))
+    check("the code of the restored power is still CT5P YK2L", cc.decode("CT5P YK2L", real) == (3, 0))
+    check("the same with the cleaning bot disabled: " + cc.show(cc.encode(3, 1)), cc.decode(cc.encode(3, 1), real) == (3, 1))
     check("a fixed code with options: 21, 4711 = " + cc.encode(21, 4711), cc.encode(21, 4711) == FIXED)
 
     codes = {cc.encode(n, o): (n, o) for n, k in real.items() for o in range(1 << k)}

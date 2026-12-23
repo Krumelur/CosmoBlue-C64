@@ -20,7 +20,7 @@
 ;          $6A00 colour buffer
 ;          $6E00 global game state (STATE, 1 KB): flags, variables, object states
 ;          $7200 music service (#72, src/music/service.s, MUS_* in mgapi.inc)
-;          $7A00 sound effect player and effects (#71, src/sfx/), copied there at
+;          $7A00 sound effect player and the effects played last (#71, src/sfx/), copied there at
 ;          boot and after every mini-game (a mini-game without MG_SFX may use it)
 ;          $8000 PLRSPR: player sprite frames (5 KB, #7), loaded with the next room
 ;          after a mini-game; $9400-$BBFF free (10 KB); $BC00 SNAP: the state on
@@ -277,6 +277,7 @@ pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_mark
 
 ; Sound effects (#71): src/sfx/player.s, its own block on the cartridge, copied to
 ; SFX_BASE (mgapi.inc) at boot and after every mini-game (which may have used that RAM).
+; The effects are another block (sfx_data.bin); sfx_start fetches one when it is played.
         .assert MG_ZP_DST = ptr0 && MG_ZP_CX = cx_lo && MG_ZP_CY = cy && MG_ZP_JOY = joy, error, "mgapi.inc"
         .assert MG_ZP_FLSRC = fl_src && MG_ZP_FLDST = fl_dst && MG_ZP_FLLEN = fl_len, error, "mgapi.inc"
         .assert DLG_TEXT = TEXTBUF && MG_SNAP = SNAP && MG_INV = ICONCOL, error, "mgapi.inc"
@@ -1616,8 +1617,10 @@ walk_update:
         sta pphase
         cmp #1                  ; a footstep once per walk cycle (player.gd:83), unless
         bne @mv                 ; another effect is playing
+        lda SFX_STATE
+        bne @mv
         lda #SFX_STEP
-        jsr SFX_SOFT
+        jsr sfx_start
 @mv:    lda #1
         sta spr_dirty
         ; x
@@ -2939,11 +2942,19 @@ say:
 :       iny
         cpy #40
         bne @sc
+        ldx t4
         lda (ptr0),y            ; 40 characters: does a word end right here?
-        beq @full
+        beq @e40
         cmp #32
+        bne @brk
+        cpx #TEXTROWS-1         ; yes, but the last column of the last row belongs to the
+        bne @full               ; triangle, if more follows
+        beq @brk
+@e40:   cpx #TEXTROWS-1
+        bne @full
+        lda more_say
         beq @full
-        lda t5                  ; no: break at the last space
+@brk:   lda t5                  ; no: break at the last space
         bne :+
 @full:  lda #40                 ; (a word of 40 characters is cut)
 :       sta t6
@@ -3223,6 +3234,7 @@ run_minigame:
         sta $d011
         jsr MUS_IRQ_ON          ; only the music's IRQ (#72): it plays on meanwhile
         pla
+        sta mg_cur
         asl
         tax
         lda mg_dir,x            ; the block on the cartridge (bank, page)
@@ -3244,7 +3256,22 @@ run_minigame:
         sta fl_src+1
         sta fl_dst+1
         jsr flash_read
-        jsr SFX_STOP            ; the mini-game may use SFX_BASE (MG_SFX: it does not)
+        jsr SFX_CLEAR           ; the mini-game may use SFX_BASE (if it plays no effects);
+        ldx #0                  ; the effects it plays are put into the buffer now, because
+@fx:    lda mg_fx,x             ; it cannot fetch them itself: its own IRQ may be running
+        bmi @fxd
+        cmp mg_cur
+        bne @fn
+        txa
+        pha
+        lda mg_fx+1,x
+        jsr sfx_fetch
+        pla
+        tax
+@fn:    inx
+        inx
+        bne @fx
+@fxd:
         lda #0
         sta sfx_on
         sta player_ok           ; ... and PLRSPR: load_room loads the frames again
@@ -3358,7 +3385,76 @@ player_load:
         inc player_ok           ; 0 -> 1
         rts
 
-; Copy the sound effect block (src/sfx/player.s) from the cartridge to SFX_BASE.
+; A = sound effect (#71): start it, cut off the one playing; it is fetched from the
+; cartridge first if it is not in the player's buffer. Only for the main loop.
+sfx_start:
+        sta fx_num
+        jsr SFX_PLAY
+        bcc @r
+        lda fx_num
+        jsr sfx_fetch
+        lda fx_num
+        jmp SFX_PLAY
+@r:     rts
+
+; A = sound effect -> its byte code in the player's buffer. The block (sfx_data.bin,
+; tools/sfxc.py) begins with the offset of every effect and of the end, words. A short
+; effect takes 2000 cycles, the longest one (DISK) about half a frame.
+sfx_fetch:
+        sta fx_num
+        ldx rb_bank             ; flash_read works on the current room's or mini-game's block
+        stx fx_rb
+        ldx rb_page
+        stx fx_rb+1
+        ldx fx_dir
+        stx rb_bank
+        ldx fx_dir+1
+        stx rb_page
+        asl                     ; at most 127 effects (sfxc.py)
+        sec
+        sbc #2
+        sta fl_src
+        lda #>ROOMBUF
+        sta fl_src+1
+        lda #<fx_ent
+        sta fl_dst
+        lda #>fx_ent
+        sta fl_dst+1
+        lda #4
+        sta fl_len
+        lda #0
+        sta fl_len+1
+        jsr flash_read
+        lda fx_ent+2            ; length
+        sec
+        sbc fx_ent
+        sta fl_len
+        tax
+        lda fx_ent+3
+        sbc fx_ent+1
+        sta fl_len+1
+        tay
+        lda fx_num
+        jsr SFX_ADD
+        sta fl_dst
+        stx fl_dst+1
+        lda fx_ent
+        sta fl_src
+        lda fx_ent+1
+        clc
+        adc #>ROOMBUF
+        sta fl_src+1
+        jsr flash_read
+        lda fx_rb
+        sta rb_bank
+        lda fx_rb+1
+        sta rb_page
+        rts
+        .assert <ROOMBUF = 0, error, "sfx_fetch: ROOMBUF page aligned"
+        .assert MG_FX_BYTES < SFX_END - SFX_BUF && MG_FX_COUNT <= 8, error, "a mini-game plays more effects than the buffer holds"
+
+; Copy the sound effect player (src/sfx/player.s) from the cartridge to SFX_BASE; its
+; buffer is empty then.
 sfx_load:
         ldx #0
         ldy #>SFX_BASE
@@ -3539,7 +3635,7 @@ optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
 op_end: sec
         rts
 op_sfx: jsr fetch               ; SFX n (#71): start sound effect n
-        jsr SFX_PLAY
+        jsr sfx_start
         clc
         rts
 op_say: jsr fetchw
@@ -3922,7 +4018,7 @@ do_default:
         lda O_DMARK,x
         sta pend_marker
         lda #SFX_DOOR           ; every door of the house (room.gd:98)
-        jmp SFX_PLAY
+        jmp sfx_start
 @nodoor:
         lda walk_ev             ; look, interact (double click / hand) or use an item
         cmp #EV_USE
@@ -4074,6 +4170,11 @@ room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tool
 mg_dir:  .res NUM_MINIGAMES*2, 0 ; the same per mini-game (#28)
 sfx_dir: .res 4, 0              ; the sound effect block (#71): bank, page, length
 player_dir: .res 4, 0           ; the player sprite frames (#7): the same
+fx_dir:  .res 4, 0              ; the byte code of all sound effects (#71): the same
+fx_ent:  .res 4, 0              ; sfx_fetch: offsets of the effect and of the next one,
+fx_rb:   .res 2, 0              ;    rb_bank/rb_page meanwhile,
+fx_num:  .byte 0                ;    the effect
+mg_cur:  .byte 0                ; the mini-game that is started
 player_ok: .byte 0              ; the frames are at PLRSPR (0 at boot and after a mini-game)
 warm:    .byte 0                ; 1: `start` runs again for the main menu (to_menu)
 say_hold: .byte 0               ; say: return with the text shown (op_busy)

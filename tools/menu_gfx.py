@@ -45,7 +45,7 @@ GODOT_PROJECT = os.path.join(ROOT, "godot")
 CACHE = os.path.join(ROOT, "build", "gen", "Menu")
 ASSETS = os.path.join(GODOT_PROJECT, "assets")
 
-VERSION = "0.1"             # version of the C64 port in the copyright line (René: own version)
+VERSION = "0.666"           # version of the C64 port in the copyright line (René: own version)
 ACUTE_E = 0x1C              # screen code that menu.s turns into an e with an acute accent
 
 BLACK, WHITE, DGREY, LGREY = 0, 1, 11, 15
@@ -58,7 +58,7 @@ BTN_X, BTN_Y, BTN_DY, BTN_W, BTN_H = 134, 23, 30, 140, 20
 BUTTONS = ["Enter Code", "Start New Game", "About"]
 TEXT_DY = 5                         # the original's label: cap height from y+5 (measured)
 COPYRIGHT = [(161, f"Cosmo Blue - A Space Odor Mystery v{VERSION}"),   # Copyright label,
-             (177, "(c) 2025 René Ruppert")]                          # two lines from y 160
+             (177, "(c) 2026 René Ruppert")]                          # two lines from y 160
 
 MOON_BOX = (8, 0, 100, 84)          # where the moon is in the render (with a margin)
 SHUTTLE_BOX = (38, 84, 70, 112)

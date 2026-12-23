@@ -97,7 +97,10 @@ func _replace(node: Node) -> void:
 				if t:
 					frames.set_frame(anim, i, t, frames.get_frame_duration(anim, i))
 					w = t.get_width()
-		node.sprite_frames = frames
+		var frame: int = node.frame
+		node.sprite_frames = frames     # (goes back to frame 0)
+		if node.autoplay == "":         # standing still: the frame the scene shows
+			node.frame = frame
 		if w > 0:
 			_snap(node, w, node.centered, node.offset)
 	for child in node.get_children():

@@ -31,9 +31,11 @@
 ; frame from its own IRQ, and MUS_IRQ_ON instead of SEI while it has no IRQ of its own
 ; (switching screens, MG_FLASH_READ), so the music plays on without a gap.
 ;
-; Sound effects (#71): the effect player lives at $7A00-$7FFF (the start of MG_HI). A
-; mini-game may use that RAM only if it does not call MG_SFX; the engine copies the
-; player back afterwards. $8000-$93FF holds the player's sprite frames (#7); a mini-game
+; Sound effects (#71): the effect player and its buffer live at $7A00-$7FFF (the start of
+; MG_HI). A mini-game may use that RAM only if it plays no effects; the engine copies the
+; player back afterwards. The build looks for SFX_<NAME> in the mini-game's source file
+; (not in files it includes), and the engine puts these effects into the buffer before it
+; starts the program: at most 8, together at most 895 bytes (checked by the build). $8000-$93FF holds the player's sprite frames (#7); a mini-game
 ; may overwrite them, the next room change loads them again. The same goes for $BC00-$BFFF,
 ; the state saved for Retry (#11): entering the room again after the mini-game saves it anew.
 ;
@@ -109,12 +111,17 @@ MUS_STOP     = $7209        ; stop; the voices fade with their release (A, X, Y 
 MUS_END      = MG_HI
 
 ; ---- sound effects (#71, src/sfx/player.s): RAM $7A00-$7FFF -------------------------
-; The engine copies the player there at boot and after every mini-game. A mini-game
+; Player up to SFX_BUF, then the effects fetched from the cartridge. The engine copies the player there at boot and after every mini-game. A mini-game
 ; that calls MG_SFX must leave this RAM alone; one that does not may use it.
 SFX_BASE     = MG_HI
-SFX_PLAY     = SFX_BASE     ; A = effect: start it, cut off the one playing (X, Y changed)
+SFX_PLAY     = SFX_BASE     ; A = effect: start it, cut off the one playing (X changed);
+                            ;    C = 1: not in the buffer, nothing played
 SFX_SOFT     = SFX_BASE + 3 ; A = effect: start it only if none is playing
 SFX_TICK     = SFX_BASE + 6 ; once per frame
 SFX_STOP     = SFX_BASE + 9 ; gate off at once (only if an effect plays)
 SFX_STATE    = SFX_BASE + 12; 0 while no effect plays: the music leaves voice 3 alone
-SFX_END      = $8000        ;    while it is not 0
+                            ;    while it is not 0
+SFX_CLEAR    = SFX_BASE + 13; only for the engine: empty the buffer, make room for an
+SFX_ADD      = SFX_BASE + 16;    effect (see src/sfx/player.s)
+SFX_BUF      = SFX_BASE + $280
+SFX_END      = $8000

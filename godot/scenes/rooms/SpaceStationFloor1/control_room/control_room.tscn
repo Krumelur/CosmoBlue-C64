@@ -246,10 +246,31 @@ texture = ExtResource("12_8xdxo")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframe"]
 position = Vector2(9.48648, -18.698)
 sprite_frames = SubResource("SpriteFrames_rlxds")
-autoplay = "default"
-frame_progress = 0.766148
+frame = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframe"]
+position = Vector2(9.06529, -4.36478)
+rotation = 1.90171
+shape = SubResource("CapsuleShape2D_lubhd")
+
+[node name="WasteProcessingMainframeOff" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(136.907, 57.3641)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_n1mye")
+display_name = "mainframe"
+inspect_message = "Kinamo-Tech Waste Processing Mainframe - CLEANING ROBOT: DISABLED."
+is_in_scene = false
+
+[node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframeOff"]
+position = Vector2(9.21152, -18.8355)
+texture = ExtResource("12_8xdxo")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframeOff"]
+position = Vector2(9.48648, -18.698)
+sprite_frames = SubResource("SpriteFrames_rlxds")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/WasteProcessingMainframeOff"]
 position = Vector2(9.06529, -4.36478)
 rotation = 1.90171
 shape = SubResource("CapsuleShape2D_lubhd")
