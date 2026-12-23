@@ -184,19 +184,10 @@ review:
 	$(PY) tools/convert_all.py
 	$(PY) tools/object_sheet.py
 
-# Toolchain smoke test: text + a joystick-driven sprite.
-build/hello.prg: src/hello.s src/prg.cfg
-	mkdir -p build
-	ca65 -o build/hello.o src/hello.s
-	ld65 -C src/prg.cfg -o $@ build/hello.o
-
-hello: build/hello.prg
-	$(VICE) $(VICEFLAGS) -joydev2 2 -autostart $< &
-
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest moon moon-game moon-deploy moontest aftermoon aftermoon-game aftermoon-deploy aftermoontest theend theend-game theend-deploy theendtest
+.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest moon moon-game moon-deploy moontest aftermoon aftermoon-game aftermoon-deploy aftermoontest theend theend-game theend-deploy theendtest
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune

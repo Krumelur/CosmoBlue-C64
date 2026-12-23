@@ -2,7 +2,7 @@
 
 **Cosmo Blue – A Space Odor Mystery**, ported back to the machine that inspired it: a real Commodore 64.
 
-It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. Chapter 1 is complete and playable, from the load screen to the departure in the shuttle. The other chapters, up to the ending, are ported in this repository, but nobody has played them from start to end on a real C64 yet. You can download the chapter 1 cartridge or play the original in the browser on [itch.io](https://krumelursoft.itch.io/cosmo-blue).
+It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. The whole game is ported, from the load screen to the ending. Chapter 1 is tested on real hardware; nobody has played the rest from start to end on a real C64 yet. You can download the chapter 1 cartridge or play the original in the browser on [itch.io](https://krumelursoft.itch.io/cosmo-blue).
 
 ![The living room in Godot (left) and on the C64 (right)](media/godot-vs-c64.png)
 
@@ -158,7 +158,7 @@ The first part of the game, chapter 1, is complete and fully playable on a real 
 
 Version 1.0 is the first one with the whole game. The rest of it (the flight, the space station, the Moon and the ending) is ported too and passes automated tests in the VICE emulator, but it has not been played through on a real C64 yet. Expect bugs there.
 
-The plan for the full game is in [PLAN.md](PLAN.md) and in the [milestones](https://github.com/Krumelur/CosmoBlue-C64/milestones): first an analysis of all rooms and one graphics pass for the whole game, then the engine for the full game on an EasyFlash cartridge, then one chapter after the other, each as its own release. A disk version is a bonus at the end.
+The decisions behind the port are in [PLAN.md](PLAN.md), the analysis of all rooms in [ROOMS.md](ROOMS.md). Ideas for later, such as a disk version, a 1351 mouse and autosave, are in the [issues](https://github.com/Krumelur/CosmoBlue-C64/issues).
 
 ## License
 

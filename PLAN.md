@@ -2,6 +2,8 @@
 
 Work is tracked in [GitHub milestones and issues](https://github.com/Krumelur/CosmoBlue-C64/milestones). This file records the decisions behind them (December 2026).
 
+**Status:** version 1.0 has the whole game, from the load screen to the ending (milestones 0 to 6, and the sound). Still open: the 1351 mouse, autosave and the disk version.
+
 ## Decisions
 
 | Topic | Decision |
@@ -25,6 +27,8 @@ Work is tracked in [GitHub milestones and issues](https://github.com/Krumelur/Co
 - 35 kinds of inventory items, about 72 KB of English text.
 
 ## Milestones
+
+Milestones 0 to 7 are ported; 8 is open.
 
 0. Analysis and graphics
 1. Engine for the full game
