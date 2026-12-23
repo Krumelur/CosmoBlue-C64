@@ -583,8 +583,8 @@ class Room:
         self.scenery = set()    # objects that are only part of the picture
         self.barriers = set()   # objects whose condition also changes the walk area
         self.npc = None         # Character
-        self.asm = None
-        self.empty_bar = False         # (source, data, names to hide): room code
+        self.asm = None         # (source, data, names to hide): room code
+        self.empty_bar = False  # no_items()
         self.implied = {}       # condition -> conditions that always hold with it
         self.anims = []         # (object, ticks, "when"/"unless"/None, flag)
         self.far = set()        # objects that can only be reached once a barrier has gone
