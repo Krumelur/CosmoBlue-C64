@@ -49,7 +49,7 @@ PROBE_SHIFT = 48
 # New objects get the next free ID; an ID is never reused.
 OBJECT_IDS = os.path.join(ROOT, "scripts", "object_ids.txt")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))   # room scripts import scripts/state.py
-STATE, STATE_SIZE = 0x6E00, 0x400   # global game state block (src/engine/game.cfg)
+STATE, STATE_SIZE = 0x6E00, 0x3E0   # global game state block (src/engine/game.cfg)
 GRID_W, GRID_H, CELL_W, CELL_H = 40, 44, 8, 4
 
 DEFAULT_INTERACT = [
@@ -81,6 +81,7 @@ MSG = {
     "look_at": "Look at ",          # status line (#86): the mode while pointing at an object
     "use": "Use ",
     "with": " with ",
+    "quit": cbscript.dialog_text("Quit to main menu?", "", "Yes", "No"),    # RUN/STOP (#87)
 }
 
 
@@ -113,6 +114,19 @@ def capture(room, tag, hide, show, objects=False):
     if not os.path.exists(kla) or os.path.getmtime(kla) < os.path.getmtime(prefix + "_bg.png"):
         run([PY, os.path.join(HERE, "mcstyle.py"), prefix, prefix, "--pre"] + room_style.mcstyle_args(room.name))
     return prefix
+
+
+def write_label_sprites():
+    """art/text/please_be_patient.txt (48x42, # = black) -> 4 hires sprites for op_busy:
+    top left, top right, bottom left, bottom right."""
+    rows = open(os.path.join(ROOT, "art", "text", "please_be_patient.txt")).read().split()
+    assert len(rows) == 42 and all(len(r) == 48 for r in rows)
+    with open(os.path.join(GEN, "label_spr.inc"), "w") as f:
+        for y0 in (0, 21):
+            for x0 in (0, 24):
+                data = [sum(0x80 >> b for b in range(8) if rows[y][x + b] == "#")
+                        for y in range(y0, y0 + 21) for x in range(x0, x0 + 24, 8)] + [0]
+                f.write("  .byte " + ",".join(map(str, data)) + "\n")
 
 
 def content_rows(path):
@@ -355,6 +369,7 @@ def main():
             h, s = vis_lists(room, {cond_key(cond)})
             room.variants[cond] = capture(room, "var_" + cond_key(cond), h, s)
 
+    write_label_sprites()
     with open(os.path.join(GEN, "shifts.json"), "w") as f:   # for tools/story_test.py
         json.dump({r.name: r.shift for r in GAME.rooms}, f)
     gid = load_object_ids(rd)
@@ -441,6 +456,20 @@ def main():
         if qmax > 250:
             raise SystemExit(f"{R}: the walk area needs a BFS queue of {qmax} entries (engine: 255)")
 
+        # connected parts of the walk area: the engine drops a click on an object it cannot
+        # reach (#94), so a part without a marker makes its objects unusable
+        area = {}
+        for c in ((x, y) for y in range(GRID_H) for x in range(GRID_W) if walk(x, y)):
+            if c not in area:
+                area[c] = c
+                todo = [c]
+                while todo:
+                    x, y = todo.pop()
+                    for n in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                        if n not in area and walk(*n):
+                            area[n] = c
+                            todo.append(n)
+
         def near_cell(x, y):
             best = None
             for gy in range(GRID_H):
@@ -521,6 +550,16 @@ def main():
         out.append(f"room_{R}_markers:")
         for mname, (mx, my) in j["markers"].items():
             out.append(f"  .byte {max(0, min(159, int(mx) // 2))}, {int(my)}   ; {mname}")
+        # can the player get to every object? (the engine starts from the marker's cell or a neighbour)
+        starts = []
+        for mx, my in j["markers"].values():
+            gx, gy = int(mx) // CELL_W, int(my) // CELL_H
+            near = [(gx, gy)] if walk(gx, gy) else [(gx + dx, gy + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+            starts.append({area[c] for c in near if c in area})
+        for o, rec in zip(objs, recs):
+            missed = [m for m, st in zip(j["markers"], starts) if area[rec[9], rec[10]] not in st]
+            if missed:
+                print(f"  {R}: {o['name']} cannot be reached from {', '.join(missed)}")
         # patches (one per visibility condition)
         out.append(f"room_{R}_patches:")
         plabels = []
@@ -648,7 +687,7 @@ def main():
     tbytes = 0
     for t, lab in GAME.texts.items():
         sc = to_screen(t) + [0]
-        assert len(sc) < 250, t
+        assert len(sc) < 250 or cbscript.DLG_SEP in t, t      # dialogs: checked in dialog_text()
         tbytes += len(sc)
         if lab in global_texts:
             out.append(f"{lab}:  .byte " + by(sc))

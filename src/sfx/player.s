@@ -16,8 +16,8 @@
 ;   SFX_STATE (+12) 0 while no effect plays. The music player (src/music/player.s)
 ;             leaves voice 3 alone while it is not 0.
 ;
-; Voice 3 only, and $D418 (volume 15, no filter) at the start of each effect; the music
-; player writes $D418 again in its next frame.
+; Voice 3 only, and $D417 (nothing filtered) and $D418 (volume 15, no filter) at the start
+; of each effect; the music player writes both again in its next frame.
 ; =====================================================================================
 
 V3_FREQ = $d40e
@@ -25,6 +25,7 @@ V3_PW   = $d410
 V3_CTL  = $d412
 V3_AD   = $d413
 V3_SR   = $d414
+SID_FILT = $d417
 SID_VOL = $d418
 
 .export sfx_state
@@ -96,6 +97,8 @@ sfx_tick:
 :       sta wait,x
         dex
         bpl :-
+        lda #0                  ; the music may have stopped with voice 3 routed to the
+        sta SID_FILT            ; filter: silent, as $D418 has no filter mode here
         lda #$0f
         sta SID_VOL
         inc sfx_state

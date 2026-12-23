@@ -58,7 +58,7 @@ The whole state is one block of 1 KB at **$6E00–$71FF** (segment `STATE` in [s
 | `OSTATE`: one byte per object of the game (owner bits 0–1, bit 7 reserved) | one per object | **about 480** (475 objects in all scenes, `scripts/object_ids.txt`) |
 | **Sum** | **1024** | **about 615**, 400 bytes spare |
 
-The build checks the sum and writes the addresses to `build/gen/state.txt`; the linker refuses a block over 1 KB. A flag takes a byte rather than a bit, because it is simpler and faster, and the block has room for it.
+The build checks the sum and writes the addresses to `build/gen/state.txt`; the build refuses more than 992 bytes (the copy for Retry needs the rest, see [ENGINE.md](ENGINE.md#dialogs-death-and-quit)). A flag takes a byte rather than a bit, because it is simpler and faster, and the block has room for it.
 
 The inventory bar (`INV`, the order of the items) is outside this block, but it follows from `OSTATE`: the items whose owner is the player.
 

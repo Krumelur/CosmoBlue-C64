@@ -2,7 +2,7 @@
 
 **Cosmo Blue – A Space Odor Mystery**, ported back to the machine that inspired it: a real Commodore 64.
 
-This is an early, playable prototype. It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. Right now it has the first two rooms, the living room and the kitchen, and the story start, from the blinking answering machine to the empty fridge.
+It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. Chapter 1 is complete and playable, from the load screen to the departure in the shuttle; the other chapters are in progress. You can download the cartridge or play the original in the browser on [itch.io](https://krumelursoft.itch.io/cosmo-blue).
 
 ![The living room in Godot (left) and on the C64 (right)](media/godot-vs-c64.png)
 
@@ -88,7 +88,7 @@ The C64 has 64 KB of RAM, a 1 MHz CPU and 16 colors. In multicolor bitmap mode, 
 
 **The screen is split.** The room and the inventory bar are a multicolor bitmap. For messages and object names, a raster interrupt switches the top of the screen to text mode, and back to bitmap mode below the text. The text window has at most two rows, and every room is centred between the text window and the inventory bar. Rooms are compressed with a small LZ packer, about 3 KB per picture, and unpacked when you enter.
 
-The engine is about 4.5 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). The whole prototype, engine and two rooms, fits into three of the cartridge's 64 banks of 16 KB.
+The engine is about 6 KB of 6502 assembler in [src/engine/main.s](src/engine/main.s). All of chapter 1, with seven rooms, the intro, the menu, a mini-game and the sound, fits into eight of the cartridge's 64 banks of 16 KB.
 
 ## How the engine works
 

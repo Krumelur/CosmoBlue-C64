@@ -1,10 +1,10 @@
 # Sound effects (#71)
 
-The sound effects of Cosmo Blue 64 are SID versions of the original game's sounds, made by Claude for this port. Each one was designed after an analysis of the original sound (its length, pitch, noise or tone, and loudness over time); none of the original recordings is used or included. Like the original, the game plays them sparingly: doors, picking things up, footsteps, and the few sounds the room scripts ask for.
+The sound effects of Cosmo Blue 64 are made by Claude for this port and play where the original game plays its sounds. None of the original recordings is used. Most sound files in the open source version are silent for licence reasons (`peeing.ogg`, `door.ogg`, `step.ogg`, `handwashing.ogg` and others), so those effects are Claude's own idea of the sound, tuned after René's feedback on the real machine. Like the original, the game plays them sparingly: doors, picking things up, footsteps, and the few sounds the room scripts ask for.
 
 | File | What |
 |---|---|
-| `effects.sfx` | all effects, in the text format below; each with a note on the original sound and where it plays |
+| `effects.sfx` | all effects, in the text format below; each with a note on the intended sound and where it plays |
 | `player.s` | the player (ca65): one SID voice, one effect at a time, called once per frame |
 | `sfx.cfg` | linker config of the block in the game (at `$7A00`) |
 | `preview.s`, `preview.cfg` | a PSID that plays every effect once, for listening |

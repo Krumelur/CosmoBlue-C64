@@ -101,7 +101,19 @@ def bedroom_interact(obj, *lines):
         s.say(*lines)
 
 
-bedroom_interact("Nightstand", "I moved the nightstand a bit but my access badge isn't there either.")
+# The hand unlocks the bed search too, as in the original since 1.2.0 (#91).
+@BEDROOM.on_interact("Nightstand")
+def _(s):
+    with s.if_not(TUT):
+        s.say("The only thing I want to get now is a cup of coffee. To the kitchen, pronto.")
+        s.end()
+    with s.if_(BADGE_STATUS == "COLLECTED"):
+        s.say("A nightstand. It's empty.")
+        s.end()
+    s.say("I moved the nightstand a bit but my access badge isn't there either.")
+    s.let(BADGE_STATUS, "CAN_BE_FOUND_IN_BED")
+
+
 bedroom_interact("Painting", "I think it should stay here on the wall.")
 
 

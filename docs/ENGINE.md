@@ -73,7 +73,7 @@ def _(s):
     s.say("That was the plan. Sit here, have a coffee and a Cosmo-Blue sandwich.")
 ```
 
-Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `let`/`inc`/`dec` for variables, `if_`/`if_not` for a condition (a flag, `taken(item)`, `has(item)`, a comparison like `A38_STATUS == "CREATED"`, combined with `~`, `all_`, `any_`), `give`/`take`/`pickup` for items, `intro` for a text on the first visit, `goroom`, `minigame` (see below), `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
+Object names, positions, inspect messages and walk targets are not in the script: they come from the scene. A door is an object named `DoorTo<Room>`, and the player appears at the marker `MarkerDoorTo<Room>` in the next room. The script language has `say`, `set`/`clr` for flags, `let`/`inc`/`dec` for variables, `if_`/`if_not` for a condition (a flag, `taken(item)`, `has(item)`, a comparison like `A38_STATUS == "CREATED"`, combined with `~`, `all_`, `any_`), `give`/`take`/`pickup` for items, `intro` for a text on the first visit, `goroom`, `minigame` and `die` (see below), `active` and `default` (do what the engine would do without a script). [tools/cbscript.py](../tools/cbscript.py) compiles it to bytecode for a small interpreter in the engine.
 
 ### Game state
 
@@ -95,6 +95,27 @@ The engine has limits, though. A room has at most 32 objects; the part of its bl
 ## What stays on the cartridge
 
 RAM is scarce, flash is not: the cartridge has 1 MB and reads as fast as RAM. So a room block is in three parts. The **resident part** (objects, masks, walk grid, markers, patches, events, scripts) is copied to RAM when you enter the room; in the prototype that is 2.4 KB for the living room. The **packed pictures** are copied to a scratch buffer only while the room is being set up and unpacked from there. The **texts** stay on the cartridge: when the player says something or you point at an object, the engine copies just that text to a small buffer. A room in RAM shrank from 8 KB to 2.4 KB this way, and together with the smaller walk buffers 20 KB of RAM are free for the rest of the game.
+
+The engine and its global data have to end below `$4000`; the build prints how many bytes are left there. To keep that space for code, the player's sprite frames (5 KB, 20 frames of 256 bytes) are their own block on the cartridge and live at `$8000`–`$93FF` ([#7](https://github.com/Krumelur/CosmoBlue-C64/issues/7)). A mini-game may use that RAM, so the engine marks the frames as gone when it starts one, and the next room change copies them again (about 0.3 s).
+
+| Address | What |
+|---|---|
+| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 5 KB free |
+| `$4000`–`$57FF` | resident part of the current room |
+| `$5800`–`$61FF` | walk map and search queue (`$4000`–`$61FF`: packed pictures during a room change) |
+| `$6200`–`$6DFF` | masks, object table, inventory, text and colour buffers |
+| `$6E00`–`$71FF` | game state |
+| `$7200`–`$7FFF` | music service, sound effects |
+| `$8000`–`$93FF` | player sprite frames |
+| `$9400`–`$BBFF` | free (10 KB), meant for NPC sprite frames |
+| `$BC00`–`$BFFF` | the game state on entering the room, for "Retry" after a death |
+| `$C000`–`$FFFF` | screens, charset, sprites, bitmap |
+
+RAM from `$8000` to `$BFFF` is hidden while the cartridge is on. Only the main loop may use it: the main loop also calls `flash_read`, so the two never overlap, but an interrupt can come at any time.
+
+**NPC sprites** ([#13](https://github.com/Krumelur/CosmoBlue-C64/issues/13), planned, not built): their frames become one more part of the room block, which the room change copies to `$9400`. 10 KB hold 40 frames of the player's size, or 160 single sprites. A room is always loaded again after a mini-game, so they need no extra restoring. The number of sprites on the screen is the tighter limit: cursor and player use six of the eight, and the frame around the chosen bar tile the other two.
+
+The left-facing frames are exact mirror images of the right-facing ones, shifted by 4 pixels. Mirroring them while drawing ([#82](https://github.com/Krumelur/CosmoBlue-C64/issues/82)) would save another 1.25 KB, but at `$8000`, at the price of tables and time per drawn frame. It is not done as long as there is room.
 
 One routine, `flash_read`, switches the cartridge on and off. While it is on, the KERNAL ROM is visible, so the raster interrupt goes through the KERNAL's IRQ entry to the engine's handler; interrupts stay on and the text window does not flicker.
 
@@ -168,7 +189,7 @@ When the script has ended, the engine turns off its raster IRQ and the sprites, 
 |---|---|
 | Source | `src/minigames/<name>.s`, one ca65 file, linked with [src/minigames/minigame.cfg](../src/minigames/minigame.cfg) |
 | Block | first word: length of the resident part; code from `$4002`. The rest of the block (segment `CART`) stays on the cartridge and can be fetched with `MG_FLASH_READ` |
-| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service; `$7A00`–`$7FFF` holds the sound effect player, so only a mini-game without `MG_SFX` may use it); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
+| RAM | `$4000`–`$6CFF` (resident part and its data) and `$7A00`–`$BFFF` (`$7200`–`$79FF` is the music service; `$7A00`–`$7FFF` holds the sound effect player, so only a mini-game without `MG_SFX` may use it; the player's frames at `$8000` are loaded again afterwards); zero page `$E0`–`$FF` is used by no helper, the rest is restored afterwards |
 | Screen | VIC bank 3 as it likes; screens `$C000`/`$C400`, charset `$C800`, cursor sprites in slots 48 and 57 |
 | Game state | `build/gen/state.inc`: `FLAG_<NAME>` and `VAR_<NAME>` from [scripts/state.py](../scripts/state.py) |
 | Build | `build.sh` assembles every mini-game the scripts declare; an optional Python script (`data=`) writes `build/gen/<name>.inc` first, e.g. graphics from the original's images. `make_crt.py` puts the blocks after the rooms |
@@ -189,6 +210,30 @@ The engine offers a small **jump table** at a fixed address, so a mini-game need
 
 The CRAPTCHA draws the original's segment images, converted at build time by [tools/craptcha_gfx.py](../tools/craptcha_gfx.py), into a multicolor bitmap; every segment is a list of 8×8 cells with a mask, so toggling a segment redraws only its digit, and the same masks tell which segment the cursor is on. The title and the messages are text rows above and below the digits; the mini-game's own raster IRQ switches between text and bitmap in empty rows, where a switch is invisible. The hot water in the crew bathroom (#47) is not a mini-game of this kind; it stays part of its room.
 
+## Dialogs: death and quit
+
+One program in the mini-game frame, [src/minigames/dialog.s](../src/minigames/dialog.s), asks every full-screen question: a title, a message and two answers, which the player chooses with the cursor. It is used for a death ([#11](https://github.com/Krumelur/CosmoBlue-C64/issues/11)) and for RUN/STOP ([#87](https://github.com/Krumelur/CosmoBlue-C64/issues/87)), but knows nothing about either. The engine (`dialog` in `main.s`) copies the text to `DLG_TEXT` (`$6680`), runs the program and gets the number of the answer back in A. The text is one string with four fields; `dialog_text()` in [tools/cbscript.py](../tools/cbscript.py) builds it and stops the build if it does not fit (message: 14 lines of 36 characters, all together 512 bytes). The longest death text of the original, the one of the VR deck, takes 11 lines.
+
+**Death.** A script calls `die` with the original's title and message; what the original says before that is a normal `say`:
+
+```python
+s.say("Why are my hands itching and what are these red dots?")
+s.die("Oh, oh...you are dead.", "Your last thought as a nasty rash ... Retry or give up?")
+```
+
+`die` ends the script. The engine lets a sound effect finish, then shows the dialog with "Retry" and "Give up".
+
+- **Retry** does what the original does. `go_to_room()` there saves the game whenever the player enters a room, and Retry loads that save (`ingame_main.gd`, `load_savegame()`). Here `load_room` copies the game state, the inventory, the room and the marker to `$BC00` (`state_save`) before the ENTER event, and Retry copies them back and enters the room again. So everything done since entering the room is undone (an item taken there lies in its place again), everything done before is kept, the player stands at the marker he came in at, and ENTER runs again.
+- The VR deck is an exception in the original: Retry goes to another room and keeps the state (`ChompChampVR.gd`). That is `s.die(title, message, retry=("Room", "Marker"))`.
+- **Give up** goes to the main menu.
+
+A mini-game cannot call `die` itself: it returns with a flag or variable, and the room script (e.g. its ENTER event) calls `die`. Entering the room after a mini-game saves the state again.
+
+**RUN/STOP** asks "Quit to main menu?". The key only counts in the main loop, when nothing else is going on: it is ignored while a script runs or a text is shown, during a room change, in a mini-game, the menu and the dialog itself, and at "End of chapter 1" (a script that never ends). A key pressed at such a moment is used up; it does not open the question later. While the player walks it works; the walk and its action are dropped.
+
+- **No** loads the room again from the current state with the marker number `KEEP_POS`: the player keeps his position and direction, ENTER does not run, the state saved for Retry stays as it was. The hand or item chosen in the bar is no longer chosen.
+- **Yes** (and Give up) goes to `to_menu`, which runs the engine's start code again, only without load screen and intro and with the music started. So a new game always begins with a cleared state, in the dev build with the tutorial passed.
+
 ## Start flow and music
 
 The frame of the game is made of programs of the same kind, declared in [scripts/intro.py](../scripts/intro.py) and [scripts/frame.py](../scripts/frame.py). At boot the engine runs them in the order of the original, then loads the first room:
@@ -199,6 +244,7 @@ flowchart LR
     intro --> menu["Main menu<br/>music plays on"]
     menu -- "About" --> menu
     menu -- "Start New Game" --> game["Game: bedroom<br/>music stops"]
+    game -- "RUN/STOP: Yes,<br/>death: Give up" --> menu
 ```
 
 - **Load screen and intro** ([#20](https://github.com/Krumelur/CosmoBlue-C64/issues/20), [src/minigames/intro.s](../src/minigames/intro.s), `MG_INTRO`): one program. It first shows the original's fake C64 load screen (`godot/scenes/LoadScreen/`: its header, `LOAD "COSMO BLUE",8,1` typed, searching, loading, `RUN`), then the intro: the title picture over a star field, the shuttle, the scroll text in its own font and the raster bar ([tools/intro_gfx.py](../tools/intro_gfx.py)). Fire skips each of them, as in the original; the intro ends by itself after 118 s.

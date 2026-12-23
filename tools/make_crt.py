@@ -2,7 +2,7 @@
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
   make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>]
-              [--sfx <sound effect block>] <out.crt>
+              [--sfx <sound effect block>] [--player <player.spr>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
@@ -15,8 +15,11 @@ Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode
                  the sizes of the block's parts from the block's descriptor.
                  The mini-game blocks (#28) follow the rooms in the same way; their
                  places go into the engine's mg_dir.
-                 The sound effect block (#71, src/sfx/player.s) comes last; its place
-                 and length go into the engine's sfx_dir.
+                 The sound effect block (#71, src/sfx/player.s) and the player sprite
+                 frames (#7, build/player.spr) come last; their places and lengths go into
+                 the engine's sfx_dir and player_dir.
+
+Prints how much RAM is free between the engine and the room buffer ($4000).
 """
 import os
 import re
@@ -26,6 +29,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BANKS, BANK = 64, 0x4000
 ENGINE_BASE = 0x0800
+ROOMBUF = 0x4000                    # the engine must end below it (tools/build_game.py)
 MUSIC_BASE = 0x7200                 # the music service (#72, src/music/music.cfg)
 
 
@@ -81,11 +85,12 @@ def main():
         i = blocks.index("--music")
         music = open(blocks[i + 1], "rb").read()
         del blocks[i:i + 2]
-    sfx = None
-    if "--sfx" in blocks:                   # the sound effects (#71), copied by the engine
-        i = blocks.index("--sfx")
-        sfx = blocks[i + 1]
-        del blocks[i:i + 2]
+    fixed = []                              # blocks the engine copies to a fixed address
+    for opt, lab, what in (("--sfx", "sfx_dir", "sound effects"), ("--player", "player_dir", "player sprites")):
+        if opt in blocks:
+            i = blocks.index(opt)
+            fixed.append((blocks[i + 1], lab, what))
+            del blocks[i:i + 2]
     if "--mg" in blocks:
         i = blocks.index("--mg")
         rooms, mgs = blocks[:i], blocks[i + 1:]
@@ -120,13 +125,13 @@ def main():
         bank, off = divmod(at, BANK)
         engine[mdir + 2 * i: mdir + 2 * i + 2] = bytes([bank, 0x80 + off // 256])
         print(f"  mini-game {i:2d}: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes  {os.path.basename(m)}")
-    if sfx:
-        data = open(sfx, "rb").read()
+    for path, lab, what in fixed:
+        data = open(path, "rb").read()
         at = put(data)
         bank, off = divmod(at, BANK)
-        sdir = label(lbl, "sfx_dir") - ENGINE_BASE
+        sdir = label(lbl, lab) - ENGINE_BASE
         engine[sdir:sdir + 4] = bytes([bank, 0x80 + off // 256, len(data) & 0xFF, len(data) >> 8])
-        print(f"  sound effects: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes")
+        print(f"  {what}: bank {bank:2d} ${0x8000 + off:04x}  {len(data):5d} bytes")
     flash[eng_at:eng_at + len(engine)] = engine
     if pos > len(flash):
         raise SystemExit(f"cartridge full: {pos} bytes")
@@ -136,6 +141,8 @@ def main():
     open(out_path, "wb").write(crt(banks, "COSMO BLUE 64"))
     print(f"{out_path}: engine {len(engine)} bytes ({epages} pages), music {len(music)} bytes, {len(rooms)} rooms, "
           f"{len(mgs)} mini-games, {pos} of {BANKS * BANK} bytes used ({used} of {BANKS} banks)")
+    end = ENGINE_BASE + len(engine)
+    print(f"engine RAM: ${ENGINE_BASE:04x}-${end - 1:04x}, {ROOMBUF - end} bytes free below ${ROOMBUF:04x}")
 
 
 if __name__ == "__main__":

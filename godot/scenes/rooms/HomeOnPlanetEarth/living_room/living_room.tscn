@@ -273,7 +273,7 @@ collision_layer = 2
 collision_mask = 2
 script = ExtResource("3_ya0rt")
 display_name = "phone"
-inspect_message = "The phone is no longer blinking. I've already recevied the emergency message."
+inspect_message = "The phone is no longer blinking. I've already received the emergency message."
 can_move = true
 is_in_scene = false
 

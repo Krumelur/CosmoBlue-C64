@@ -33,7 +33,9 @@
 ;
 ; Sound effects (#71): the effect player lives at $7A00-$7FFF (the start of MG_HI). A
 ; mini-game may use that RAM only if it does not call MG_SFX; the engine copies the
-; player back afterwards.
+; player back afterwards. $8000-$93FF holds the player's sprite frames (#7); a mini-game
+; may overwrite them, the next room change loads them again. The same goes for $BC00-$BFFF,
+; the state saved for Retry (#11): entering the room again after the mini-game saves it anew.
 ;
 ; Block layout: MG_BASE: .word length of the resident part (from MG_BASE, this word
 ; included); MG_ENTRY: the code. Anything after the resident part stays on the
@@ -69,6 +71,12 @@ MG_SFX       = $0821        ; A = sound effect (SFX_<NAME>, build/gen/sfx_ids.in
                             ;    start it; from then on MG_WAITFRAME plays it (X, Y kept
                             ;    there). Only for a mini-game that leaves $7A00-$7FFF
                             ;    alone: the effect player lives there. X, Y changed.
+
+; Result: A at the RTS is kept by the engine (mg_result); only the dialog uses it so far.
+
+; ---- dialog program (#11, #87, src/minigames/dialog.s) ------------------------------
+DLG_TEXT     = $6680        ; the engine puts the text here (512 bytes, TEXTBUF)
+DLG_SEP      = $fe          ; between title, message, first and second answer
 
 ; Flag and variable numbers: build/gen/state.inc (FLAG_<NAME>, VAR_<NAME>).
 

@@ -1,8 +1,8 @@
 # Sound effects of Cosmo Blue 64 (#71), compiled by tools/sfxc.py (format: README.md).
-# One frame = 1/50 s. Each effect is a SID version of the original's sound
-# (godot/scenes/ingame_main/ingame_main.tscn, node FX), made after its length, pitch,
-# noise or tone and envelope; the comment says what the original sounds like and where
-# it plays. The number of an effect is its place in this file (SFX_DOOR = 1, ...):
+# One frame = 1/50 s. Each effect stands for a sound of the original
+# (godot/scenes/ingame_main/ingame_main.tscn, node FX). Most of those files are silent in
+# the open source version, so the comment describes the sound that was intended, not one
+# that was measured, and says where it plays. The number of an effect is its place in this file (SFX_DOOR = 1, ...):
 # add new effects at the end.
 #
 # env: attack decay sustain release (0-15). Attack 0/2/4/5/8: 2/16/38/56/100 ms;
@@ -49,11 +49,15 @@ effect WASH             # handwashing.ogg, 5.8 s: running water, bright noise th
   off 30
 end
 
-effect PEE              # peeing.ogg, 3.9 s: a splash, then a thinner trickle.
-  env 0 0 15 8          # Shortened to 2.4 s. The toilet (bathroom.gd:32)
-  noise $d000 6 jitter=$1f00
-  noise $7000 90 jitter=$3f00
-  off 25
+effect PEE              # peeing.ogg is silent in the open source version, so this is made
+  env 8 0 4 8           # up: a soft, even trickle into water, about a quarter of the full
+  noise $3000 150 arp=tri:1000hz jitter=$0f00  # volume. Soft noise and a gurgle around
+  off 12                # 1 kHz take turns every frame; at the end two drops. The toilet
+  env 0 3 4 3           # (bathroom.gd:32), within the 5 s wait
+  tri 900hz 3 to=1300hz
+  off 14
+  tri 800hz 3 to=1200hz
+  off 10
 end
 
 effect EXPAND           # expand.ogg, 1.5 s: a tone that rises for 0.3 s, then rings

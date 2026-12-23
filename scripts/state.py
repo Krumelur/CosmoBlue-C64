@@ -31,6 +31,7 @@ TUTORIAL_DONE = [HAS_CHECKED_PHONE, HAS_COMPLETED_TUTORIAL]
 BADGE_STATUS = var("BADGE_STATUS", "NONE", "CAN_BE_FOUND_IN_BED", "COLLECTED",
                    note="room HomeOnPlanetEarth/bedroom/bedroom.gd:45-70")
 HAS_USED_TOILET = flag("HAS_USED_TOILET", "global HomeOnPlanetEarth/bathroom/bathroom.gd:28; read livingroom.gd:51, garage.gd:19")
+TOILET_BUSY = flag("TOILET_BUSY", "bathroom.gd:6 is_pooping: the box is shown")
 HAS_WASHED_HANDS_AFTER_TOILET = flag("HAS_WASHED_HANDS_AFTER_TOILET", "global bathroom.gd:17; read livingroom.gd:51")
 CRAPTCHA_SOLVED = flag("CRAPTCHA_SOLVED", "global HomeOnPlanetEarth/craptcha/craptcha.gd:27,32; read office.gd:38,50")
 MEMORY_CARD_IS_UPDATED = flag("MEMORY_CARD_IS_UPDATED", "global HomeOnPlanetEarth/office/office.gd:55; read garage.gd:18,61")

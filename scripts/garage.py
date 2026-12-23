@@ -7,8 +7,6 @@ livingroom.gd:56-68). In the dark garage the wire bridges the fuse (FUSEBOX_FIXE
 light switch sets GARAGE_ELECTRICITY_BACK and the player is in the lit garage.
 
 C64 simplifications:
-- Death (bare hands in the fuse box): s.die() says the two texts and enters the room again,
-  until the death screen with "Retry or give up?" exists (#11).
 - Leaving in the shuttle: the original says its last line and goes to the space flight
   (chapter 2, #30). Here the game stops with "End of chapter 1" (s.halt).
 """
@@ -56,8 +54,7 @@ def _(s):
     s.say("I'm unsure whether sticking my bare hands into a high voltage system is a good idea. But, let me try to remove this broken fuse...")
     s.sfx("BUZZ")                                   # garage_dark.gd:35
     s.die("ZAP! You are dead.",
-          "Your last thought before the current fries your brain: Apparently, being a grounded person does not insulate you from electric current.",
-          "GarageDark", "MarkerDoorToLivingRoom")
+          "Your last thought before the current fries your brain: Apparently, being a grounded person does not insulate you from electric current. Retry or give up?")
 
 
 @GARAGE_DARK.on_interact("LightSwitchInactive")
@@ -100,7 +97,7 @@ def _(s):
 def _(s):
     with s.if_not(HAS_ANNOUNCED_ELECTRICITY_BACK):
         s.set(HAS_ANNOUNCED_ELECTRICITY_BACK)
-        s.say("It worked. The electricty is back and the light is on.")
+        s.say("It worked. The electricity is back and the light is on.")
 
 
 @GARAGE.on_interact("FuseboxActive")
@@ -124,7 +121,7 @@ def _(s):
             (HAS_USED_TOILET, "It's going to be a long trip and I should take care of important business before leaving. There's no option for bio-breaks while on the way."),
             (has(BADGE), "Where did I put my access badge? I should search it."),
             (has(MUG), "It's a long trip and I should make sure I have something with me to keep me awake."),
-            (has(TOWEL), "I'm going to space and according to the hitchiker's guide to the galaxy there's something I should bring along...what was it again?"),
+            (has(TOWEL), "I'm going to space and according to the hitchhiker's guide to the galaxy there's something I should bring along...what was it again?"),
             (HAS_OPENED_GARAGE_DOOR, "The garage door is still closed.")]:
         with s.if_not(cond):
             s.say(line)

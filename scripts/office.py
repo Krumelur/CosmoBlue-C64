@@ -20,7 +20,7 @@ def _(s):
 @OFFICE.on_inspect("Whiteboard")
 def _(s):
     with s.if_(CAN_PIN):
-        s.say("This is where I write down all the important and not so important things, like...THE GARAGE DOOR PIN!")
+        s.say("This is where I put all the important and not so important things, like...THE GARAGE DOOR PIN! I should write it down so I have it handy when I need it again.")
         s.end()
     s.default()
 
@@ -31,11 +31,11 @@ def _(s):
         with s.if_(has(PIN)):
             s.say("I have the garage door pin code already written down.")
             s.end()
-        s.say("This is where I write down all the important and not so important things, like...THE GARAGE DOOR PIN!",
-              "Let me write down the pin for the garage door.")
+        s.say("This is where I put all the important and not so important things, like...THE GARAGE DOOR PIN! I should write it down so I have it handy when I need it again.",
+              "Where's a piece of paper? Here. Let me write down the code.")
         s.pickup("GarageDoorPin")
         s.end()
-    s.say("I better don't whipe the board. There are important information on it I might still need.")
+    s.say("I better don't wipe the board. There is important information on it I might still need.")
 
 
 @OFFICE.on_interact("Computer")

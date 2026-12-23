@@ -160,7 +160,7 @@ rotation = 1.96502
 shape = SubResource("CapsuleShape2D_72wf7")
 
 [node name="ChuckThePlant1" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("7_vmen1")]
-inspect_message = "It's Chuck, the plant. I bought him at a garage sale nearby at some mansion owned by a maniac. Chuck survived years without water. He's so strong. A real power plant!"
+inspect_message = "It's Chuck, the plant. I bought him at a garage sale nearby at some mansion where a meteorite supposedly came down. Chuck survived years without water. He's so strong. A real power plant!"
 
 [node name="Painting" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
 position = Vector2(275.283, 81.6604)

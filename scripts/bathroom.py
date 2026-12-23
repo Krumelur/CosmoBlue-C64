@@ -2,7 +2,7 @@
 Translated from Godot/scenes/rooms/HomeOnPlanetEarth/bathroom/bathroom.gd.
 """
 from cbscript import room, item, taken
-from state import HAS_USED_TOILET, HAS_WASHED_HANDS_AFTER_TOILET
+from state import HAS_USED_TOILET, TOILET_BUSY, HAS_WASHED_HANDS_AFTER_TOILET
 
 BATHROOM = room("Bathroom", "res://scenes/rooms/HomeOnPlanetEarth/bathroom/bathroom.tscn")
 TOWEL = item("Towel", "icon_towel", BATHROOM)
@@ -11,6 +11,7 @@ TOWEL = item("Towel", "icon_towel", BATHROOM)
 # appear (set_is_in_scene(true)).
 BATHROOM.visible("Towel", unless=taken(TOWEL))
 BATHROOM.visible("BathroomTable", when=taken(TOWEL))
+BATHROOM.visible("PleaseBePatient", when=TOILET_BUSY)
 
 
 @BATHROOM.on_interact("Sink")
@@ -26,17 +27,18 @@ def _(s):
 @BATHROOM.on_interact("Towel")
 def _(s):
     s.pickup("Towel")
-    s.say("My travels are not quite interstellar, but I'm still going to space. A towel might come handy.")
+    s.say("My travels are not quite interstellar, but I'm still going to space. A towel might come in handy.")
 
 
 @BATHROOM.on_interact("Toilet")
 def _(s):
-    # The original blocks input for 5 s with a "Please be patient" box (is_pooping); the
-    # C64 version just says both lines one after the other (ROOMS.md, #12).
+    # As in the original: no input for 5 s, the box hides the player (is_pooping).
     s.set(HAS_USED_TOILET)
     s.sfx("PEE")                                    # bathroom.gd:32 ("Peeing")
-    s.say("Excuse me for a moment while I'm going about my business.",
-          "Done. What a relief.")
+    s.set(TOILET_BUSY)
+    s.busy("Excuse me for a moment while I'm going about my business.", 250, 192, 87)
+    s.clr(TOILET_BUSY)
+    s.say("Done. What a relief.")
 
 
 @BATHROOM.on_interact("Shower")

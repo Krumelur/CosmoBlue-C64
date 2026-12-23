@@ -22,8 +22,10 @@
 ;          $7200 music service (#72, src/music/service.s, MUS_* in mgapi.inc)
 ;          $7A00 sound effect player and effects (#71, src/sfx/), copied there at
 ;          boot and after every mini-game (a mini-game without MG_SFX may use it)
-;          $8000-$BFFF free (16 KB). While flash_read runs, $8000-$BFFF is the
-;          cartridge, so nothing the IRQ uses may live there.
+;          $8000 PLRSPR: player sprite frames (5 KB, #7), loaded with the next room
+;          after a mini-game; $9400-$BBFF free (10 KB); $BC00 SNAP: the state on
+;          entering the room, for Retry after a death (#11). While flash_read runs,
+;          $8000-$BFFF is the cartridge, so nothing the IRQ uses may live there.
 ;          $4000-$61FF is the scratch buffer for the packed pictures on a room change.
 ; $01 = $35 (KERNAL + BASIC off), own IRQ at $FFFE.
 ; =====================================================================================
@@ -58,6 +60,10 @@ NAMEBUF  = $6980            ; 128: object name copied from the cartridge
 COLBUF   = $6A00            ; 1000
 SCRATCH  = $4000            ; packed pictures during a room change (up to $6200)
 SCRATCH_END = $6200
+PLRSPR   = $8000            ; player sprite frames, 256 bytes each (page aligned). Only the
+                            ; main loop reads them, never the IRQ (see flash_read)
+SNAP     = $BC00            ; 1 KB: game state on entering the room (state_save, #11). Only the
+SNAP_INV = SNAP + $3E0      ; main loop uses it; inventory, number of items, room, marker
 NSLOTS   = 12               ; item slots in the bar (tiles 1-12, tile 0 is the hand)
 HLSPR    = 58               ; sprite slots 58/59: frame around the selected bar tile
 DBLCLICK = 25               ; double click window in frames (0.5 s PAL)
@@ -254,6 +260,15 @@ click_pend = $d1            ; a click on a tile or an object closed a text: run 
 txt_skip = $d2              ; ... and the rest of the texts of that event are skipped
 lastpg = $d3                ; the page shown is the last one (no more pages, no SAY next)
 more_say = $d4              ; op_say: another SAY follows in the script
+pend_dlg = $d6              ; dialog to show next (#11, #87): 0 none, DLG_DEATH, DLG_QUIT
+dlg_txt = $d7               ; its text (word)
+retry_room = $d9            ; DLG_DEATH: Retry goes to this room and marker; marker $ff: back
+retry_mark = $da            ;    to the state on entering the current room
+stopkey = $db               ; RUN/STOP was pressed in this frame() (bit 7)
+stopprev = $dc              ; ... is held down
+DLG_DEATH = 1
+DLG_QUIT = 2
+KEEP_POS = $ff              ; load_room: marker number for "same room, player stays"
 MORECHR = $1f               ; screen code of the "more follows" triangle (never in a text)
 pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_marker: where after it
 
@@ -264,6 +279,8 @@ pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_mark
 ; SFX_BASE (mgapi.inc) at boot and after every mini-game (which may have used that RAM).
         .assert MG_ZP_DST = ptr0 && MG_ZP_CX = cx_lo && MG_ZP_CY = cy && MG_ZP_JOY = joy, error, "mgapi.inc"
         .assert MG_ZP_FLSRC = fl_src && MG_ZP_FLDST = fl_dst && MG_ZP_FLLEN = fl_len, error, "mgapi.inc"
+        .assert DLG_TEXT = TEXTBUF, error, "mgapi.inc"
+        .assert __STATE_SIZE__ <= SNAP_INV - SNAP, lderror, "state does not fit into SNAP"
         .assert MG_BASE = ROOMBUF && MG_ZPSAVE >= COLBUF && MG_ZPSAVE + $100 <= __STATE_RUN__, error, "mgapi.inc"
 
 .import __STATE_RUN__, __STATE_SIZE__
@@ -368,9 +385,14 @@ start:
 @stdn:  stx ninv
         ; start flow as in the original (docs/ENGINE.md): load screen and intro (#20,
         ; which starts the music, #72), main menu (#17, returns on "Start New Game")
+        lda warm
+        bne @warm
         lda #MG_INTRO
         jsr run_minigame
-        lda #MG_MENU
+        jmp @menu
+@warm:  jsr read_joy            ; back from a game: a fire button still held is no click
+        jsr MUS_START
+@menu:  lda #MG_MENU
         jsr run_minigame
         jsr MUS_STOP            ; the music ends when the game starts
         lda #START_ROOM
@@ -506,7 +528,21 @@ mainloop:                       ; one event per pass, so a kept click comes next
         jsr on_arrived
         jmp mainloop
 @noarr:
-        jsr check_pending
+        lda stopkey             ; RUN/STOP (#87): only here, where no script, text or room
+        beq @pend               ; change is running or about to run
+        lda pend_room
+        and pend_mg
+        cmp #$ff
+        bne @pend
+        lda pend_dlg
+        bne @pend
+        lda #<msg_quit
+        sta dlg_txt
+        lda #>msg_quit
+        sta dlg_txt+1
+        lda #DLG_QUIT
+        sta pend_dlg
+@pend:  jsr check_pending
         jmp mainloop
 
 ; =====================================================================================
@@ -536,6 +572,7 @@ frame:
         lda #MAXCATCH
 :       sta nfr
         jsr read_joy
+        jsr read_stop
 @f:     lda dbl_timer
         beq :+
         dec dbl_timer
@@ -566,6 +603,24 @@ read_joy:
 @sf:    sta fire_edge
         lda joy
         sta joyprev
+        rts
+
+; RUN/STOP (column 7, row 7) -> stopkey: $80 if it went down since the last call. The
+; joysticks do not reach row 7. frame() calls it also while a text is shown, so a key
+; pressed there is used up and does nothing later.
+read_stop:
+        lda #$7f
+        sta $dc00
+        lda $dc01
+        ldx #$ff                ; no column again (read_joy)
+        stx $dc00
+        and #$80
+        eor #$80
+        tax
+        eor stopprev
+        stx stopprev
+        and stopprev
+        sta stopkey
         rts
 
 ; cursor: one frame of movement with acceleration
@@ -1072,7 +1127,10 @@ on_arrived:
         jmp run_event
 
 check_pending:
-        lda pend_mg
+        lda pend_dlg
+        beq :+
+        jmp run_dialog
+:       lda pend_mg
         cmp #$ff
         beq @nomg
         ldy #$ff
@@ -1089,6 +1147,121 @@ check_pending:
         sty pend_room
         jmp load_room
 @r:     rts
+
+; The pending dialog (#11, #87) and what follows from the answer. The dialog uses the
+; mini-game frame, so the room is always loaded again.
+run_dialog:
+        lda pend_dlg
+        cmp #DLG_QUIT
+        beq @ask
+        lda SFX_STATE           ; the sound of the death first (e.g. BUZZ): the frame stops it
+        beq @ask
+        jsr waitframe
+        jmp run_dialog
+@ask:   lda dlg_txt
+        sta ptr0
+        lda dlg_txt+1
+        sta ptr0+1
+        jsr dialog
+        ldx pend_dlg
+        ldy #0
+        sty pend_dlg
+        cpx #DLG_QUIT
+        beq @quit
+        tax                     ; Retry / Give up
+        bne to_menu
+        ldx retry_mark
+        lda retry_room
+        cpx #KEEP_POS
+        bne @load
+        jsr state_restore       ; as ingame_main.gd load_savegame(): the state on entering
+        lda SNAP_INV+17         ; the room, the player at the same marker, ENTER runs
+        ldx SNAP_INV+18
+@load:  jmp load_room
+@quit:  tax                     ; Yes / No
+        beq to_menu
+        lda cur_room
+        ldx #KEEP_POS
+        jmp load_room
+
+; To the main menu, without load screen and intro. Everything else as at boot, so
+; "Start New Game" starts with a fresh state (and the dev build's start flags).
+to_menu:
+        lda #1
+        sta warm
+        jmp start
+
+; ptr0 = dialog text (cbscript.py dialog_text; of this room or global) -> A = 0 first
+; answer, 1 second. Afterwards the room must be loaded again (load_room).
+dialog: lda ptr0+1
+        cmp #>ROOMBUF
+        bcs @room
+        ldy #0                  ; global: less than 256 bytes
+@l:     lda (ptr0),y
+        sta DLG_TEXT,y
+        beq @go
+        iny
+        bne @l
+@room:  sta fl_src+1
+        lda ptr0
+        sta fl_src
+        lda #<DLG_TEXT
+        sta fl_dst
+        lda #>DLG_TEXT
+        sta fl_dst+1
+        lda #$ff
+        sta fl_len+1
+        jsr flash_read
+@go:    lda #MG_DIALOG
+        jsr run_minigame
+        lda mg_result
+        rts
+
+; Game state on entering a room (#11): STATE, inventory, room, marker -> SNAP. The
+; original saves the game there (ingame_main.gd go_to_room) and Retry loads it.
+state_save:
+        ldx #0
+@l:
+.repeat 4, i
+        lda __STATE_RUN__ + i*256,x
+        sta SNAP + i*256,x
+.endrepeat
+        inx
+        bne @l
+        ldx #15
+@i:     lda INV,x
+        sta SNAP_INV,x
+        dex
+        bpl @i
+        lda ninv
+        sta SNAP_INV+16
+        lda cur_room
+        sta SNAP_INV+17
+        lda t7
+        sta SNAP_INV+18
+        rts
+state_restore:
+        ldx #0
+@l:
+.repeat 3, i
+        lda SNAP + i*256,x
+        sta __STATE_RUN__ + i*256,x
+.endrepeat
+        inx
+        bne @l
+@l3:    lda SNAP+$300,x         ; the last page holds the inventory at its end
+        sta __STATE_RUN__+$300,x
+        inx
+        cpx #<SNAP_INV
+        bne @l3
+        ldx #15
+@i:     lda SNAP_INV,x
+        sta INV,x
+        dex
+        bpl @i
+        lda SNAP_INV+16
+        sta ninv
+        rts
 
 ; X = object -> A = 1 visible / 0 hidden (uses Y)
 ; Hidden: objects that left the room (owner), O_VMODE 3 (not in the scene), or
@@ -1349,11 +1522,14 @@ walk_to:
         jmp @go
 @sn:    dex
         bpl @s
-@fail:  lda walk_obj
-        cmp #$ff
+@fail:  lda walk_obj            ; no way there: never act from a distance (#94), the
+        cmp #$ff                ; pending action is dropped
         beq @r
-        lda #1
-        sta arrived
+        lda #$ff
+        sta walk_obj
+        lda #0
+        sta dbl_timer
+        jmp set_mode
 @r:     rts
 @go:    jsr set_waypoint
         lda #1
@@ -1541,7 +1717,7 @@ compose_player:
         sta fp0
         lda u0
         clc
-        adc #>playerspr
+        adc #>PLRSPR
         sta fp0+1
         ldx backset
         lda set_lo,x
@@ -1844,7 +2020,8 @@ occlude:
 ; =====================================================================================
 ; rooms
 ; =====================================================================================
-; A = room, X = marker
+; A = room, X = marker, or KEEP_POS: the player stays where he is, the ENTER event does not
+; run and the state for Retry is not saved again (after the quit dialog, #87)
 load_room:
         sta cur_room
         stx t7
@@ -1861,6 +2038,15 @@ load_room:
         sta topwin
         jsr waitframe
         jsr waitframe
+        lda player_ok           ; first room, or a mini-game ran: the player frames again
+        bne :+
+        jsr player_load
+:       lda t7
+        cmp #KEEP_POS
+        beq :+
+        jsr state_save
+:       lda #$80                ; RUN/STOP held during the room change: does nothing
+        sta stopprev
         ; where the block is on the cartridge (room_dir: bank, page)
         lda cur_room
         asl
@@ -2038,6 +2224,8 @@ load_room:
         jsr draw_bar
         ; player at marker
         lda t7
+        cmp #KEEP_POS
+        beq @keep
         asl
         tay
         lda (RD_MARK),y
@@ -2049,6 +2237,7 @@ load_room:
         sta pxf
         sta pyf
         sta pdir
+@keep:  lda #0
         sta pphase
         lda #$ff
         sta active
@@ -2065,10 +2254,14 @@ load_room:
         sta v_d011tx
         lda #%111111
         sta spr_en
+        lda t7
+        cmp #KEEP_POS
+        beq @r
         lda #EV_ENTER
         ldx #$ff
         ldy #$ff
         jmp run_event
+@r:     rts
 
 ; X = offset of a picture pointer in RD -> lz_src = that picture in SCRATCH
 pic_src:
@@ -2744,7 +2937,9 @@ say:
         lda more_say
         bne @more
         inx
-        bne @last
+        lda say_hold            ; op_busy: leave the text there, no click
+        beq @last
+        rts
 @more:  lda #MORECHR            ; more follows: a triangle in the last column
         sta SCRTX+TEXTROWS*40-1
 @last:  stx lastpg
@@ -2753,6 +2948,7 @@ say:
         bne @finish
         jmp @page
 @finish:
+say_close:
         lda #0
         sta in_text
         lda #$fe
@@ -2836,6 +3032,16 @@ wait_fire:
         sta txt_skip
 @r:     rts
 
+; Sprites 4/5 (the player's body): multicolor, skin and trousers
+player_colors:
+        lda #%00110000
+        sta $d01c
+        lda #10
+        sta $d02b
+        lda #11
+        sta $d02c
+        rts
+
 ; Hardware set-up: vectors, VIC bank 3, charset, sprites, raster IRQ. At start and after
 ; a mini-game (which may have changed all of it). Called with interrupts off; ends
 ; with CLI. Changes no game state.
@@ -2907,8 +3113,7 @@ hw_init:
         bne @ts
 
         ; sprites
-        lda #%00110000
-        sta $d01c
+        jsr player_colors
         lda #5
         sta $d025
         lda #8
@@ -2922,10 +3127,6 @@ hw_init:
         sta $d017
         sta $d01d
         sta $d01b
-        lda #10
-        sta $d02b
-        lda #11
-        sta $d02c
         ldx #63
 @cur:   lda cursor_data,x
         sta SPRBASE,x
@@ -3003,6 +3204,7 @@ run_minigame:
         jsr SFX_STOP            ; the mini-game may use SFX_BASE (MG_SFX: it does not)
         lda #0
         sta sfx_on
+        sta player_ok           ; ... and PLRSPR: load_room loads the frames again
         ldx #2                  ; save the zero page (rb_bank/rb_page of the mini-game)
 @sv:    lda $00,x
         sta MG_ZPSAVE,x
@@ -3012,6 +3214,7 @@ run_minigame:
         jsr MG_ENTRY
         sei
         cld
+        sta mg_result
         lda #$35
         sta $01
         ldx #2
@@ -3103,29 +3306,45 @@ mg_sfx: ldx #1                  ; A = effect (#71); from now on MG_WAITFRAME pla
         stx sfx_on
         jmp SFX_PLAY
 
+; Copy the player sprite frames from the cartridge to PLRSPR (#7), about 0.3 s. Called by
+; load_room, not right after a mini-game: the menu follows the intro without the wait.
+player_load:
+        ldx #player_dir-sfx_dir
+        ldy #>PLRSPR
+        jsr load_block
+        inc player_ok           ; 0 -> 1
+        rts
+
 ; Copy the sound effect block (src/sfx/player.s) from the cartridge to SFX_BASE.
-; Changes rb_bank/rb_page: only at boot and after a mini-game, before a room is loaded.
 sfx_load:
-        lda sfx_dir             ; bank, page, length (make_crt.py)
+        ldx #0
+        ldy #>SFX_BASE
+        jsr load_block
+        lda #1
+        sta sfx_on
+        rts
+
+; X = offset of a block's entry from sfx_dir, Y = page in RAM: copy the block there.
+; Changes rb_bank/rb_page: only before a room or mini-game is loaded.
+load_block:
+        sty fl_dst+1
+        lda sfx_dir,x           ; bank, page, length (make_crt.py)
         sta rb_bank
-        lda sfx_dir+1
+        lda sfx_dir+1,x
         sta rb_page
-        lda sfx_dir+2
+        lda sfx_dir+2,x
         sta fl_len
-        lda sfx_dir+3
+        lda sfx_dir+3,x
         sta fl_len+1
         lda #<ROOMBUF
         sta fl_src
         lda #>ROOMBUF
         sta fl_src+1
-        lda #<SFX_BASE
+        lda #0
         sta fl_dst
-        lda #>SFX_BASE
-        sta fl_dst+1
-        jsr flash_read
-        lda #1
-        sta sfx_on
-        rts
+        jmp flash_read
+        .assert <SFX_BASE = 0 && <PLRSPR = 0, error, "load_block: page aligned"
+
 mg_print:
         sta ptr1
         stx ptr1+1
@@ -3272,7 +3491,7 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv, op_halt, op_minigame, op_sfx
+        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy
 
 op_end: sec
         rts
@@ -3493,6 +3712,103 @@ op_minigame:
         sta pend_marker
         clc
         rts
+; DIE text.w room marker: the death dialog (#11) when the script has ended; the script ends
+; here. Retry: marker $ff = back to the state on entering this room, else room and marker.
+; BUSY text.w frames x y: the text and, in the player's four sprites, the label for that
+; many frames; clicks do nothing (bathroom.gd, "Toilet")
+op_busy:
+        jsr fetchw
+        lda #1
+        sta say_hold
+        jsr say
+        lda #0
+        sta say_hold
+        jsr waitframe
+        ldx backset             ; the label into the hidden sprite set
+        lda set_lo,x
+        sta fp1
+        lda set_hi,x
+        sta fp1+1
+        ldy #0
+@c:     lda label_spr,y
+        sta (fp1),y
+        iny
+        bne @c
+        jsr fetch
+        sta t9
+        jsr fetch
+        sta u0
+        jsr fetch
+        sta u1
+        jsr waitframe           ; the IRQ has just run: all of it before the next one
+        ldx backset
+        lda set_slot,x
+        sta sptr+2
+        clc
+        adc #1
+        sta sptr+3
+        adc #1
+        sta sptr+4
+        adc #1
+        sta sptr+5
+        txa
+        eor #1
+        sta backset             ; compose_player draws into the other set again
+        lda u0
+        sta sx_lo+2
+        sta sx_lo+4
+        clc
+        adc #24                 ; (x + 24 at most 255: build)
+        sta sx_lo+3
+        sta sx_lo+5
+        lda sx_msb
+        and #%000011
+        sta sx_msb
+        lda u1
+        sta sy+2
+        sta sy+3
+        clc
+        adc #17
+        sta sy+4
+        sta sy+5
+        lda #0
+        sta spr_dirty           ; frame does not draw the player
+        sta $d01c               ; all sprites hires, black
+        sta $d02b
+        sta $d02c
+@w:     lda t9
+        pha
+        jsr frame
+        pla
+        sta t9
+        dec t9
+        bne @w
+        lda #0
+        sta fire_edge
+        jsr waitframe           ; the player again
+        lda #1
+        sta spr_dirty
+        jsr compose_player
+        jsr player_colors
+        jsr say_close
+        clc
+        rts
+op_die: jsr fetchw
+        lda ptr0
+        sta dlg_txt
+        lda ptr0+1
+        sta dlg_txt+1
+        jsr fetch
+        sta retry_room
+        jsr fetch
+        sta retry_mark
+        lda #0                  ; the click that closed the last text does nothing else
+        sta click_pend
+        sta txt_skip            ; (Retry runs ENTER again: its texts are shown)
+        lda #DLG_DEATH
+        sta pend_dlg
+        sec
+        rts
 op_active:
         jsr fetch
         sta active
@@ -3610,6 +3926,9 @@ hl_x:                           ; sprite x of bar tile 0-12 (low byte)
 .repeat 13, I
         .byte <(24 + 24*I)
 .endrepeat
+; "Please be patient" (op_busy): 2x2 hires sprites, 256 bytes (tools/build_game.py)
+label_spr:
+        .include "label_spr.inc"
 hl_spr:                         ; frame: upper part (rows 0-20), lower part (from row 3)
         .byte $ff, $ff, $ff, $ff, $ff, $ff
 .repeat 19
@@ -3674,11 +3993,12 @@ cursor_outline:
 room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tools/make_crt.py
 mg_dir:  .res NUM_MINIGAMES*2, 0 ; the same per mini-game (#28)
 sfx_dir: .res 4, 0              ; the sound effect block (#71): bank, page, length
+player_dir: .res 4, 0           ; the player sprite frames (#7): the same
+player_ok: .byte 0              ; the frames are at PLRSPR (0 at boot and after a mini-game)
+warm:    .byte 0                ; 1: `start` runs again for the main menu (to_menu)
+say_hold: .byte 0               ; say: return with the text shown (op_busy)
+mg_result: .byte 0              ; A at the end of the last mini-game (the dialog's answer)
 sfx_on:  .byte 0                ; the block is at SFX_BASE (0 while a mini-game runs)
-
-.segment "PLAYER"
-playerspr:
-        .incbin "player.spr"
 
 ; Global game state (#9): one fixed 1 KB block at $6E00, not in the cartridge image,
 ; cleared at start. Everything a room script can change lives here, nothing per room.

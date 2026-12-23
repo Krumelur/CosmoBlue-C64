@@ -16,6 +16,7 @@ Runs on a stock PAL C64 from an EasyFlash cartridge.
 Ported from the original by Claude Code (AI), with René as producer and play tester.
 Title music and C64 sound effects by Claude (AI).
 github.com/Krumelur/CosmoBlue-C64
+krumelursoft.itch.io/cosmo-blue
 
 = Developer =
 René Ruppert

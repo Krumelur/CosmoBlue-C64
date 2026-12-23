@@ -11,7 +11,7 @@ Example:
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
 goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end(),
-die(title, message, room, marker), halt(text), minigame(game, marker).
+die(title, message, retry=None), halt(text), minigame(game, marker).
 
 Game state (#9) is global, like in SCUMM; nothing is stored per room. It is declared once,
 in scripts/state.py, and every room imports the names from there:
@@ -40,8 +40,11 @@ EV_ENTER, EV_ARRIVE, EV_INSPECT, EV_INTERACT, EV_USE = 1, 2, 3, 4, 5
 ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
+DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SEP in mgapi.inc
+DLG_SEP_CODE = 0xFE
+DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX = 13, 14, 15, 16, 17, 18
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY = 13, 14, 15, 16, 17, 18, 19, 20
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -267,6 +270,10 @@ def to_screen(s):
             out.append(ESC_ITEM)
             i += 6
             continue
+        if s[i] == DLG_SEP:
+            out.append(DLG_SEP_CODE)
+            i += 1
+            continue
         if s.startswith("{obj}", i):
             out.append(ESC_OBJ)
             i += 5
@@ -285,6 +292,22 @@ def to_screen(s):
             out.append(32)
         i += 1
     return out
+
+
+def dialog_text(title, message, first, second):
+    """Text of a full-screen dialog (#11, #87, src/minigames/dialog.s): title, message (may
+    be ""), two answers. Checks that it fits on the screen."""
+    import textwrap
+    t = DLG_SEP.join((title, message, first, second))
+    size = len(to_screen(t)) + 1
+    lines = textwrap.wrap("".join(chr(c + 0x100) if c != 32 else " " for c in to_screen(message)),
+                          DLG_WIDTH, break_on_hyphens=False)
+    assert "{item}" not in t and "{obj}" not in t, f"no names in a dialog: {t}"
+    assert t.count(DLG_SEP) == 3 and size <= 512, f"dialog text of {size} bytes (at most 512): {t}"
+    assert len(to_screen(title)) <= 40, f"dialog title too long: {title}"
+    assert len(lines) <= DLG_LINES, f"dialog message has {len(lines)} lines (at most {DLG_LINES}): {message}"
+    assert max(len(first), len(second)) <= DLG_BUTTON - 2, (first, second)
+    return t
 
 
 class Script:
@@ -390,6 +413,12 @@ class Script:
         n = sfx_number(name)
         self.emit(("b", OP_SFX), ("b", n))
 
+    def busy(self, text, frames, x, y):
+        """Show a text of one page for some frames (50 per second, at most 255) without
+        taking input. The player is not drawn meanwhile: his four sprites show the label
+        art/text/please_be_patient.txt at screen position x, y (x at most 231)."""
+        self.emit(("b", OP_BUSY), ("w", GAME.text(text)), ("b", frames), ("b", x + 24), ("b", y + 50))
+
     def intro(self, *texts):
         """say_room_introduction(): say texts on the first visit of the room only (in
         on_enter). Declares the flag SEEN_<room>; like every flag it is global."""
@@ -399,13 +428,21 @@ class Script:
             self.set(seen)
             self.say(*texts)
 
-    def die(self, title, message, room, marker):
-        """Godot's die() until the death screen exists (#11): say the title and the
-        message, then 'retry' at once by entering room at marker again. The original's
-        "Retry or give up?" is left out of message (there is no choice yet)."""
-        self.say(title, message)
-        self.goroom(room, marker)
-        self.end()
+    def die(self, title, message, retry=None):
+        """Godot's die(): the full-screen death dialog with the original's title and
+        message and "Retry" / "Give up" (#11). Ends the script. Retry does what the
+        original does (load_savegame): the game state and the inventory go back to what
+        they were on entering the room, the player is at the marker he came in at and
+        ENTER runs again. retry=(room, marker): Retry goes there instead and keeps the
+        state (ChompChampVR.gd:28). Give up: main menu.
+        With wait_for_next_click (the default in Godot) the original says something
+        first; that is a say() before this."""
+        t = dialog_text(title, message, "Retry", "Give up")
+        self.emit(("b", OP_DIE), ("w", GAME.text(t)))
+        if retry:
+            self.emit(("room", retry[0]), ("marker", retry))
+        else:
+            self.emit(("b", 0xFF), ("b", 0xFF))
 
     def halt(self, text):
         """Show text (one line, at most 40 characters) in the window and stop the

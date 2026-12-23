@@ -25,7 +25,7 @@ def _(s):
     with s.if_not(TUT):
         with s.if_not(PHONE):
             s.say("I remember stumbling through my living room last night...",
-                  "...feeling like a space-zombie after drinking something that could rival a pan-galactic gargle...or whatever Jean-Claude handed me.",
+                  "...feeling like a zombie after drinking something that could rival a pan-galactic gargle...",
                   "Then...darkness.",
                   "The phone is blinking. A message? I should check.")
 
@@ -57,8 +57,7 @@ def _(s):
         with s.if_not(HAS_WASHED_HANDS_AFTER_TOILET):
             s.say("Why are my hands itching and what are these red dots?")
             s.die("Oh, oh...you are dead.",
-                  "Your last thought as a nasty rash spreads like wildfire across your hands: 'Should’ve listened to Mom...' Her voice echoes one last time: 'DID YOU WASH YOUR HANDS AFTER YOUR TRIP TO THE TOILET?'",
-                  "LivingRoom", "MarkerDoorToGarage")
+                  "Your last thought as a nasty rash spreads like wildfire across your hands: 'Should’ve listened to Mom...' Her voice echoes one last time: 'DID YOU WASH YOUR HANDS AFTER YOUR TRIP TO THE TOILET?' Retry or give up?")
     with s.if_not(PHONE):
         must_check_phone(s)
         s.end()
@@ -118,8 +117,8 @@ def _(s):
           "So, we were at that afterwork party in the moon caves...",
           "Jean-Claude smuggled in some of the intergalactically banned Cosmo-Blue cheese, and we absolutely consumed it.",
           "It was delicious. And smelly. Very, very smelly. Cosmo-Blue was banned after the 2276 incident - the so-called 'Cosmo-Blue Meltdown'.",
-          "Back then, someone dropped a piece of it into a ventilation shaft on Orbital Station E-17 and they had to evacuate the whole place and decontimate it.",
-          "Yesterday, we figured we'd be safe on Moon. Open area, no vents, no problem.",
+          "Back then, someone dropped a piece of it into a ventilation shaft on Orbital Station E-17 and they had to evacuate the whole place and decontaminate it.",
+          "Yesterday, we figured we'd be safe on the Moon. Open area, no vents, no problem.",
           "I remember wanting to save part of my Cosmo-Blue sandwich for breakfast...",
           "...and bringing it home with me. I wanted to store it in the fridge. Yes. That was the plan!",
           "I think...",
@@ -162,7 +161,7 @@ def _(s):
 
 
 living_interact("Lamp", "There's enough light in here, I don't need to turn on this lamp.")
-living_interact("TelevisionRotated", "I can watch TV later once I successfully prevented an intergalactic icident.")
+living_interact("TelevisionRotated", "I can watch TV later once I successfully prevented an intergalactic incident.")
 living_interact("CouchRotated", "No time to rest. Cosmo-Blue, meltdown, problem - remember?")
 living_interact("Bookshelf", "I don't need a book now. I've got to get going!")
 
@@ -244,10 +243,10 @@ def _(s):
               "...IS MISSING!",
               "Where on Earth did I put it?",
               "Or where in space?",
-              "I must have forgotten it on Moon after the party.",
-              "Okay. Don't panic.",
+              "I must have forgotten it on the Moon after the party.",
+              "Okay. Don't panic. I can still have a perfectly fine breakfast WITH my sandwich.",
               "It's the weekend. Orbital Station is practically empty.",
-              "I'll just head up there, take the teleporter to Moon, grab my sandwich, and head back home.",
+              "I'll just head up there, take the teleporter to the Moon, grab my sandwich, and head back home.",
               "In and out. Just a minor delay for my breakfast plans.")
         s.set(TUT)
         s.end()

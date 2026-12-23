@@ -30,4 +30,4 @@ while read -r id name src data; do
          -Ln "build/gen/mg_$id.lbl" "build/gen/mg_$id.o"
     MGS="$MGS build/gen/mg_$id.bin"
 done < build/gen/minigames.txt
-.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS --sfx build/gen/sfx.bin "${CRT_OUT:-build/cosmoblue.crt}"
+.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS --sfx build/gen/sfx.bin --player build/player.spr "${CRT_OUT:-build/cosmoblue.crt}"
