@@ -83,6 +83,9 @@ FULLINV_ITEMS = [
 # flight at once, with the four things the garage asks for in the bar.
 FLIGHT = os.environ.get("FLIGHT") == "1"
 FLIGHT_ITEMS = ["CoffeeMug", "ChuckThePlant1", "Badge", "Towel"]
+# Test build (make aftermoon, #64 to #67): starts in the teleporter room, just back from the Moon, with
+# what everybody has then (AFTER_MOON in scripts/station3.py).
+AFTERMOON = os.environ.get("AFTERMOON") == "1"
 MSG = {
     "goto": "go to {obj}",
     "nothing_here": "I don't see anything interesting here.",
@@ -516,6 +519,25 @@ def play_test_point():
                                  "UninterestingMagazine", "PunchCardTemplate", "PunchCardA38", "Icicle")])
 
 
+def after_moon_start():
+    """make aftermoon: the teleporter room's ENTER event sets the state of AFTER_MOON first, once."""
+    st, S = sys.modules["station3"], sys.modules["state"]
+    done = GAME.flag("AFTER_MOON_SET", "test build only")
+    enter = next(s for ev, _, _, s in st.TELEPORTER.events if ev == cbscript.EV_ENTER)
+    first = cbscript.Script(st.TELEPORTER, enter.label + "_test")
+    c = st.AFTER_MOON
+    with first.if_not(done):
+        for f in [done] + c.flags + [GAME.flags["SEEN_" + r.name] for r in (st.AISLE_F3, st.TELEPORTER)]:
+            first.set(f)
+        for v, x in {**c.vars, S.SAVE_POINT: st.SCIENCE_OPEN.num}.items():
+            first.let(v, x)
+        for i in c.items:
+            first.give(i.name)
+        for i in c.gone:
+            first.take(i.name)
+    enter.code[:0] = first.code
+
+
 def write_save_points(gid, rd, marker_index):
     """build/gen/ChapterCodes.inc for src/minigames/chaptercode.s: the tables of the code
     format and the save points; build/gen/savepoints.json for tools/code_test.py.
@@ -612,6 +634,8 @@ def main():
     if FLIGHT:
         start_items = [next(i.id for i in GAME.items if i.name == n) for n in FLIGHT_ITEMS]
         GAME.vars["FLIGHT_STATUS"].start = GAME.vars["FLIGHT_STATUS"].val("START")
+    if AFTERMOON:
+        after_moon_start()
     if os.environ.get("FULLINV"):
         start_items = [cbscript.item(name, icon).id for name, icon in FULLINV_ITEMS]
 
@@ -1029,7 +1053,7 @@ def main():
     out.append("  .byte " + ", ".join(str(i) for i in [len(start_flags)] + start_flags))
     out.append("start_items:")
     out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
-    out.append(f"quickstart: .byte {int(FLIGHT)}         ; 1: no intro and menu at boot (make flight)")
+    out.append(f"quickstart: .byte {int(FLIGHT or AFTERMOON)}         ; 1: no intro and menu at boot (make flight, aftermoon)")
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
     for m in GAME.minigames:                       # e.g. MG_MENU, started at boot (#17)
@@ -1054,11 +1078,15 @@ def main():
     # A new game starts in the bedroom at its first marker (ingame_main.gd:150 loads
     # HomeOnPlanetEarth/Bedroom; room.gd:211 puts the player at the first Marker2D).
     start_room, start_marker = ("Garage", "MarkerDoorToLivingRoom") if FLIGHT else (START_ROOM_NAME, START_MARKER_NAME)
+    if AFTERMOON:                  # no marker in the original either (moon_teleporter.gd:98): the first one
+        start_room = "SpaceStationTeleporterRoom"
+        start_marker = next(iter(rd[start_room]["markers"]))
     start = room_by_name[start_room]
     out.append(f"START_ROOM = {GAME.rooms.index(start)}")
     out.append(f"START_MARKER = {marker_index(start_room, start_marker)}")
     out.append(f"NUM_FLAGS = {max(1, len(GAME.flags))}")
     out.append(f"NUM_VARS = {max(1, len(GAME.vars))}")
+    out.append(f"PLAYER2_FLAG = {GAME.flags['PLAYER_WEARS_TIN_FOIL_HAT'].num}      ; the player's second set of frames (player_look)")
     out.append("var_init:                  ; start values of the variables (VARS)")
     out.append("  .byte " + ", ".join([str(v.start) for v in GAME.vars.values()] or ["0"]))
     out.append(f"NUM_OBJECT_IDS = {max(gid.values()) + 1}")

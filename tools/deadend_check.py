@@ -17,6 +17,8 @@ snacks before the gummies are already out.
 Checked: the Moon stays in reach from every state; a "My pockets are full." leaves no half change.
 Printed: what can differ once the security lock is open (save point 4) and at the teleport.
 
+From the return from the Moon to the ending: tools/deadend_moon.py.
+
 New rooms or commands: add them to LOCS / F1, OPEN and the moves; an unknown command or flag stops with
 an assert.
 """

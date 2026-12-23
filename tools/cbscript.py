@@ -10,7 +10,7 @@ Example:
 
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
-goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), act(), end(),
+goroom(room, marker), give(item), take(item), put_back(item), pickup(item), active(obj), default(), act(), end(),
 die(title, message, retry=None), halt(text), main_menu(), minigame(game, marker),
 chapter_code(point, marker).
 
@@ -47,7 +47,7 @@ DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SE
 DLG_SEP_CODE = 0xFE
 DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU = range(13, 24)
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU, OP_PUT = range(13, 25)
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -410,6 +410,11 @@ class Script:
     def take(self, item):
         """Owner becomes "gone" (out of the inventory, not back in the room)."""
         self.emit(("b", OP_TAKE), ("item", item))
+
+    def put_back(self, item):
+        """Owner becomes the room: out of the inventory, the object is where it was at first
+        (set_is_in_scene(true) of something picked up, ChompChampVR.gd:18)."""
+        self.emit(("b", OP_PUT), ("item", item))
 
     def clear_inventory(self):
         """Godot's context_menu.clear_inventory(): everything in the bar is gone (as after

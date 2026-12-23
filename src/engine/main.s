@@ -2281,8 +2281,10 @@ load_room:
         lda #0
         sta npc_on              ; ROOMBUF changes: no room code in the IRQ any more
         lda player_ok           ; first room, or a mini-game ran: the player frames again
-        bne :+
-        jsr player_load
+        beq @pl
+        lda plr_set             ; the second set (player_look): back to the first one, which
+        beq :+                  ; player_swap needs; patches_update below loads it again
+@pl:    jsr player_load
         lda #10                 ; as they come from the cartridge (player_swap)
         sta body_top
 :       lda t7
@@ -2710,7 +2712,7 @@ patches_update:
 @end:   lda #1
         sta spr_dirty
         sta npc_dirty
-        rts
+        jmp player_look
 
 ; ptr1 = patch, A = 0 (variant) / 10 (base state)
 apply_patch:
@@ -3362,11 +3364,11 @@ wait_fire:
         sta txt_skip
 @r:     rts
 
-; Sprites 4/5 (the player's body): multicolor, skin and trousers
+; Sprites 4/5 (the player's body): multicolor, skin (or the hat, player_look) and trousers
 player_colors:
         lda #%00110000
         sta $d01c
-        lda #10
+        lda body_top
         sta $d02b
         lda #11
         sta $d02c
@@ -3669,8 +3671,46 @@ player_load:
         ldx #hi_dir-sfx_dir     ; and the engine code above them
         ldy #>HICODE_AT
         jsr load_block
-        inc player_ok           ; 0 -> 1
+        lda #0
+        sta plr_set
+        lda #1
+        sta player_ok
         rts
+
+; The player's second set of frames (#64: the tin foil hat, build/player_hat.spr) while the flag
+; PLAYER2_FLAG is set, else the first one. From patches_update, so on every SET and CLR and
+; on entering a room. In the second set the shared colour is the skin (light red) and the upper body's own
+; one the hat (tools/playerspr.py). Not in a room with a moving character: its colours are fixed there.
+player_look:
+        lda a:FLAGS+PLAYER2_FLAG
+        cmp plr_set
+        beq @r
+        sta plr_set
+        ldx rb_bank             ; load_block changes the place of the current room's block
+        stx fx_rb
+        ldx rb_page
+        stx fx_rb+1
+        ldx #player_dir-sfx_dir
+        tay
+        beq :+
+        ldx #player2_dir-sfx_dir
+:       ldy #>PLRSPR
+        jsr load_block
+        lda fx_rb
+        sta rb_bank
+        lda fx_rb+1
+        sta rb_page
+        jsr compose_player      ; new picture and new colours in the same frame
+        jsr waitframe
+        ldx plr_set
+        lda plr_shared,x
+        sta $d026
+        lda plr_top,x
+        sta body_top
+        jmp player_colors
+@r:     rts
+plr_shared: .byte 8, 10
+plr_top: .byte 10, 14
 
 ; A = sound effect (#71): start it, cut off the one playing; it is fetched from the
 ; cartridge first if it is not in the player's buffer. Only for the main loop.
@@ -3918,6 +3958,7 @@ vm_run:
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
         .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv, op_act, op_menu
+        .word op_put
 
 op_end: sec
         rts
@@ -4025,11 +4066,17 @@ op_give:
         jsr say
         sec
         rts
+; PUT item: out of the bar, the object is back in its room (ChompChampVR.gd:18)
+op_put: lda #OWN_ROOM
+        beq op_take1
 ; TAKE item: out of the bar, the object is gone
 op_take:
+        lda #OWN_GONE
+op_take1:
+        pha
         jsr fetch
         sta itm
-        lda #OWN_GONE
+        pla
         jsr set_owner
         lda itm
         jsr remove_item
@@ -4495,6 +4542,7 @@ room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tool
 mg_dir:  .res NUM_MINIGAMES*2, 0 ; the same per mini-game (#28)
 sfx_dir: .res 4, 0              ; the sound effect block (#71): bank, page, length
 player_dir: .res 4, 0           ; the player sprite frames (#7): the same
+player2_dir: .res 4, 0          ; the second set (#64)
 fx_dir:  .res 4, 0              ; the byte code of all sound effects (#71): the same
 hi_dir:  .res 4, 0              ; the engine code at HICODE_AT: the same
 glob_dir: .res 4, 0             ; the global store: the same
@@ -4502,6 +4550,7 @@ fx_ent:  .res 4, 0              ; sfx_fetch: offsets of the effect and of the ne
 fx_rb:   .res 2, 0              ;    rb_bank/rb_page meanwhile,
 fx_num:  .byte 0                ;    the effect
 mg_cur:  .byte 0                ; the mini-game that is started
+plr_set: .byte 0                ; the set of frames at PLRSPR (player_look)
 player_ok: .byte 0              ; the frames are at PLRSPR (0 at boot and after a mini-game)
 warm:    .byte 0                ; 1: `start` runs again for the main menu (to_menu)
 say_hold: .byte 0               ; say: return with the text shown (op_busy)

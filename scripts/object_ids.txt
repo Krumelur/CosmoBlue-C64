@@ -301,3 +301,6 @@
  298 CrewBathroom/FloodedTile5
  299 RecreationRoom/NasaMedal
  300 Dormitory/JerrickCabinetSleeping
+ 301 ChompChampVR/Pixel
+ 302 ChompChampVR/ExitButton
+ 303 OrbitalInvadersVR/ExitButton

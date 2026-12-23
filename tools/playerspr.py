@@ -7,7 +7,8 @@ Each frame = 4 sprites (64 bytes each):
 Colours: $d025 (bit pair 01) = green shirt, $d026 (11) = orange hair/hands,
 individual (10) = light red skin (top) / dark grey trousers (bottom); outline sprites black.
 
-Writes build/player.spr (raw sprite data), build/player_frames.txt and a preview sheet.
+Writes build/player.spr (raw sprite data), build/player_hat.spr (the same frames with the tin foil
+hat), build/player_frames.txt and preview sheets.
 Usage: playerspr.py <player.png> <out_dir>
 """
 import os
@@ -136,11 +137,13 @@ def main():
     hat(sys.argv[1], out, frames, colors)
 
 
-# Tin foil hat (VR rooms): the torn-open gummy bag on the head (player.tscn,
-# IconGummibearTornOpen). The original is as big as the head; on the C64 it is drawn
-# smaller by hand so it only sits on the hair, with the torn zigzag edge at the bottom.
-# Two hires sprites: black outline and light blue fill. It does not move with the walk
-# cycle. HAT_X/HAT_Y: top left of the hat inside the player's 24x42 double sprite.
+# Tin foil hat (VR rooms, #64): the torn-open gummy bag on the head (player.tscn, IconGummibearTornOpen).
+# A second set of all frames, build/player_hat.spr: player_look in src/engine/main.s loads it instead of
+# player.spr, so furniture hides the hat like the rest of him. An upper body has three colours, and with
+# the hat they are shirt, skin (light red, now the shared colour $d026, so the hands are light red
+# too) and hat (HAT_FILL, the sprite's own colour). The bag is as big as the head in the original, so it
+# covers all the hair here: what the drawing below leaves free takes the colour of the bag.
+# '.' keeps what is there, '#' black outline, 'o' bag, 'x' nothing. HAT_DX: shift per direction (even).
 HAT = """
 ......##......
 .....#oo#.....
@@ -148,41 +151,45 @@ HAT = """
 ...#oooooo#...
 ..#oooooooo#..
 .#oooooooooo#.
-.#o#o#o#o#o##.
+.#oooooooooo#.
 ..#.#.#.#.#...
 """
 HAT_X, HAT_Y, HAT_FILL = 3, 5, 14
-# the head sits further left/right in the side views: x shift per direction
 HAT_DX = {"south": 0, "north": 0, "west": 2, "east": -2}
 
 
+def head_top(img):
+    return next(y for y in range(img.height) if any(img.getpixel((x, y))[3] > 127 for x in range(img.width)))
+
+
 def hat(player_png, out, frames, colors):
-    rows = HAT.strip("\n").split("\n")
-    outline = [[0] * 24 for _ in range(21)]
-    fill = [[0] * 24 for _ in range(21)]
-    for y, r in enumerate(rows):
-        for x, ch in enumerate(r):
-            outline[y][x] = ch == "#"
-            fill[y][x] = ch == "o"
-    with open(os.path.join(out, "hat.spr"), "wb") as f:
-        f.write(sprite_bytes(outline, False) + sprite_bytes(fill, False))
-    # preview: hat on the standing frames of the four directions
-    prev = Image.new("RGB", (4 * 30, 46), PAL[6])     # VR deck floor
-    for n, (name, img) in enumerate(f for f in frames if f[0].endswith("_stop")):
+    art = HAT.strip("\n").split("\n")
+    data, top0 = bytearray(), head_top(next(f for f in frames if f[0] == "south_stop")[1])
+    prev = Image.new("RGB", (5 * 30, 4 * 46), PAL[6])     # VR deck floor
+    for n, (name, img) in enumerate(frames):
         mc, hr = convert_frame(img)
-        p = preview(mc, hr, colors)
-        prev.paste(p.convert("RGB"), (n * 30 + 3, 2), p)
-        dx = HAT_DX[name.split("_")[0]]
-        for y in range(21):
+        for y in range(20, -1, -1):                 # 2 = skin -> shared colour, 3 = hair -> bag,
+            mc[y] = [{2: 3, 3: 3 if y and mc[y - 1][x] == 2 else 2}.get(s, s)    # but not the mouth
+                     for x, s in enumerate(mc[y])]
+        x0, y0 = HAT_X + HAT_DX[name.split("_")[0]], HAT_Y + head_top(img) - top0
+        for y, row in enumerate(art[:-1] if name.startswith("north") else art):     # no edge at the back
+            for x, ch in enumerate(row):
+                if ch != "." and 0 <= y0 + y < 21:
+                    hr[y0 + y][x0 + x] = ch == "#"
+                    if ch == "o":
+                        mc[y0 + y][(x0 + x) // 2] = 2
+        data += sprite_bytes(mc[:21], True) + sprite_bytes(mc[21:], True)
+        data += sprite_bytes(hr[:21], False) + sprite_bytes(hr[21:], False)
+        for y in range(42):
+            pal = {1: PAL[SHIRT], 2: PAL[HAT_FILL if y < 21 else PANTS], 3: PAL[SKIN]}
             for x in range(24):
-                px, py = n * 30 + 3 + HAT_X + dx + x, 2 + HAT_Y + y
-                if 0 <= px < prev.width and 0 <= py < prev.height:
-                    if outline[y][x]:
-                        prev.putpixel((px, py), PAL[0])
-                    elif fill[y][x]:
-                        prev.putpixel((px, py), PAL[HAT_FILL])
-    prev.resize((prev.width * 8, prev.height * 8), Image.NEAREST).save(os.path.join(out, "hat_preview.png"))
-    print("hat: 2 hires sprites, 128 bytes")
+                c = PAL[0] if hr[y][x] else pal.get(mc[y][x // 2])
+                if c:
+                    prev.putpixel((n % 5 * 30 + 3 + x, n // 5 * 46 + 2 + y), c)
+    with open(os.path.join(out, "player_hat.spr"), "wb") as f:
+        f.write(data)
+    prev.resize((prev.width * 5, prev.height * 5), Image.NEAREST).save(os.path.join(out, "hat_preview.png"))
+    print(f"hat: {len(frames)} frames, {len(data)} bytes")
 
 
 if __name__ == "__main__":

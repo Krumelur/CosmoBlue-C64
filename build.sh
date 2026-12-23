@@ -1,7 +1,8 @@
 #!/bin/sh
 # Build the EasyFlash cartridge build/cosmoblue.crt (see tools/make_crt.py), or CRT_OUT.
 # SKIP_TUTORIAL=1: start with the tutorial passed (the dev build, see the Makefile).
-# FLIGHT=1: start right in the asteroid flight (make flight). MGFLAGS: ca65 options for the
+# FLIGHT=1: start right in the asteroid flight (make flight). AFTERMOON=1: start in the teleporter
+# room, back from the Moon (make aftermoon). MGFLAGS: ca65 options for the
 # mini-games, e.g. -D FLIGHT_DEBUG (make flighttest).
 set -e
 cd "$(dirname "$0")"
@@ -33,4 +34,4 @@ while read -r id name src data; do
          -Ln "build/gen/mg_$id.lbl" "build/gen/mg_$id.o"
     MGS="$MGS build/gen/mg_$id.bin"
 done < build/gen/minigames.txt
-.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS --sfx build/gen/sfx.bin --fx build/gen/sfx_data.bin --player build/player.spr --hi build/gen/hicode.bin --global build/gen/global.bin "${CRT_OUT:-build/cosmoblue.crt}"
+.venv/bin/python tools/make_crt.py build/engine.bin build/game.lbl --music build/gen/music.bin build/gen/room_*.bin --mg $MGS --sfx build/gen/sfx.bin --fx build/gen/sfx_data.bin --player build/player.spr --player2 build/player_hat.spr --hi build/gen/hicode.bin --global build/gen/global.bin "${CRT_OUT:-build/cosmoblue.crt}"

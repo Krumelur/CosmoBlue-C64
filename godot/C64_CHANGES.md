@@ -76,4 +76,16 @@ The main aisle and the teleporter (`scenes/rooms/SpaceStationFloor3/`, #52, #55,
 - The original's Quit button is there; RUN/STOP presses it, so the key stands below it.
 - Own wording there: "The joystick allows me to move the crosshair.", "Press fire to start." for "Tap to start.", "RUN/STOP" below "Quit".
 
+The VR deck, its two VR rooms and the crew galley (`scenes/rooms/SpaceStationFloor3/`, #64 to #67, #101):
+
+- Nothing is changed in the scenes, and there is no wording of our own.
+- The tin foil hat is drawn into the player's sprites, in light blue. It covers all his hair, because an upper body has only three colours here, and his hands are light red as long as he wears it.
+- The exit buttons of the VR rooms are clicked where they are seen; the click area of the original lies a little below the picture.
+- The five coffee machines of the original are one object on the C64, with the pictures of the later states on top. So are the texts and what each item does.
+- The sandwich lies on the floor at once instead of falling out of the machine.
+- The fan of the power supply and the smell of the barrel show two pictures in turns, the fan slower than in the original.
+- Sounds that the original plays at the same time are one effect (`CANOPEN`, `EJECT` in `src/sfx/effects.sfx`); the breaking metal is the sound `SNAP`.
+- The crank in the bar is drawn for the C64 (`art/icons/src/icon_crank.txt`).
+- After the phone call the game goes to the main menu until the ending is ported.
+
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

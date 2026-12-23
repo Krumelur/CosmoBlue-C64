@@ -1,11 +1,11 @@
 """Level "SpaceStationFloor3" - the science floor of Orbital Station E-17 (#106).
 Complete: the reception (#53, #100), the security lock (#54, #98) with save point 4, the main aisle
-(#52, #101) and the teleporter with its calibration (#55, #56, #103). The VR deck and the galley, which
-are played after the Moon, are walkable, without puzzles, items and mini-games; see station1.py.
-The VR rooms behind the PixelBridge are not part of it yet.
+(#52, #101), the teleporter with its calibration (#55, #56, #103), and chapter 5, after the return from
+the Moon: the VR deck (#64), the two VR rooms behind its PixelBridge (#65, #66) and the crew galley (#67).
+Open ends: to_the_moon() and the_end(). `make aftermoon` starts at the return (AFTER_MOON).
 give() / pickup() come before anything else changes: a full bar ends the script there.
 """
-from cbscript import room, item, minigame, save_point, option, has, taken, all_
+from cbscript import room, item, minigame, save_point, option, StateChange, has, taken, all_
 from state import (VACUUMBOT_DISABLED, SECRETARY_DISTRACTED, HAS_PRESENTED_PORTRAIT, PUNCHCARD_MACHINE_FIXED,
                    FOUND_OUT_ABOUT_BADGE_NOT_WORKING, A38_STATUS, KNOWS_ABOUT_TRIPLESEC, CONSOLE_KNOWS,
                    CONSOLE_ARE, CONSOLE_OWN, SECURITY_DOOR_OPEN, SCIENCE_CODE_SHOWN, HAS_BELONGINGS,
@@ -13,7 +13,12 @@ from state import (VACUUMBOT_DISABLED, SECRETARY_DISTRACTED, HAS_PRESENTED_PORTR
                    FOUND_RUBBER_BALL, BOOKS_CHECKED, DRANK_COFFEE, JERRICK_SLEEPING, HAS_SEEN_CREW_BATHROOM_MESS,
                    TOILET1_FIXED, TOILET2_FIXED, DRAIN_VISIBLE, DRAIN_CLEANED, CABIN_UNLOCKED, WON_NASA_MEDAL,
                    BIOMETRIC_SCANNER_UNLOCKED, SPACE_STATION_TELEPORTER_STATUS, TELEPORTER_ON,
-                   HAS_SAID_CALIBRATION_SUCCESS_MESSAGE, HAS_SAID_BACK_FROM_MOON_MESSAGE, MOON_HAS_FOUND_NOTE)
+                   HAS_SAID_CALIBRATION_SUCCESS_MESSAGE, HAS_SAID_BACK_FROM_MOON_MESSAGE, MOON_HAS_FOUND_NOTE,
+                   PLAYER_WEARS_TIN_FOIL_HAT, VR_VISIT_COUNTER, GLITCH_FIXED, MACHINE_LID_OPEN, GRINDER_DISABLED,
+                   BARREL_INSTALLED, SANDWICH_EJECTED, POWER_SUPPLY_BROKEN, HAS_CHECKED_RADIOACTIVE_WASTE,
+                   INTAKE_EJECT_COUNTER, HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE, KNOWS_DIP_SWITCH_COMBO,
+                   MOON_HAS_FIXED_TELEPORTER, MOON_DJ_STATUS, MOON_FOUND_CRATER_CRACK, MOON_SAUNA_BLUR_ENABLED,
+                   SAUNA_ROCKS, FUNGUS_IS_ON_CRATER, HAS_EXPLAINED_HIGH_LUNOLOTL)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
@@ -398,10 +403,9 @@ def _(s):                                           # security_lock.gd:64-79 (#9
 
 
 # ---------------------------------------------------------------- main aisle -----------
+CHOMP = room("ChompChampVR", SCENES + "ChompChampVR/ChompChampVR.tscn")     # its script is below
+PIXEL = item("Pixel", "icon_pixel", CHOMP)
 AISLE_F3 = room("MainAisleFloor3", SCENES + "MainAisle/main_aisle_floor3.tscn")
-# The glitched pixel comes from the VR room ChompChampVR, which is not ported yet. With the room, this
-# becomes item("Pixel", "icon_pixel", CHOMP): name and description then come from the scene.
-PIXEL = item("Pixel", "icon_pixel", texts=("pixel", "A glitched pixel."))
 AISLE_F3.visible("BiometricScannerLocked", unless=BIOMETRIC_SCANNER_UNLOCKED)
 AISLE_F3.visible("BiometricScannerUnlocked", when=BIOMETRIC_SCANNER_UNLOCKED)
 
@@ -636,24 +640,126 @@ def _(s):                                           # :81-89
 
 # ---------------------------------------------------------------- VR deck --------------
 VRDECK = room("VRDeck", SCENES + "VRDeck/vrdeck.tscn")
-# LOGIC: vrdeck.gd:13-27,29-36, back from VR with the pixel, the tin foil hat
-# LOGIC: vrdeck.gd:39-47, VRDevice: enter the VR rooms
-# LOGIC: vrdeck.gd:50-58, the empty gummy bag on the device
+HAT = PLAYER_WEARS_TIN_FOIL_HAT                     # the engine draws it (player_look in main.s)
+VRDECK.visible("Terminal", unless=GLITCH_FIXED)
+VRDECK.visible("TerminalFixed", when=GLITCH_FIXED)
+# The scene's own bag is parked outside the room; here it is the item from the Commander's cabin.
+VRDECK.decoration("Zero-GummiesBag")
 
 
 @VRDECK.on_enter
-def _(s):
+def _(s):                                           # vrdeck.gd:7-22
     s.intro("This is the station's VR ('Very Retro') deck, where groundbreaking research is done.")
+    with s.if_(all_(has(PIXEL), HAT)):              # the bag is used up: it left the bar when he put it on
+        s.set(GLITCH_FIXED)
+        s.clr(HAT)
+        s.say("I'm bag! I mean, I'm back! The bag worked! Of course it did. Let's get rid of it.")
+
+
+@VRDECK.on_arrive("DoorToMainAisleFloor3")
+def _(s):                                           # vrdeck.gd:25-32: the hat stays on this floor
+    with s.if_(HAT):
+        s.give(GUMMIES_BAG.name)                    # without its sound, the door follows at once
+        s.clr(HAT)
+    s.default()
+
+
+@VRDECK.on_interact("VRDevice")
+def _(s):                                           # vrdeck.gd:36-41
+    with s.if_(GLITCH_FIXED):
+        s.say("There's currently no glitch to explore.")
+        s.end()
+    s.let(VR_VISIT_COUNTER, 0)
+    s.goroom("ChompChampVR", "DefaultMarker")
+
+
+@VRDECK.on_use(GUMMIES_BAG.name, "VRDevice")
+def _(s):                                           # vrdeck.gd:48-53
+    s.sfx("POP")
+    s.take(GUMMIES_BAG.name)
+    s.set(HAT)
+    s.say("Excellent idea! The aluminum layer in this bag should act as a reflective barrier when in VR space. In theory, this should anchor part of my consciousness to reality and enable me to exit VR land...or make me look ridiculous. Let\u2019s hope it\u2019s the former.")
+
+
+# ---------------------------------------------------------------- the VR rooms ---------
+CHOMP.visible("Pixel", unless=taken(PIXEL))
+
+
+@CHOMP.on_enter
+def _(s):                                           # ChompChampVR.gd:7-26
+    with s.if_(HAT):
+        s.intro("This is the infamous Chomp Champ Arcade VR experience - a true classic in retro gaming!")
+        s.end()
+    with s.if_(VR_VISIT_COUNTER == 1):              # round the loop without the hat: no way out
+        s.inc(VR_VISIT_COUNTER)
+        s.say("D\u00e9j\u00e0-vu, I've been here before. I'm beginning to have a real bad feeling about this.")
+        s.put_back(PIXEL.name)
+        s.die("Lost in VR",
+              "As you travel between the VR experiences, you begin to realize the truth: there is no way to exit. You're entirely immersed in this second reality with no connection to the outside. Perhaps you should have done better research before entering the PixelBridge. Next time, be more careful. For now, stay a while...stay forever. Retry or give up?",
+              retry=("VRDeck", "PlayerDefaultMarker"))
+    s.inc(VR_VISIT_COUNTER)
+    s.say("This is the infamous Chomp Champ Arcade VR experience - a true classic in retro gaming!")
+
+
+@CHOMP.on_interact("Pixel")
+def _(s):
+    s.pickup(PIXEL.name)
+    s.say("Having years of experience with Deluxe Paint IIe, removing this pixel should be a breeze. Done!")
+
+
+@CHOMP.on_interact("ExitButton")
+def _(s):
+    s.sfx("CLICK")
+    s.goroom("OrbitalInvadersVR", "DefaultMarker")
+
+
+INVADERS = room("OrbitalInvadersVR", SCENES + "OrbitalInvadersVR/OribtalInvadersVR.tscn")
+
+
+@INVADERS.on_enter
+def _(s):                                           # OribtalInvadersVR.gd:7
+    s.say("Wow, look at these pixels of the Orbital Invaders\u2122 VR experience. Truly impressive craftsmanship! I can't believe I'm IN the game! Technology can be like magic. But how to get OUT of this VR world?")
+
+
+@INVADERS.on_interact("ExitButton")
+def _(s):                                           # OribtalInvadersVR.gd:13-19
+    s.sfx("CLICK")
+    with s.if_(HAT):
+        s.goroom("VRDeck", "PlayerDefaultMarker")
+        s.end()
+    s.goroom("ChompChampVR", "DefaultMarker")
 
 
 # ---------------------------------------------------------------- crew galley ----------
 GALLEY = room("CrewGalleyRoom", SCENES + "CrewGalley/crew_galley.tscn")
-# LOGIC: crew_galley.gd:8-22, the door back is sealed (own texts) until reception unlocks it.
-#        Open for now.
-# LOGIC: crew_galley.gd:30-36,53-106, cupboard and phone, manual, radioactive waste, the
-#        machine's states, the sandwich
-# LOGIC: crew_galley.gd:40-45, CoffeeMachine: text depends on the manual
-# LOGIC: crew_galley.gd:112-285, items on machine, power supply, barrel and door
+MANUAL = item("Manual", "icon_book", GALLEY)        # these three are parked outside the room in the scene
+PHONE = item("FlipPhone", "icon_phone", GALLEY)
+BARREL = item("IconRadioactiveWaste", "icon_radioactive_waste", GALLEY)
+SANDWICH = item("Sandwich", "icon_sandwich", GALLEY)
+# From the toolbox of the room MoonTeleporter (moon_teleporter.gd:88-91, #58). With that room this becomes
+# item("Crank", "icon_crank", <MoonTeleporter>): name and description then come from the scene.
+CRANK = item("Crank", "icon_crank", texts=("crank", "A sturdy piece of bent metal."))
+
+# The five coffee machines of the original are one object here, with the pictures of the later states over
+# the first one; what it says depends on the flags.
+MACHINE = "CoffeeMachine"
+GALLEY.decoration("CoffeeMachineLidOpen", "CoffeeMachineLidOpenGrinderDisabled",
+                  "CoffeeMachineLidOpenGrinderDisabledHazMat", "CoffeeMachineLidOpenDark")
+GALLEY.visible("CoffeeMachineLidOpen", when=MACHINE_LID_OPEN)
+GALLEY.visible("CoffeeMachineLidOpenGrinderDisabled", when=GRINDER_DISABLED)
+GALLEY.visible("CoffeeMachineLidOpenGrinderDisabledHazMat", when=BARREL_INSTALLED)
+GALLEY.visible("CoffeeMachineLidOpenDark", when=POWER_SUPPLY_BROKEN)
+GALLEY.implies(GRINDER_DISABLED, MACHINE_LID_OPEN)
+GALLEY.implies(BARREL_INSTALLED, MACHINE_LID_OPEN, GRINDER_DISABLED)
+GALLEY.implies(POWER_SUPPLY_BROKEN, MACHINE_LID_OPEN, GRINDER_DISABLED, BARREL_INSTALLED)
+GALLEY.visible("PowerSupply", unless=POWER_SUPPLY_BROKEN)
+GALLEY.visible("PowerSupplyDisabled", when=POWER_SUPPLY_BROKEN)
+GALLEY.visible("StorageShelfWithPhone", unless=taken(PHONE))
+GALLEY.visible("StorageShelf", when=taken(PHONE))
+GALLEY.visible("RadioactiveWaste", unless=HAS_CHECKED_RADIOACTIVE_WASTE)
+GALLEY.visible("Sandwich", when=SANDWICH_EJECTED)
+GALLEY.animate("PowerSupply", ticks=8, unless=POWER_SUPPLY_BROKEN)              # the fan
+GALLEY.animate("RadioactiveWaste", ticks=50, unless=HAS_CHECKED_RADIOACTIVE_WASTE)  # the smell
 
 
 @GALLEY.on_enter
@@ -661,25 +767,281 @@ def _(s):
     s.intro("The Crew Galley. The final frontier. This is where it all comes to an end.")
 
 
+# ---- the door (#101): sealed, the only way out is the phone call
+@GALLEY.on_arrive("DoorToMainAisleFloor3")
+def _(s):                                           # crew_galley.gd:9-10
+    s.act()
+
+
+@GALLEY.on_inspect("DoorToMainAisleFloor3")
+def _(s):
+    s.say("Fantastic - the door is locked. The glitch lasted just long enough to let me in and then reality snapped back. Retro-glitch research clearly has some gaps.")
+
+
+@GALLEY.on_interact("DoorToMainAisleFloor3")
+def _(s):
+    s.say("I cannot open the door with my hands!")
+
+
+def the_end(s):
+    """THE ENDING TAKES OVER HERE: go_to_room_in_other_level("TheEnd", "Kitchen"), crew_galley.gd:130. The
+    kitchen of the ending and the credits are not ported yet, so the game goes back to the main menu.
+    With them this becomes s.goroom(...); nothing else in this file depends on it."""
+    s.main_menu()
+
+
+@GALLEY.on_use(PHONE.name, "DoorToMainAisleFloor3")
+def _(s):                                           # crew_galley.gd:117-142
+    with s.if_(POWER_SUPPLY_BROKEN):
+        s.say("Alright...with the Olivitto down, I have a valid reason to call reception and use my Commander impression again.",
+              "(ROBOT) ORBITAL STATION E-17 RECEPTION. COMMANDER, HOW MAY I ASSIST?",
+              "Emergency protocol verification. The galley reports a critical equipment failure. Unlock the door immediately as per emergency procedure.",
+              "(ROBOT) MALFUNCTION CONFIRMED. EMERGENCY PROTOCOL AUTHORIZED.",
+              "(ROBOT) GALLEY DOOR UNLOCKED. THANK YOU FOR CONDUCTING THIS SYSTEMS CHECK, COMMANDER.",
+              "Excellent. Everything is...'working as expected'. Time to leave.")
+        s.sfx("DOOR")
+        the_end(s)
+        s.end()
+    s.say("I have an idea... I'll call the receptionist and try my Commander impression. It worked before - no reason it shouldn't work now.",
+          "(ROBOT) ORBITAL STATION E-17 RECEPTION. COMMANDER, HOW MAY I ASSIST?",
+          "I'm testing the station's systems. The crew galley is sealed as per weekend-lock protocol. Unlock the door in accordance with emergency procedure.",
+          "(ROBOT) NEGATIVE. ALL GALLEY SYSTEMS REPORT NOMINAL FUNCTION. EMERGENCY PROTOCOL NOT APPLICABLE.",
+          "(ROBOT) FOR YOUR SAFETY, THE DOOR REMAINS SEALED.",
+          "Er...yes. Affirmative. Good work!",
+          "...",
+          "So much for that idea.")
+
+
+# ---- the furniture
+@GALLEY.on_interact("StorageShelfWithPhone")
+def _(s):                                           # crew_galley.gd:27-31
+    s.pickup(PHONE.name)
+    s.active("StorageShelf")
+
+
+@GALLEY.on_interact("Cabinet")
+def _(s):                                           # crew_galley.gd:33-38
+    with s.if_(taken(MANUAL)):
+        s.say("Nothing else in here that helps me with my sandwich challenge.")
+        s.end()
+    s.pickup(MANUAL.name)
+    s.say("I found a maintenance and configuration manual for the Olivitto Model 7000 CPU. Pages full of circuit diagrams, settings etc.")
+
+
 for _obj in ("CoffeeBeans1", "CoffeeBeans2"):
     GALLEY.on_interact(_obj)(lambda s: s.say(
         "This beans container slots into the top of the Olivitto, which then opens it automatically. The installed container is nearly full so no need to replace it."))
 
 
+# ---- the barrel with the sandwich
+@GALLEY.on_interact("RadioactiveWaste")
+def _(s):                                           # crew_galley.gd:52-56
+    s.pickup(BARREL.name)
+    s.set(HAS_CHECKED_RADIOACTIVE_WASTE)
+    s.say("Great. My sandwich is in a HazMat barrel. Completely sealed, made to resist forces I don\u2019t even want to think about. No chance of opening it myself. I'll still take it with me. It's my sandwich after all!")
+
+
+for _it, _text in ((BADGE, "It's MY sandwich. I don't need to identify myself."),
+                   (CRANK, "It\u2019s securely sealed to withstand far more than I can force open."),
+                   (CLIP, "Only MacGyver would be able to open this sealed container with a paperclip.")):
+    GALLEY.on_use(_it.name, "RadioactiveWaste")(lambda s: s.say(_text))    # (runs at once)
+
+
+@GALLEY.on_interact("Sandwich")
+def _(s):                                           # crew_galley.gd:90-92
+    s.pickup(SANDWICH.name)
+    s.clr(SANDWICH_EJECTED)
+    s.say("Reunited at last. After all this, I deserve a peaceful shuttle ride home.")
+
+
+# ---- the power supply
 @GALLEY.on_interact("PowerSupply")
 def _(s):
     s.say("It has no buttons to push.")
 
 
-@GALLEY.on_inspect("CoffeeMachine")
+@GALLEY.on_interact("PowerSupplyDisabled")
 def _(s):
-    # longer than a text of the engine (249 bytes): the original text in two parts
-    s.say("A legendary Olivitto 7000 CPU (Coffee Production Unit). A traditional Italian brand renowned for absurdly over-engineered machines that brew flawless coffee under any gravity.",
-          "It draws an unreasonable amount of power and inspires an almost religious devotion among the station's crew.")
+    s.say("It was easy to break but now I cannot fix it.")
 
 
-@GALLEY.on_inspect("RadioactiveWaste")
+@GALLEY.on_use(CRANK.name, "PowerSupply")
+def _(s):                                           # crew_galley.gd:144-156
+    with s.if_not(has(SANDWICH)):
+        s.say("If I jam the metal crank into the power supply it will almost certainly break. I really shouldn\u2019t do that. Not right now, at least.")
+        s.end()
+    s.sfx("SNAP")
+    s.take(CRANK.name)
+    s.set(POWER_SUPPLY_BROKEN)
+    s.active("PowerSupplyDisabled")
+    s.say("Alright...here goes nothing. I jam the crank into the power supply - and the fan seizes with a horrible screech. Great. It\u2019s definitely broken now.")
+
+
+# ---- the coffee machine
+def machine(s, closed, lid_open, grinder_off, barrel, dark):
+    """What the machine does in each of its five states: a text, a function(s), or None for the default."""
+    def do(what):
+        if what is None:
+            s.default()
+        elif callable(what):
+            what(s)
+        else:
+            s.say(what)
+        s.end()
+    for flag, what in ((POWER_SUPPLY_BROKEN, dark), (BARREL_INSTALLED, barrel), (GRINDER_DISABLED, grinder_off),
+                       (MACHINE_LID_OPEN, lid_open)):
+        with s.if_(flag):
+            do(what)
+    do(closed)
+
+
+@GALLEY.on_inspect(MACHINE)
+def _(s):                                           # the texts of the five objects in the scene
+    machine(s, None,
+            "The Olivitto CPU with its inspection lid opened. A tiny bank of DIP switches is now exposed, along with more circuitry than any coffee machine should reasonably contain.",
+            "The Olivitto is now in maintenance configuration with its grinder disabled. A warning icon is being displayed and a button 'Purge Bean Intake'.",
+            "The Olivitto is in maintenance configuration with its grinder disabled and the sandwich container installed.",
+            "The machine went dark the moment I jammed the crank into the power supply's fan. Wasn't me.")
+
+
+def coffee(s):                                      # crew_galley.gd:40-44
+    with s.if_(has(MANUAL)):
+        s.say("Instead of making coffee I should go and check if the manual I found can help me get my sandwich.")
+        s.end()
+    s.say("Coffee can wait. Once I have my sandwich safely back home, then we celebrate with a cup.")
+
+
+def purge(s):                                       # crew_galley.gd:61-88
+    with s.if_(INTAKE_EJECT_COUNTER >= 3):
+        s.say("I have my sandwich back already!")
+        s.end()
+    s.inc(INTAKE_EJECT_COUNTER)
+    with s.if_(INTAKE_EJECT_COUNTER == 1):
+        s.sfx("CLICK")
+        s.say("I press the button to eject the intake buffer contents. The Olivitto grunts, sputters...and then does absolutely nothing.")
+        s.end()
+    with s.if_(INTAKE_EJECT_COUNTER == 2):
+        s.sfx("CLICK")
+        s.say("I press it again. The machine makes a strange...noise. Hard to tell if that\u2019s good or bad.")
+        s.end()
+    s.sfx("EJECT")
+    s.set(SANDWICH_EJECTED)
+    s.say("Okay...last try. Push the button...the machine coughs, wheezes - then something shoots out of the buffer exhaust. My sandwich! VICTORY!")
+
+
+@GALLEY.on_interact(MACHINE)
 def _(s):
-    # longer than a text of the engine (249 bytes): the original text in two parts
-    s.say("A sealed transport barrel for hazardous materials. The event crew must've dropped my sandwich in here after the smell set them off.",
-          "Jean-Claude would scream 'sacre Cosmo-Bleu!' if he saw his precious cheese treated like this. But even through the seals, the aroma refuses to be ignored.")
+    machine(s, coffee, None, "I don't need to clear out the bean intake buffer. At least not yet.", purge,
+            "The machine went dark. There's nothing I can do now.")
+
+
+DARK = "This machine won't do anything until the power supply gets fixed."     # any item, crew_galley.gd:109-111
+
+
+@GALLEY.on_use(obj=MACHINE)                         # every item without a line of its own
+def _(s):
+    machine(s, None, None, None, None, DARK)
+
+
+def open_lid(s):                                    # crew_galley.gd:219-229
+    with s.if_not(has(MANUAL)):
+        s.say("There is no reader for the badge on this machine.")
+        s.end()
+    s.sfx("POP")
+    s.set(MACHINE_LID_OPEN)
+    s.say("The manual states that there's an inspection lid on the right hand side of the machine. Ah, yes. The badge is just strong enough to turn those plastic screws. The lid opens...and hello, a set of DIP switches!")
+
+
+@GALLEY.on_use(BADGE.name, MACHINE)
+def _(s):
+    machine(s, open_lid, "The inspection lid is already open.",
+            "The inspection lid is already open and the grinder is disabled.",
+            "I show the machine my badge and ask it to return my sandwich but it won't comply.", DARK)
+
+
+def dip_switches(s):                                # crew_galley.gd:256-271
+    with s.if_not(KNOWS_DIP_SWITCH_COMBO):
+        s.say("Randomly setting the DIP switches won\u2019t get me anywhere.")
+        s.end()
+    s.sfx("CLICK")
+    s.set(GRINDER_DISABLED)
+    s.say("Who said Clippy would be an annoying sidekick? He's perfect for these tiny switches.",
+          "Grinder disabled. The Olivitto has dropped into maintenance mode.",
+          "It shows a message that the grinder is disabled and offers a new option: 'Purge Bean Intake'.",
+          "In maintenance mode that clears the beans it has already pulled in for the next brew.")
+
+
+@GALLEY.on_use(CLIP.name, MACHINE)
+def _(s):
+    machine(s, "There's nothing here that would need to be clipped.", dip_switches,
+            "I've successfully disabled the grinder and I don't want to mess up the DIP switches now.",
+            "Clippy, can you make the machine return my sandwich?", DARK)
+
+
+@GALLEY.on_use(CRANK.name, MACHINE)
+def _(s):
+    machine(s, "Beat the Olivitto with a metal crank? Nope. This is a peaceful game!",
+            "That crank is way too big to manage the tiny DIP switches.",
+            "I swing the crank in front of the Olivitto but it seems unimpressed.",
+            "The machine does not see my heavy metal crank as a threat to itself. And it's right.", DARK)
+
+
+def read_manual(s):                                 # crew_galley.gd:249-254
+    with s.if_(all_(HAS_CHECKED_RADIOACTIVE_WASTE, HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE)):
+        s.set(KNOWS_DIP_SWITCH_COMBO)
+        s.say("Let's see...here...this paragraph sounds interesting. It mentions the DIP switches and the grinder: 'To disable the Olivitto 7000 grinder, unlock the inspection lid and set switches 1, 4, and 256 to ON.' That\u2019s the combination. Now I just need something small to flip them into place.")
+        s.end()
+    s.say("The manual describes lots of procedures and settings. I'm not sure what exactly I should look for.")
+
+
+@GALLEY.on_use(MANUAL.name, MACHINE)
+def _(s):
+    machine(s, "The manual describes the internals. I actually need to see the internals to use it. There's an inspection lid on the machine, secured with plastic screws.",
+            read_manual, "I have already modified the machine's settings.",
+            "Unfortunately, the manual doesn't contain a section about retrieving smelly sandwiches from the machine.", DARK)
+
+
+HOTLINE = "I could try and call the Olivitto support hotline but they've been out of business for years."
+
+
+@GALLEY.on_use(PHONE.name, MACHINE)
+def _(s):
+    machine(s, HOTLINE, HOTLINE, "I don't know the coffee machine's phone number. We're not that intimate yet.",
+            "I'm taking a selfie of myself looking depressed because my sandwich is locked into an old coffee machine.", DARK)
+
+
+def funny_thought(s):                               # crew_galley.gd:182-200
+    s.set(HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE)
+    s.say("Hmm...the diameter of the HazMat container matches the dimensions of the bean hopper.",
+          "Funny thought: what if someone installed a barrel of radioactive waste into a coffee machine? Hahaha...",
+          "Wait - could the Olivitto actually open a HazMat container? It is a sturdy, solid Italian brand after all.",
+          "But even if it could, it would grind my sandwich into Cosmo-Blue powder instantly.",
+          "So...better not.")
+
+
+def install_barrel(s):                              # crew_galley.gd:166-180
+    s.sfx("CANOPEN")                                # Pop and OpenCan at once there
+    s.take(BARREL.name)
+    s.set(BARREL_INSTALLED)
+    s.say("The barrel slides perfectly into the Olivitto\u2019s bean-hopper slot.",
+          "A sharp screech echoes through the galley - it actually managed to crack the seal open!",
+          "And the grinder stays silent. Excellent.",
+          "But...where\u2019s my sandwich? Did I really think this all the way through?")
+
+
+@GALLEY.on_use(BARREL.name, MACHINE)
+def _(s):
+    machine(s, funny_thought, funny_thought, install_barrel, None, DARK)
+
+
+# ---------------------------------------------------------------- back from the Moon ---
+# What everybody has at the return (make aftermoon and make deadends start from it; docs/GAME_STATE.md). The Moon
+# uses up the towel (it cools the teleporter), the uniform (the D.J.'s antenna) and the glass (the steam):
+# the Lunolotl lets nobody get to the slush for the towel before the steam. The crank comes from there.
+_P4 = SCIENCE_OPEN.change
+AFTER_MOON = StateChange(
+    flags=_P4.flags + [TELEPORTER_ON, HAS_SAID_CALIBRATION_SUCCESS_MESSAGE, MOON_HAS_FOUND_NOTE, MOON_HAS_FIXED_TELEPORTER,
+                       MOON_FOUND_CRATER_CRACK, MOON_SAUNA_BLUR_ENABLED, FUNGUS_IS_ON_CRATER, HAS_EXPLAINED_HIGH_LUNOLOTL],
+    vars={**_P4.vars, STATUS: "SUCCESS", MOON_DJ_STATUS: "ENABLED_MAX_VOLUME", SAUNA_ROCKS: 4},
+    items=[BADGE, CLIP, GUMMIES_BAG, CRANK],
+    gone=_P4.gone + [TOWEL, UNIFORM, EMPTY_GLASS, FULL_GLASS])

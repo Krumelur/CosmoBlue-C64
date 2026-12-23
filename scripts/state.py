@@ -112,6 +112,14 @@ SPACE_STATION_TELEPORTER_STATUS = var("SPACE_STATION_TELEPORTER_STATUS", "NONE",
 TELEPORTER_ON = flag("TELEPORTER_ON", "SpaceStationFloor3/SpaceStationTeleporter/space_station_teleporter.gd:55-63,69-77: MainSwitchOn and TeleporterOn in the scene")
 HAS_SAID_CALIBRATION_SUCCESS_MESSAGE = flag("HAS_SAID_CALIBRATION_SUCCESS_MESSAGE", "room SpaceStationFloor3/SpaceStationTeleporter/space_station_teleporter.gd:11,13,73")
 HAS_SAID_BACK_FROM_MOON_MESSAGE = flag("HAS_SAID_BACK_FROM_MOON_MESSAGE", "room space_station_teleporter.gd:16,18")
+GLITCH_FIXED = flag("GLITCH_FIXED", "SpaceStationFloor3/VRDeck/vrdeck.gd:15-16: TerminalFixed in the scene, back from VR with the pixel")
+# crew galley: the original swaps five coffee machines, two power supplies (set_is_in_scene); the machine's states
+# follow each other in this order and never go back
+MACHINE_LID_OPEN = flag("MACHINE_LID_OPEN", "SpaceStationFloor3/CrewGalley/crew_galley.gd:224-225: CoffeeMachineLidOpen")
+GRINDER_DISABLED = flag("GRINDER_DISABLED", "crew_galley.gd:267-268: CoffeeMachineLidOpenGrinderDisabled")
+BARREL_INSTALLED = flag("BARREL_INSTALLED", "crew_galley.gd:167-168: CoffeeMachineLidOpenGrinderDisabledHazMat")
+SANDWICH_EJECTED = flag("SANDWICH_EJECTED", "crew_galley.gd:70: Sandwich in the scene, until it is picked up")
+POWER_SUPPLY_BROKEN = flag("POWER_SUPPLY_BROKEN", "crew_galley.gd:142-146: PowerSupplyDisabled and CoffeeMachineLidOpenDark; read :118")
 HAS_CHECKED_RADIOACTIVE_WASTE = flag("HAS_CHECKED_RADIOACTIVE_WASTE", "room SpaceStationFloor3/CrewGalley/crew_galley.gd:49,251")
 INTAKE_EJECT_COUNTER = var("INTAKE_EJECT_COUNTER", note="room crew_galley.gd:55,83 (counter)")
 HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE = flag("HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE", "room crew_galley.gd:189,199,251")

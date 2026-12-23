@@ -148,7 +148,7 @@ Numbers 1 to 4 exist. The others are planned; each is declared when its rooms ar
 | 3 | Power restored: main aisle of floor 1, at the door to the power core | `POWER_CORE_FIXED`, `REACTOR1_ACTIVE`, `REACTOR3_ACTIVE`, `HAS_CLONED_CHUCK`, `HAS_BELONGINGS`, `POWER_CODE_SHOWN`; mug, badge and towel in the bar; Chuck and the clone are "gone" (in the reactors). Option 1: `VACUUMBOT_DISABLED`, option 2: `FOUND_RUBBER_BALL`, see below. |
 | 4 | Science section open: main aisle of floor 3, at the door of the security lock | Everything of floors 1 and 2, the reception and the lock is done; the list is in `scripts/station3.py` (`SCIENCE_OPEN`). In the bar: badge, towel, paperclip, uniform, the empty Zero-Gummies bag and a glass. Option 1: the glass is full, see below. |
 | – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |
-| – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip** until the sandwich is recovered. |
+| – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip**, the gummy bag, the badge and the crank, see [After the Moon](#after-the-moon). |
 
 What can differ between players at save point 3: whether the cleaning bot is disabled, and whether the rubber ball is taken. Everything else is the same. The power needs Chuck, Chuck comes only with the other three things from the shuttle, and no room of floor 1 uses up the mug, the badge or the towel. Two more things are possible before the power is back, because the elevator is not needed for them. Each is an option, with 0 = not done, so the code without options stays the same (`CT5P YK2L`):
 
@@ -176,6 +176,20 @@ What a player has at the moment of "Moon, here I come!", from the same search. T
 - Between save point 4 and the teleport lie only the aisle and the calibration. A save point for the Moon needs the same single option, the full glass.
 
 After the Moon (`MOON_HAS_FOUND_NOTE`) the aisle does not let the player back into the security lock, and its other doors open; the galley also needs `BIOMETRIC_SCANNER_UNLOCKED`, which the glitched pixel from the VR rooms sets.
+
+### After the Moon
+
+What a player has at the return, `AFTER_MOON` in `scripts/station3.py`. `make aftermoon` builds a cartridge that starts there, and [tools/deadend_moon.py](../tools/deadend_moon.py) (part of `make deadends`) searches every order of actions from there to the ending:
+
+- In the bar: badge, **paperclip**, the empty **gummy bag** (the tin foil hat) and the **crank** from the toolbox in the Moon's teleporter room. All four are needed. The Moon uses up the towel, the uniform and the glass.
+- A player may bring more that nothing needs any longer: a spare rock from the crater or an icicle.
+- 120 states, the ending stays in reach from every one of them. At most 6 items are in the bar at once, so 6 places are free for such extras.
+- The galley is a one-way street, as in the original: its door only opens for the phone call at the end. Everything else that is needed there lies in the galley.
+- Lost in the VR rooms without the hat, Retry goes to the VR deck and the glitched pixel is back in its place (`put_back`).
+
+The flags `GLITCH_FIXED`, `MACHINE_LID_OPEN`, `GRINDER_DISABLED`, `BARREL_INSTALLED`, `SANDWICH_EJECTED` and `POWER_SUPPLY_BROKEN` replace pairs of objects that the original shows and hides. The ending (`the_end` in `scripts/station3.py`) goes back to the main menu until the kitchen of chapter 6 is ported.
+
+A save point "Back on the station" can stand in the teleporter room with exactly the state of `AFTER_MOON` and needs no option, as far as the original's Moon shows; check that again when the Moon is ported.
 
 The conditions of #104 come from Godot 1.2.0 ([#90](https://github.com/Krumelur/CosmoBlue-C64/issues/90)), which closed these dead ends.
 

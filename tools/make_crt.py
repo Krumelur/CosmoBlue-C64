@@ -2,7 +2,7 @@
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
   make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>]
-              [--sfx <sound effect player>] [--fx <sound effects>] [--player <player.spr>] [--hi <engine code at $9700>] [--global <global store>] <out.crt>
+              [--sfx <sound effect player>] [--fx <sound effects>] [--player <player.spr>] [--player2 <player_hat.spr>] [--hi <engine code at $9700>] [--global <global store>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
@@ -16,10 +16,10 @@ Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode
                  The mini-game blocks (#28) follow the rooms in the same way; their
                  places go into the engine's mg_dir.
                  The sound effect player (#71, src/sfx/player.s), the effects (sfx_data.bin,
-                 fetched one by one) and the player sprite frames (#7, build/player.spr) come
+                 fetched one by one) and the player sprite frames (#7, build/player.spr; #64, player_hat.spr) come
                  last, then the engine code at $9700 and the global store (item tiles, global
                  texts); their places and lengths go into the engine's sfx_dir, fx_dir,
-                 player_dir, hi_dir and glob_dir.
+                 player_dir, player2_dir, hi_dir and glob_dir.
 
 Prints how much RAM is free between the engine and the room buffer ($4000).
 """
@@ -88,7 +88,7 @@ def main():
         music = open(blocks[i + 1], "rb").read()
         del blocks[i:i + 2]
     fixed = []                              # blocks the engine copies to a fixed address
-    for opt, lab, what in (("--sfx", "sfx_dir", "sound effect player"), ("--fx", "fx_dir", "sound effects"), ("--player", "player_dir", "player sprites"), ("--hi", "hi_dir", "engine code at $9700"),
+    for opt, lab, what in (("--sfx", "sfx_dir", "sound effect player"), ("--fx", "fx_dir", "sound effects"), ("--player", "player_dir", "player sprites"), ("--player2", "player2_dir", "player with the hat"), ("--hi", "hi_dir", "engine code at $9700"),
                            ("--global", "glob_dir", "global store")):
         if opt in blocks:
             i = blocks.index(opt)

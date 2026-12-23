@@ -326,3 +326,36 @@ effect TRACKING         # TeleporterTracking.ogg, 1.5 s, a steady tone while the
     off 6
   end
 end
+
+effect POP              # pop.ogg (silent here): a short hollow plop. The bag on the head (vrdeck.gd:51), the
+  env 0 4 0 0           # inspection lid of the coffee machine (crew_galley.gd:221)
+  tri 260hz 4 to=900hz
+  off 5
+end
+
+effect CANOPEN          # Pop and CanOpener.ogg at once (crew_galley.gd:171-172): the barrel drops into its
+  env 0 5 0 0           # place, then a metal screech while the machine cracks the seal, and a hiss
+  tri 130hz 5 to=70hz
+  off 6
+  env 2 0 7 3
+  pulse 1250hz 16 to=2300hz arp=saw:930hz pw=$0300 jitter=$0100
+  pulse 2300hz 8 to=1700hz arp=saw:1100hz jitter=$0100
+  noise $c000 5 to=$9000
+  off 10
+end
+
+effect EJECT            # Click and Eject.ogg (crew_galley.gd:75-76): the button, the machine coughs twice,
+  env 0 2 0 0           # then something shoots out
+  noise $7000 1
+  pulse 1800hz 2 pw=$0800
+  off 4
+  env 1 0 8 2
+  repeat 2
+    noise $1400 5 arp=saw:70hz jitter=$0700
+    off 5
+  end
+  env 0 6 0 2
+  noise $4000 3 to=$a000
+  tri 300hz 9 to=1500hz
+  off 8
+end

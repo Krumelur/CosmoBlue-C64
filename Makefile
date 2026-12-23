@@ -13,6 +13,8 @@
 #   make sfx        the sound effects as build/cosmoblue_sfx.sid (sfx-mp3: record it)
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #   make flight     test build that starts right in the asteroid flight (flight-game, flight-deploy)
+#   make aftermoon  test build that starts back from the Moon (aftermoon-game, aftermoon-deploy)
+#   make aftermoontest  automated test of that part in VICE, less than two minutes (tools/aftermoon_test.py)
 #   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
@@ -44,6 +46,7 @@ setup:
 	python3 -m venv .venv
 	$(PY) -m pip install -q -r requirements.txt
 
+# (and build/player_hat.spr)
 build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
@@ -86,6 +89,25 @@ flight-game: flight
 flight-deploy: flight
 	tools/c64u.sh crt $(FLIGHT_CRT)
 
+# Test build for the end of the station (#64 to #67): starts in the teleporter room, back from the Moon,
+# as build/cosmoblue_aftermoon.crt.
+AFTERMOON_CRT = build/cosmoblue_aftermoon.crt
+aftermoon: build/player.spr
+	AFTERMOON=1 CRT_OUT=$(AFTERMOON_CRT) ./build.sh
+	rm -f $(CRT) $(DEV_CRT)     # build/gen is the test build's now
+
+aftermoon-game: aftermoon
+	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(AFTERMOON_CRT) &
+
+aftermoon-deploy: aftermoon
+	tools/c64u.sh crt $(AFTERMOON_CRT)
+
+# The way from the return to the ending in four VICEs at once (tools/aftermoon_test.py, less than two
+# minutes), screenshots build/am_*.png. AM_PORT: the first of four monitor ports.
+AM_PORT ?= 6580
+aftermoontest: aftermoon
+	$(PY) tools/aftermoon_test.py all $(AM_PORT)
+
 # Plays the flight in VICE: introduction, hits, death, Retry, Give up, arrival; measures
 # the frame time (screenshots build/fl_*.png)
 flighttest:
@@ -95,6 +117,8 @@ flighttest:
 
 gametest: $(CRT)
 	$(PY) tools/story_test.py
+	$(MAKE) aftermoontest       # the part after the Moon, on its own cartridge until the Moon is ported
+	$(MAKE) $(CRT)
 
 # Script VM test of the game-state commands (#9): flags, variables, has/taken, all_/any_
 vmtest: $(CRT)
@@ -107,6 +131,7 @@ codetest: $(CRT)
 
 deadends:
 	$(PY) tools/deadend_check.py
+	$(PY) tools/deadend_moon.py
 
 codevicetest:
 	CODETEST=1 CRT_OUT=build/cosmoblue_codetest.crt ./build.sh
@@ -133,7 +158,7 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest
+.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest aftermoon aftermoon-game aftermoon-deploy aftermoontest
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune

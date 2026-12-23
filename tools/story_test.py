@@ -1,5 +1,6 @@
 """Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
-office, garage, hangar, the whole station up to the trip to the Moon) with the controls of #86: hand or item first, then the object."""
+office, garage, hangar, the whole station up to the trip to the Moon) with the controls of #86: hand or item first, then the object.
+The part after the return from the Moon (VR deck, galley, ending) is tools/aftermoon_test.py; make gametest runs both."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -737,4 +738,5 @@ click_obj(v, TP, "MainSwitchOff", use=0)
 click_obj(v, TP, "TeleporterOn", use=0, tag="moon_here_i_come")
 v.wait(5)
 shot(v, "back_to_menu")                                                  # until the Moon is ported
+# From the return to the ending: tools/aftermoon_test.py, with the cartridge of make aftermoon.
 v.quit()
