@@ -1,17 +1,26 @@
 """Level "SpaceStationFloor2" - the crew floor of Orbital Station E-17 (#106).
-Walkable and connected (#106); of the puzzles only the magazines from the bookshelf in the
-recreation room (#43) are here so far, see station1.py.
+Complete: the magazines from the bookshelf in the recreation room (#43, see station1.py) and the
+third puzzle chain: the empty glass and the lever in the medical bay (#48), icicle, snacks and
+Space Cola in the mess hall (#49), Jerrick and the "P\u00fcmpel 3000" in the dormitory (#45), the
+hot water, the toilets and the drain in the crew bathroom (#46, #47, #96).
+What is missing elsewhere is marked "# LOGIC:", as in station1.py.
 The closet has no door in the original (ROOMS.md) and is left out.
+give() / pickup() come first in a script: with a full bar they end it ("My pockets are full."),
+and nothing may have changed by then.
 """
-from cbscript import room, item, has
-from state import BOOKS_CHECKED
+from cbscript import room, item, has, taken, all_
+from state import (BOOKS_CHECKED, ICICLE_MELT_COUNT, SNACK_INDEX, DRANK_COFFEE, JERRICK_SLEEPING,
+                   BALL_HALVES_ON_FLOOR, HAS_SEEN_CREW_BATHROOM_MESS, TOILET1_FIXED, TOILET2_FIXED,
+                   DRAIN_VISIBLE, DRAIN_CLEANED)
+from home import MUG
+from bathroom import TOWEL
+from station1 import RUBBER_BALL
 
 SCENES = "res://scenes/rooms/SpaceStationFloor2/"
 
 
 # ---------------------------------------------------------------- main aisle, lift -----
 AISLE_F2 = room("MainAisleFloor2", SCENES + "MainAisle/main_aisle_floor2.tscn")
-# LOGIC: main_aisle_floor2.gd:3, ICICLE_MELT_COUNT counts down on every visit (room.gd:68-84)
 # LOGIC: main_aisle_floor2.gd:7-32, the commander's cabin is locked until the paperclip
 #        pressed RESET (CABIN_UNLOCKED); it has its own texts while locked. Open for now.
 
@@ -27,18 +36,76 @@ def _(s):
     s.goroom("Reception", "MarkerElevator")
 
 
+# ---------------------------------------------------------------- mess hall ------------
+MESS = room("MessHall", SCENES + "MessHall/mess_hall.tscn")
+
+# All parked outside the room in the scene
+ICICLE = item("Icicle", "icon_icicle", MESS)
+ZERO_GUMMIES = item("ZeroGummies", "icon_gummibear", MESS, obj="Zero-Gummies")
+FULL_GLASS = item("GlassOfSpaceCola", "icon_glass_full", MESS)
+
+
+@MESS.on_interact("Fridge")
+def _(s):                                           # mess_hall.gd:26-33
+    with s.if_(has(ICICLE)):
+        s.say("I'm already carrying an icicle with me and I don't have a freezer in my inventory.")
+        s.end()
+    s.give(ICICLE.name)
+    s.sfx("ICE")
+    s.let(ICICLE_MELT_COUNT, 3)
+    s.say("Crack - that's a lovely icicle we have here.")
+
+
+def check_icicle(s):
+    """The original's check_icicle_melting() (room.gd:105-122). Not every room change counts:
+    the original calls it on entering this aisle and the reception, and at the DOWN button here.
+    When the icicle melts, the script ends: the reception says its introduction the next time,
+    and the button has to be pressed again. Must not follow a mini-game or a chapter page in the
+    same room: ENTER runs again after those and would count twice."""
+    with s.if_(has(ICICLE)):
+        s.dec(ICICLE_MELT_COUNT)
+        with s.if_(ICICLE_MELT_COUNT == 0):
+            s.take(ICICLE.name)
+            s.sfx("DRIP")
+            s.say("Why am I leaking? And where did the icicle go?")
+            s.end()
+
+
+@AISLE_F2.on_enter
+def _(s):                                           # main_aisle_floor2.gd:5-6
+    check_icicle(s)
+
+
 @AISLE_F2.on_interact("ElevatorButtonDown")
 def _(s):
-    # LOGIC: main_aisle_floor2.gd:47-52, a melting icicle first: press the button again
+    check_icicle(s)                                 # main_aisle_floor2.gd:60-64
     s.sfx("CLICK")
     s.goroom("MainAisleFloor1", "MarkerElevator")
 
 
-# ---------------------------------------------------------------- mess hall ------------
-MESS = room("MessHall", SCENES + "MessHall/mess_hall.tscn")
-# LOGIC: mess_hall.gd:26-31, Fridge: the icicle (ICICLE_MELT_COUNT)
-# LOGIC: mess_hall.gd:33-49, VendingMachine: seven snacks, the last are the Zero-Gummies
-# LOGIC: mess_hall.gd:60-70, magazine on the fridge, empty glass into the dispenser
+SNACKS = (
+    "Moon Bites\u2122: Lunar-inspired crunch with a tangy cheese dusting.",
+    "Kinamo Bars: The only snack with patented anti-gravity caramel and a vacuum-sealed chocolate layer.",
+    "Nebula Noodles (Instant Edition): Just add water - or tears of frustration - and enjoy a steaming bowl of space-grade ramen.",
+    "Stellar Sticks: Salty pretzel rods fortified with \u2018essential cosmic minerals\u2019 (whatever that means).",
+    "Quasar Crunchies: Sweet, spicy, and slightly radioactive. Handle with care!",
+    "Plasma Puffs: Crispy, spicy, and guaranteed to ignite your taste buds (literally).")
+
+
+@MESS.on_interact("VendingMachine")
+def _(s):                                           # mess_hall.gd:35-52
+    with s.if_(taken(ZERO_GUMMIES)):
+        s.say("I have already taken the Zero-Gummies.")
+        s.end()
+    for n, snack in enumerate(SNACKS):
+        with s.if_(SNACK_INDEX == n):
+            s.sfx("CLICK")
+            s.inc(SNACK_INDEX)
+            s.say(snack + " - Delicious, but I'm not hungry right now.")
+            s.end()
+    s.give(ZERO_GUMMIES.name)
+    s.sfx("VENDING")
+    s.say("Zero-Gummies\u2122: Your soft and stretchy zero-gravity snack. Warning: For consumption in the vacuum of space only! Hardens on contact with air! - That sounds like a good dessert. Let me get one of these.")
 
 
 @MESS.on_interact("SpaceColaDispenser")
@@ -48,10 +115,65 @@ def _(s):
 
 # ---------------------------------------------------------------- medical bay ----------
 MEDICAL = room("MedicalBay", SCENES + "MedicalBay/medical_bay.tscn")
-# LOGIC: medical_bay.gd:23-28, MedicalEquipment: take an empty glass
-# LOGIC: medical_bay.gd:30-39,52-56, Lever: stuck until DRANK_COFFEE, then it snaps (LeverArm)
 # The glass is parked outside the room in the scene (an item for the inventory).
 MEDICAL.hidden("EmptyGlass")
+EMPTY_GLASS = item("EmptyGlass", "icon_glass", MEDICAL)
+LEVER_ARM = item("LeverArm", "icon_lever_arm", MEDICAL)
+# The lever arm leaves the room exactly when the lever snaps.
+MEDICAL.visible("Lever", unless=taken(LEVER_ARM))
+MEDICAL.visible("LeverBroken", when=taken(LEVER_ARM))
+
+
+@MESS.on_use("RetroMagazine", "Fridge")
+def _(s):
+    s.say("Retro games are already super cool. I don't need to chill it.")
+
+
+# As often as the player likes: the drain gives the empty glass back.
+@MESS.on_use(EMPTY_GLASS.name, "SpaceColaDispenser")
+def _(s):                                           # mess_hall.gd:65-69
+    s.take(EMPTY_GLASS.name)
+    s.give(FULL_GLASS.name)
+    s.sfx("FILL")
+    s.say("Bubbly.")
+
+
+@MEDICAL.on_interact("MedicalEquipment")
+def _(s):                                           # medical_bay.gd:23-28
+    with s.if_(taken(EMPTY_GLASS)):
+        s.say("I don't need anything else.")
+        s.end()
+    s.pickup(EMPTY_GLASS.name)
+    s.say("I'm taking one of the glasses.")
+
+
+@MEDICAL.on_interact("Lever")
+def _(s):                                           # medical_bay.gd:30-39
+    with s.if_not(DRANK_COFFEE):
+        s.say("Hmmmmpf! And of course, it\u2019s stuck - or I'm not strong enough. That's what happens when I don't get my coffee!")
+        s.end()
+    s.give(LEVER_ARM.name)
+    s.active("LeverBroken")
+    s.sfx("SNAP")
+    s.say("Now let's see if that lever will move...It moved. Actually, it snapped.")
+
+
+@MEDICAL.on_interact("LeverBroken")
+def _(s):
+    s.say("I cannot operate it. It's snapped.")
+
+
+@MEDICAL.on_use(LEVER_ARM.name, "LeverBroken")
+def _(s):
+    s.say("I cannot put it back. It snapped.")
+
+
+@MEDICAL.on_use(MUG.name, "Lever")
+def _(s):                                           # medical_bay.gd:52-56
+    s.sfx("DRINK")
+    s.take(MUG.name)
+    s.set(DRANK_COFFEE)
+    s.say("Aah! Feeling much better! Stronger! Unstoppable!")
 
 
 @MEDICAL.on_interact("FirstAidSupplies")
@@ -123,9 +245,16 @@ for _obj in ("Chair1", "Chair2"):                   # recreation_room.gd:71-77
 
 # ---------------------------------------------------------------- dormitory ------------
 DORMITORY = room("Dormitory", SCENES + "Dormitory/dormitory.tscn")
-# LOGIC: dormitory.gd:8-9,62-69, Jerrick's animations and sounds; rubber ball (JERRICK_SLEEPING)
-# LOGIC: dormitory.gd:18-25, Cabinet3WithNote: take the note "ASTRAL BODY"
-# LOGIC: dormitory.gd:41-78, items on Jerrick; lever arm and ball halves make the Pümpel 3000
+# LOGIC: dormitory.gd:49-50, the commander's uniform (MasterCabin) on Jerrick:
+#        "I'm not sure the Commander would enjoy the sliced style."
+# Jerrick has the animations default, hissing, playing and sleeping in the original, but the open
+# source version draws him with one single pose (godot/THIRD_PARTY_NOTICES.md), so there is
+# nothing to animate: his states are the sounds, the texts and JERRICK_SLEEPING.
+ASTRAL_NOTE = item("AstralBodyNote", "icon_note_astral_body", DORMITORY)
+PLUNGER = item("Plunger", "icon_plunger", DORMITORY)
+DORMITORY.visible("Cabinet3WithNote", unless=taken(ASTRAL_NOTE))
+DORMITORY.visible("Cabinet3", when=taken(ASTRAL_NOTE))
+DORMITORY.visible("RubberBallHalves", when=BALL_HALVES_ON_FLOOR)
 
 
 @DORMITORY.on_enter
@@ -137,30 +266,87 @@ for _obj in ("BunkBed1", "BunkBed2", "BunkBed3", "BunkBed4"):
     DORMITORY.on_interact(_obj)(lambda s: s.say("Prio 1: Find sandwich. Prio 2: Sleep."))
 
 
+@DORMITORY.on_interact("Cabinet3WithNote")
+def _(s):                                           # dormitory.gd:18-25
+    s.pickup(ASTRAL_NOTE.name)
+    s.active("Cabinet3")
+    s.say("There's a note pinned to the cabinet. 'ASTRAL BODY'...sounds vaguely familiar. Where did I hear this before? Must have been a long time ago.")
+
+
 @DORMITORY.on_interact("JerrickCabinet")
 def _(s):
+    s.sfx("HISS")
     s.say("Alright, alright, Jerrick! No need to turn into a mini tiger. I\u2019ll back off...for now.")
+
+
+for _item, _text in ((MUG, "He's already energized enough."),
+                     (TOWEL, "Better not. He'd slice it into pieces with his sharp claws."),
+                     (LEVER_ARM, "Cat on a stick? No, thanks.")):
+    DORMITORY.on_use(_item.name, "JerrickCabinet")(lambda s: s.say(_text))
+
+
+@DORMITORY.on_use(RUBBER_BALL.name, "JerrickCabinet")
+def _(s):                                           # dormitory.gd:58-67
+    s.sfx("MEOW")
+    s.say("Here Jerrick, a toy for you!")
+    s.take(RUBBER_BALL.name)
+    s.set(JERRICK_SLEEPING)
+    s.set(BALL_HALVES_ON_FLOOR)
+    s.say("He\u2019s exhausted from playing with the rubber ball and is now sleeping peacefully. Those sharp claws of his sliced the ball cleanly into two halves.")
+
+
+@DORMITORY.on_interact("RubberBallHalves")
+def _(s):
+    s.say("My inner Monk wants me to clean this up, but I\u2019ve got bigger priorities right now - unless I can find a use for these rubber ball halves?")
+
+
+@DORMITORY.on_use(LEVER_ARM.name, "RubberBallHalves")
+def _(s):                                           # dormitory.gd:69-76
+    with s.if_not(HAS_SEEN_CREW_BATHROOM_MESS):
+        s.say("Why would I want to do this?")
+        s.end()
+    s.take(LEVER_ARM.name)                          # makes room in the bar
+    s.give(PLUNGER.name)
+    s.clr(BALL_HALVES_ON_FLOOR)
+    s.say("Lever arm plus rubber ball half equals one plunger extraordinaire! I dub thee the \u2018P\u00fcmpel 3000\u2019!")
 
 
 # ---------------------------------------------------------------- crew bathroom --------
 BATHROOM_E17 = room("CrewBathroom", SCENES + "CrewBathroom/crew_bathroom.tscn")
-# LOGIC: crew_bathroom.gd:21-37,139-154, two water jets cross the room and kill; they are only
-#        part of the picture here
-# LOGIC: crew_bathroom.gd:20, HAS_SEEN_CREW_BATHROOM_MESS and the dripping sound
-# LOGIC: crew_bathroom.gd:40-70, drain grate and paperclip
-# LOGIC: crew_bathroom.gd:88-136, the Pümpel 3000 on the toilets; the fixed variants of sinks,
-#        showers and toilets, the flooded tiles
-BATHROOM_E17.decoration("FloodedTile1", "FloodedTile2", "FloodedTile3",
-                        "FloodedTile4", "FloodedTile5",
-                        "WaterJetStarterPos1", "WaterJetStarterPos2", "WaterJetStarterPos3")
+BATHROOM_E17.decoration("WaterJetStarterPos1", "WaterJetStarterPos2", "WaterJetStarterPos3")
+CLIP = item("Clip", "icon_clip", BATHROOM_E17)      # parked outside the room in the scene
+
+for _obj in ("ToiletFlooded1", "FloodedTile1", "FloodedTile2", "FloodedTile3", "Sink1", "Sink2"):
+    BATHROOM_E17.visible(_obj, unless=TOILET1_FIXED)
+for _obj in ("Toilet1", "SinkFixed1", "SinkFixed2"):
+    BATHROOM_E17.visible(_obj, when=TOILET1_FIXED)
+for _obj in ("ToiletFlooded2", "FloodedTile4", "FloodedTile5", "Shower1"):
+    BATHROOM_E17.visible(_obj, unless=TOILET2_FIXED)
+for _obj in ("Toilet2", "ShowerFixed1"):
+    BATHROOM_E17.visible(_obj, when=TOILET2_FIXED)
+BATHROOM_E17.visible("DrainGrate", when=DRAIN_VISIBLE)
+BATHROOM_E17.implies(DRAIN_VISIBLE, TOILET1_FIXED, TOILET2_FIXED)
+
+# The two water jets (#47): room code, see the file. Not objects of the room in the original
+# either; the build only leaves them out of the picture.
+BATHROOM_E17.code("waterjets.inc", data="tools/waterjets.py", hide=("WaterJet1", "WaterJet2"))
 
 
 @BATHROOM_E17.on_enter
 def _(s):
+    s.set(HAS_SEEN_CREW_BATHROOM_MESS)
+    s.sfx("DRIP")
     s.intro("What in the galaxy...? The sinks are hissing, the showers are steaming, and the toilet\u2019s doing its best impression of a geyser. Some pipes must be blocked.")
 
 
-for _obj in ("Sink1", "Sink2"):
+@BATHROOM_E17.on_touch
+def _(s):                                           # crew_bathroom.gd:143-156
+    s.die("Boiled Over: You Are Dead.",
+          "The scorching water jet hits you square on, sending you sprawling. As the burning sensation overtakes you, a single thought bubbles up: \u2018At least I\u2019m cleaner than ever.\u2019 Retry or give up?")
+
+
+# The repaired sinks say the same in the original.
+for _obj in ("Sink1", "Sink2", "SinkFixed1", "SinkFixed2"):
     BATHROOM_E17.on_interact(_obj)(lambda s: s.say("I cannot touch this, it's too hot."))
 for _obj in ("ToiletFlooded1", "ToiletFlooded2"):
     BATHROOM_E17.on_interact(_obj)(lambda s: s.say("Ugh. I don't want to put my hands into this...stuff."))
@@ -174,6 +360,60 @@ def _(s):
 @BATHROOM_E17.on_interact("Shower2")
 def _(s):
     s.say("This shower doesn't work.")
+
+
+def unclog(toilet, flag, other, text):
+    """The plunger on a flooded toilet; the second one breaks it (check_puempel)."""
+    @BATHROOM_E17.on_use(PLUNGER.name, "ToiletFlooded" + toilet)
+    def _(s):                                       # crew_bathroom.gd:98-141
+        s.set(flag)
+        s.active("Toilet" + toilet)
+        with s.if_(other):
+            s.set(DRAIN_VISIBLE)                    # at once, see implies() above
+        s.say(text)
+        with s.if_(other):
+            s.take(PLUNGER.name)
+            s.say("My selfmade P\u00fcmpel 3000 broke and the parts got sucked down the toilet. What a sad day. But at least the blockage is cleared.")
+
+
+unclog("1", TOILET1_FIXED, TOILET2_FIXED, "Success! This one's unblocked! The water pressure is falling.")
+unclog("2", TOILET2_FIXED, TOILET1_FIXED, "Achievement unlocked: Toilet fixed. The water pressure is much lower now.")
+
+
+# The drain (1.2.0, #96): clogged until the cola cleaned it.
+def if_clogged(s):                                  # crew_bathroom.gd:40-41
+    return s.if_(all_(~DRAIN_CLEANED, ~taken(CLIP)))
+
+
+@BATHROOM_E17.on_inspect("DrainGrate")
+def _(s):
+    with if_clogged(s):
+        s.say("The drain is clogged with a thick layer of orbital poopcrete. Something\u2019s glinting in there.")
+        s.end()
+    s.default()
+
+
+@BATHROOM_E17.on_interact("DrainGrate")
+def _(s):                                           # crew_bathroom.gd:54-63
+    with if_clogged(s):
+        s.say("I\u2019m not sticking my hand in there! I need drain cleaner. Or something just as corrosive.")
+        s.end()
+    with s.if_(taken(CLIP)):
+        s.say("There's nothing else in it.")
+        s.end()
+    s.pickup(CLIP.name)
+    s.say("There's something in there. Let me try and get it...CLIPPY!? No, just a regular paperclip.")
+
+
+@BATHROOM_E17.on_use(FULL_GLASS.name, "DrainGrate")
+def _(s):                                           # crew_bathroom.gd:87-96
+    with if_clogged(s):
+        s.take(FULL_GLASS.name)
+        s.give(EMPTY_GLASS.name)
+        s.set(DRAIN_CLEANED)
+        s.say("It hisses. It bubbles. The poopcrete dissolves.")
+        s.end()
+    s.default()
 
 
 # ---------------------------------------------------------------- commander's cabin ----

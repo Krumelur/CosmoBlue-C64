@@ -139,7 +139,7 @@ npc_seam:
         clc
         adc #2
         sta SCRBM+$3f9,y
-        lda hl_en
+npc_hl: lda hl_en
         beq npc_last
         lda #3
         ldx #NPC_BAR
@@ -167,10 +167,15 @@ npc_bar:
         sta $d010
         jmp npc_last
 
+; Code of the room's own (#47, Room.code in tools/cbscript.py): part of the room block, npc_on = $80
+room_frame: jmp (ROOMBUF+RDLEN+2)
+room_irq:   jmp (ROOMBUF+RDLEN+4)
+
 ; A/X = next line and state after the window or the bitmap switch: the seam or line 251
 npc_after:
         lda npc_on
         beq npc_last
+        bmi npc_hl
         lda nq_y
         sec
         sbc #3
@@ -236,7 +241,13 @@ npc_load:
         lda #10
         sta $d02d
         sta $d02e
-        rts
+        lda ROOMBUF+RDLEN+3     ; code of the room's own?
+        beq @r1
+        lda #0
+        sta npc_hit
+        lda #$80
+        sta npc_on
+@r1:    rts
 @here:  lda NREC+N_DATA
         sta fl_src
         lda NREC+N_DATA+1

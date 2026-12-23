@@ -281,7 +281,7 @@ DLG_DEATH = 1
 DLG_QUIT = 2
 KEEP_POS = $ff              ; load_room: marker number for "same room, player stays"
 ;   moving character (#13, npc.inc): in the zero page what outlives a dialog in the room
-npc_on = $dd                ; 1: there is one
+npc_on = $dd                ; 1: there is one, $80: the room has code of its own instead
 npc_x  = $de                ; feet: multicolor x, y, with fractions
 npc_xf = $df
 npc_y  = $e0
@@ -514,6 +514,7 @@ irq_body:
         jsr SFX_TICK            ; the sound effect (#71), if one plays
         lda npc_on
         beq @plain
+        bmi @plain
         jsr npc_irq             ; a room with a moving character (#13)
         jmp @count
 @plain: ldx #0
@@ -536,6 +537,9 @@ irq_body:
         lda spr_en
         ora hl_en
         sta $d015
+        lda npc_on
+        beq @count
+        jsr room_irq            ; the room's own code (#47)
 @count: inc fctr
         lda topwin
         beq @bm
@@ -661,12 +665,16 @@ frame:
 :       jsr move_cursor
         jsr walk_update
         lda npc_on
-        beq :+
+        beq @n
+        bmi @rc
         jsr npc_update
-:       dec nfr
+        jmp @n
+@rc:    jsr room_frame          ; the room's own code (#47)
+@n:     dec nfr
         bne @f
-        lda npc_on              ; two to draw: one per pass, in turns, so that no pass
-        beq @pl                 ; takes longer than a frame
+        ldx npc_on              ; two to draw: one per pass, in turns, so that no pass
+        dex                     ; takes longer than a frame
+        bne @pl
         lda npc_dirty
         beq @pl
         lda spr_dirty
@@ -2248,6 +2256,8 @@ load_room:
         sta topwin
         jsr waitframe
         jsr waitframe
+        lda #0
+        sta npc_on              ; ROOMBUF changes: no room code in the IRQ any more
         lda player_ok           ; first room, or a mini-game ran: the player frames again
         bne :+
         jsr player_load
@@ -2461,8 +2471,9 @@ load_room:
         lda #1
         sta spr_dirty
         jsr compose_player
-        lda npc_on
-        beq :+
+        ldx npc_on
+        dex
+        bne :+
         jsr npc_compose
 :       inc room_dark           ; 0 -> 1: the ENTER event runs before the room is shown
         lda t7
@@ -3373,6 +3384,10 @@ hw_init:
         ldx #7                  ; screen code MORECHR becomes a small down triangle
 @mc:    lda more_glyph,x
         sta CHARS+MORECHR*8,x
+        lda own_glyphs,x        ; and two that the C64 has not (to_screen in cbscript.py)
+        sta CHARS+$1b*8,x
+        lda own_glyphs+8,x
+        sta CHARS+$1c*8,x
         dex
         bpl @mc
 
@@ -3457,6 +3472,7 @@ run_minigame:
         jsr waitframe           ; the IRQ turns the sprites off
         sei
         lda #0
+        sta npc_on              ; the block goes to ROOMBUF
         sta $d015
         lda #$0b                ; screen off while the block is copied
         sta $d011
@@ -4328,6 +4344,8 @@ random_mod:
 ; =====================================================================================
 .segment "RODATA"
 more_glyph: .byte $00, $7e, $7e, $3c, $3c, $18, $18, $00
+own_glyphs: .byte $66, $00, $66, $66, $66, $66, $3e, $00   ; small u with two dots
+        .byte $f5, $57, $55, $00, $00, $00, $00, $00       ; TM
 mode_ev: .byte EV_INSPECT, EV_INTERACT, EV_USE     ; walk_ev per mode
 hl_x:                           ; sprite x of bar tile 0-12 (low byte)
 .repeat 13, I

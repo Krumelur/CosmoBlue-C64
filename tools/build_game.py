@@ -7,6 +7,7 @@ Writes build/gen/game_data.s (included by src/engine/main.s) and preview images.
 Godot renders are cached in build/gen/<room>/s<shift>/; delete that folder to re-render.
 """
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -186,6 +187,8 @@ def vis_lists(room, conds_set):
         (show if on else hide).append(obj)
     for obj, on in room.force.items():
         (show if on else hide).append(obj)
+    if room.asm:
+        hide += room.asm[2]
     if room.npc:
         hide.append(room.npc.name)          # drawn with sprites, not part of the picture
     return hide, show
@@ -524,8 +527,10 @@ def main():
         rd[room.name]["markers"] = {k: v for k, v in rd[room.name]["markers"].items() if k not in room.scenery}
         room.base = base
         room.variants = {}
-        for cond in sorted({c for _, c in room.vis.values()}, key=cond_key):
-            h, s = vis_lists(room, {cond_key(cond)})
+        assert not (room.asm and room.npc), f"{room.name}: room code or a character, not both"
+        # a condition that implies others comes last: its patch goes over theirs
+        for cond in sorted({c for _, c in room.vis.values()}, key=lambda c: (c in room.implied, cond_key(c))):
+            h, s = vis_lists(room, {cond_key(c) for c in (cond, *room.implied.get(cond, ()))})
             room.variants[cond] = capture(room, "var_" + cond_key(cond), h, s)
 
     write_label_sprites()
@@ -590,6 +595,7 @@ def main():
         out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
         out.append(f"  .word room_{R}_resend - ROOMBUF, room_{R}_picend - room_{R}_bm")
         out.append("  .word " + (f"npc_{R}" if room.npc else "0"))
+        out.append("  .word " + (f"room_code_{R}_frame, room_code_{R}_irq" if room.asm else "0, 0"))
         objs = j["objects"]
         room.objidx = {o["name"]: i for i, o in enumerate(objs)}
         bm, scr, col = kla_parts(room.base + ".kla")
@@ -766,8 +772,16 @@ def main():
         plabels = []
         for cond, prefix in room.variants.items():
             vbm, vscr, vcol = kla_parts(prefix + ".kla")
+            before = [[cell_blocks(bm, scr, col, i) for i in range(22 * 40)]]
+            if cond in room.implied:         # what the others' patches leave, in any order
+                before = []
+                for order in itertools.permutations(room.implied[cond]):
+                    before.append([cell_blocks(bm, scr, col, i) for i in range(22 * 40)])
+                    for c in order:
+                        for i in next(p[2] for p in plabels if p[0] == c):
+                            before[-1][i] = cell_blocks(*kla_parts(room.variants[c] + ".kla"), i)
             cells = [i for i in range(22 * 40)
-                     if cell_blocks(bm, scr, col, i) != cell_blocks(vbm, vscr, vcol, i)]
+                     if any(b[i] != cell_blocks(vbm, vscr, vcol, i) for b in before)]
             lab = f"patch_{R}_{cond_key(cond)}"
             plabels.append((cond, lab, cells, vbm, vscr, vcol))
             out.append(f"  .word {cond_value(cond)}, {lab}")
@@ -842,6 +856,12 @@ def main():
             out.append(f"  .byte {nx}, {ny}, {c.size[1]}, {len(c.frames)}, {c.ticks}, {c.mode.num if c.mode else 255}")
             out.append(f"  .byte {gx}, {gy}, {c.own}, {c.shared}")
             out.append(f"  .word npcfr_{R}, {len(data)}")
+        # code of the room's own (#47)
+        if room.asm:
+            source, data, _ = room.asm
+            if data:
+                run([PY, os.path.join(ROOT, data), os.path.join(GEN, source[:-4] + "_data.inc")])
+            out.append(f'.include "{source}"')
         # end of the resident part (copied to ROOMBUF), then pictures and texts,
         # which stay on the cartridge
         out.append(f"room_{R}_resend:")
@@ -861,7 +881,7 @@ def main():
                 out.append(f"{local[lab]}:  .byte " + by(to_screen(t) + [0]))
 
     # ---------------- global data (stays in RAM)
-    out = ['.segment "RODATA"']
+    out = ['.include "state.inc"        ; FLAG_..., VAR_...: for room code', '.segment "RODATA"']
 
     # items + icon tiles
     out.append("; ---------------- items")

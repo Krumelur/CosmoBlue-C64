@@ -35,4 +35,12 @@ The cleaning bot (`scenes/rooms/SpaceStationFloor1/waste_processing/`, #34) chan
 - The running vacuum cleaner makes no sound.
 - Four piles that nobody can see separately are only part of the picture (`decoration`), and a space before the name "miscellaneous trash" is dropped.
 
+The third puzzle chain of the station (medical bay, mess hall, dormitory and crew bathroom, #45 to #49, #96) changes nothing in the scenes. What differs from the original:
+
+- The water jets are cyan sprites without black outline and three pixels shorter. They are always in front of the picture; where they start, the part behind the sink is left out.
+- The drip of a jet that starts again only plays when no other sound does (one voice for all effects).
+- Jerrick does not move. The open source version already draws him with one single pose for all four animations (`THIRD_PARTY_NOTICES.md`); his hissing, playing and sleeping are the sounds and texts. His picture is drawn again with a black outline for the wide C64 pixels (`art/objects/src/cat.txt`, after `assets/cat.png`; credits in `THIRD_PARTY_NOTICES.md`).
+- "Here Jerrick, a toy for you!" has to be clicked away before he sleeps, as every text here.
+- The glass in the bar is drawn after `assets/objects/object_glass.png` and `object_glass_full.png` (`art/icons/src/icon_glass*.txt`).
+
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

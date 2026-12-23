@@ -12,7 +12,7 @@ rm -f build/gen/room_*.bin build/gen/mg_*.bin
 .venv/bin/python tools/sfxc.py src/sfx/effects.sfx build/gen
 ca65 -g -I build/gen -I src/minigames -o build/gen/sfx.o src/sfx/player.s
 ld65 -C src/sfx/sfx.cfg -o build/gen/sfx.bin -m build/gen/sfx.map -Ln build/gen/sfx.lbl build/gen/sfx.o
-ca65 -g $CA65FLAGS -I build/gen -I src/minigames --bin-include-dir build -o build/game.o src/engine/main.s
+ca65 -g $CA65FLAGS -I build/gen -I src/minigames -I src/rooms --bin-include-dir build -o build/game.o src/engine/main.s
 ld65 -C build/gen/game.cfg -o build/engine.bin -m build/game.map -Ln build/game.lbl build/game.o
 # the music service (#72): player, tune and entry points at $7200 (src/music/music.cfg)
 .venv/bin/python tools/sidtune.py src/music/cosmo.tune build/gen/music_data.s

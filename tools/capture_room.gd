@@ -44,9 +44,14 @@ func _hide_pointer() -> void:
 var art_dir := ""
 
 func _c64_texture(tex: Texture2D) -> Texture2D:
-	if tex == null or not tex.resource_path.begins_with("res://assets/objects/"):
+	if tex == null:
 		return null
-	var name := tex.resource_path.get_file().get_basename()
+	var file := tex.resource_path
+	if tex is AtlasTexture and tex.atlas and tex.atlas.resource_path == "res://assets/cat.png":
+		file = "res://assets/objects/cat.png"   # Jerrick: all frames are the same picture
+	if not file.begins_with("res://assets/objects/"):
+		return null
+	var name := file.get_file().get_basename()
 	for sub in ["fixed", "auto"]:
 		var path := art_dir.path_join(sub).path_join(name + ".png")
 		if FileAccess.file_exists(path):

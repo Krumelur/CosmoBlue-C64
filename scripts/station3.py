@@ -3,6 +3,7 @@ First round: walkable and connected, without puzzles, items and mini-games; see 
 The VR rooms behind the PixelBridge and the teleporter's calibration are not part of it.
 """
 from cbscript import room
+from station2 import check_icicle
 
 SCENES = "res://scenes/rooms/SpaceStationFloor3/"
 
@@ -13,7 +14,6 @@ RECEPTION = room("Reception", SCENES + "Reception/reception.tscn")
 #        DOOR_UNLOCKED) and says "The door won't open." before. Open for now.
 # LOGIC: reception.gd:23-36, the receptionist and the laser barrier in front of the door until
 #        SECRETARY_DISTRACTED. Distracted and no barrier for now.
-# LOGIC: reception.gd:22-26, ICICLE_MELT_COUNT counts down on every visit
 # LOGIC: reception.gd:75-89, the laser kills; PunchcardShelf: take a template
 # LOGIC: reception.gd:91-236, items: A38 form, badge, punch card machine, portrait, medal
 # The elevator has no UP button in the scene (reception.gd:63 leads to a floor there is not).
@@ -23,6 +23,7 @@ RECEPTION.hidden("SecretaryRobot", "LaserBarrier")
 
 @RECEPTION.on_enter
 def _(s):
+    check_icicle(s)                                 # if it melts, the introduction comes next time
     s.intro("This is the reception of E-17. From here I can access the scientific areas and the teleporter.")
 
 

@@ -294,3 +294,8 @@
  291 CrewGalleyRoom/Sandwich
  292 CrewGalleyRoom/StorageShelf
  293 ControlRoom/WasteProcessingMainframeOff
+ 294 CrewBathroom/FloodedTile1
+ 295 CrewBathroom/FloodedTile2
+ 296 CrewBathroom/FloodedTile3
+ 297 CrewBathroom/FloodedTile4
+ 298 CrewBathroom/FloodedTile5

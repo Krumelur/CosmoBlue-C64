@@ -267,9 +267,15 @@ def to_screen(s):
            "–": "-", "—": "-", "é": "e", "ô": "o", "è": "e", "à": "a"}
     for a, b in rep.items():
         s = s.replace(a, b)
+    # characters the C64 has not: glyphs in the RAM charset (own_glyphs in src/engine/main.s)
+    own = {"ü": 0x1B, "\u2122": 0x1C}
     out = []
     i = 0
     while i < len(s):
+        if s[i] in own:
+            out.append(own[s[i]])
+            i += 1
+            continue
         if s.startswith("{item}", i):
             out.append(ESC_ITEM)
             i += 6
@@ -555,6 +561,8 @@ class Room:
         self.scenery = set()    # objects that are only part of the picture
         self.barriers = set()   # objects whose condition also changes the walk area
         self.npc = None         # Character
+        self.asm = None         # (source, data, names to hide): room code
+        self.implied = {}       # condition -> conditions that always hold with it
 
     def visible(self, obj, when=None, unless=None, barrier=False):
         """obj is in the room when / unless the condition holds. barrier=True: its collider
@@ -591,6 +599,24 @@ class Room:
             _var(mode)
             assert len(mode.values) == 3 and goto, "mode: a variable with three values, and goto="
         return self.npc
+
+    def implies(self, cond, *others):
+        """Wherever cond is set, the others are set too (for good). Needed when the patches of the
+        others overlap in the picture: the patch of cond shows the room with all of them and
+        puts the shared cells right, so set cond as soon as the others are."""
+        assert not self.implied, f"{self.name}: one implies() per room"
+        self.implied[cond] = others
+
+    def code(self, source, data=None, hide=()):
+        """Assembler code of the room's own, src/rooms/<source>, assembled into its resident part
+        (#47, docs/ENGINE.md "Room code"). It has to define room_code_<room>_frame, called
+        once per screen frame from the main loop, also while a text is shown, and
+        room_code_<room>_irq, called by the raster IRQ at line 251 after the sprites are set.
+          data  a Python script (tools/...) that writes build/gen/<source name>_data.inc
+          hide  nodes of the scene that are left out of the picture, e.g. what it draws itself
+        It owns sprites 6/7 above line 222 and may run on_touch by setting npc_hit to 1. Not in a
+        room with a character."""
+        self.asm = (source, data, tuple(hide))
 
     def shown(self, *objs):
         """These objects are in the room although the scene hides them (no condition, no
@@ -631,7 +657,7 @@ class Room:
         return self._handler(EV_INTERACT, obj)
 
     def on_touch(self, fn):
-        """The room's character has touched the player. It also comes while a text is shown (the
+        """The room's character (or its room code) has touched the player. It also comes while a text is shown (the
         text is closed) and drops a pending room change. Should end with s.die(...)."""
         return self._handler(EV_TOUCH)(fn)
 

@@ -164,3 +164,67 @@ effect STARTUP          # startup.ogg (silent here): a bio reactor starts runnin
   pulse 130hz 30 arp=tri:65hz
   off 30
 end
+
+effect SNAP             # breakmetal (silent here), 0.4 s: metal gives way. A bright crack,
+  env 0 6 0 4           # then a short ringing tone. The lever (medical_bay.gd:32)
+  noise $c000 2
+  pulse 620hz 10 to=540hz arp=pulse:1477hz pw=$0300
+  off 10
+end
+
+effect DRINK            # drinking (silent here), 3.2 s, shortened to 1.4 s: three gulps, each a
+  repeat 3              # low tone that jumps up. The coffee (medical_bay.gd:53)
+    env 2 4 0 2
+    tri 160hz 6 to=420hz
+    off 5
+    tri 240hz 4 to=190hz
+    off 8
+  end
+end
+
+effect ICE              # BreakIcicle (no sound file in the open source version): the icicle breaks
+  env 0 3 0 0           # off, a dry crack and two glassy ticks (mess_hall.gd:30)
+  noise $f000 2
+  pulse 2400hz 3 to=2100hz pw=$0800
+  off 3
+  pulse 3100hz 3 to=2900hz pw=$0800
+  off 6
+end
+
+effect VENDING          # vendingmachine (silent here), 0.9 s: a motor turns the spiral, then the
+  env 0 0 6 0           # bag drops into the tray (mess_hall.gd:46)
+  saw 90hz 26 arp=pulse:120hz pw=$0600
+  off 3
+  env 0 7 0 0
+  noise $0a00 3
+  tri 90hz 7 to=50hz
+  off 6
+end
+
+effect FILL             # FillGlass (no sound file in the open source version): the glass fills up.
+  env 4 0 6 6           # Fizzing noise over a gurgle that rises (mess_hall.gd:67)
+  noise $7000 55 to=$a000 arp=tri:500hz jitter=$1f00
+  off 16
+end
+
+effect HISS             # cat_hissing, 0.9 s: Jerrick hisses. Sharp high noise that swells and
+  env 5 0 9 8           # breaks off (dormitory.gd:28)
+  noise $d000 34 to=$b000 jitter=$1f00
+  off 12
+end
+
+effect MEOW             # cat_meow, 2.5 s, shortened to 1 s: one long note, up and slowly down
+  env 6 0 8 7           # (dormitory.gd:59)
+  saw 520hz 10 to=820hz
+  saw 820hz 14 to=760hz
+  saw 760hz 18 to=430hz
+  off 10
+end
+
+effect DRIP             # dripping (silent here), 0.5 s: two drops. Hot water in the crew bathroom
+  env 0 3 0 0           # (crew_bathroom.gd:21,37), the icicle has melted (room.gd:118)
+  tri 1100hz 3 to=1700hz
+  off 8
+  tri 900hz 3 to=1400hz
+  off 8
+end

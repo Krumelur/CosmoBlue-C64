@@ -102,7 +102,7 @@ The engine and its global data have to end below `$4000`; the build prints how m
 
 | Address | What |
 |---|---|
-| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 3.3 KB free |
+| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 2.1 KB free |
 | `$4000`–`$57FF` | resident part of the current room |
 | `$5800`–`$61FF` | walk map and search queue (`$4000`–`$61FF`: packed pictures during a room change) |
 | `$6200`–`$6DFF` | record of the room's character, object table, inventory, text and colour buffers |
@@ -111,7 +111,7 @@ The engine and its global data have to end below `$4000`; the build prints how m
 | `$7A00`–`$7FFF` | sound effects: player, and from `$7C80` the buffer for the effects in use |
 | `$8000`–`$93FF` | player sprite frames |
 | `$9400`–`$96FF` | mask rows of player and character, tables for the occlusion |
-| `$9700`–`$9FFF` | engine code that only the main loop calls (`HICODE`), about 450 bytes free |
+| `$9700`–`$9FFF` | engine code that only the main loop calls (`HICODE`), about 440 bytes free |
 | `$A000`–`$BBFF` | sprite frames of the room's character: 28 frames of 256 bytes |
 | `$BC00`–`$BFFF` | the game state on entering the room, for "Retry" after a death |
 | `$C000`–`$FFFF` | screens, charset, sprites, bitmap |
@@ -346,6 +346,22 @@ The two shared sprite colours are the same for all multicolor sprites. With `sha
 **Time.** The main loop draws the player and the character in turns, one per pass, and the new sprite positions are never stored right before the interrupt at line 251, which must find all of them or none. Measured in VICE with `CA65FLAGS="-D FRAMETIME" ./build.sh` (the counters are at `$9F00`, see `frametime` in `main.s`), in raster lines of 312 per frame, music off: bot alone at most 199; bot and player walking 160 to 190, at most 271 in 1,278 passes. The only passes that miss a frame are the path searches after a click, as in every other room.
 
 **Limits:** one character per room, 28 frames, feet not below cell row 42 (it has to end above line 222), no mirrored frames yet.
+
+## Room code
+
+A room can bring assembler code of its own, for something that only happens there. The two water jets of the crew bathroom ([#47](https://github.com/Krumelur/CosmoBlue-C64/issues/47)) work like this:
+
+```python
+BATHROOM_E17.code("waterjets.inc", data="tools/waterjets.py", hide=("WaterJet1", "WaterJet2"))
+```
+
+The source in [src/rooms/](../src/rooms/) is assembled into the resident part of the room's block, so it costs nothing below `$4000` and can use every engine label and the numbers of flags and variables (`FLAG_...`, `VAR_...`). It defines two routines, whose addresses stand behind the room's descriptor: `room_code_<room>_frame`, which the main loop calls once per screen frame, also while a text is shown, and `room_code_<room>_irq`, which the raster interrupt calls at line 251 after it has set the engine's sprites. `npc_on` is then `$80` instead of 1. The code owns sprites 6 and 7 above line 222; below it `npc_bar` makes them the frame of the bar tile, as with a character. It sets `npc_hit` to 1 to run `on_touch`. `hide` leaves nodes of the scene out of the picture. The block is loaded fresh on every room change, so its variables start with the values in the source. A room has either code or a character. The interrupt part must not use the zero page variables of the main loop and must read only one byte per moving thing (or values that belong together only as a whole).
+
+**The water jets.** Each jet is one hires sprite on the original's path: two pixels right, one down, with the speeds 30 and 40, starting again after 130 pixels (every 97 and 73 frames). In the units of the engine both the jet and the player move on a grid where the path has slope 1, so `py - px` says which line of the path the player is on, and a small table has the range of distances that touch him. `tools/waterjets.py` computes it from the original's two collision capsules. `tools/waterjets.py --check` walks all ways in the room on the walk grid for every moment to start. From the door to a toilet, without stopping, about a third of all moments work, up to 0.8 s in a row; for one jet at a time it is more than half on the way in and at least a quarter on the way out, and there is a safe place to wait between the two.
+
+## Overlapping versions
+
+`ROOM.visible` stores one patch per condition, rendered alone. When the patches of two conditions share cells, both together would show the wrong picture there. `ROOM.implies(cond, a, b)` names a condition that is always set together with the others: its patch is rendered with all of them, covers the shared cells and is applied last. In the crew bathroom the drain grate appears when both toilets work, and its patch cleans up the floor where the puddles met.
 
 ## Path finding
 

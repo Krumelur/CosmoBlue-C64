@@ -1,5 +1,5 @@
 """Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
-office, garage, hangar, the first two puzzles of the station) with the controls of #86: hand or item first, then the object."""
+office, garage, hangar, the first three puzzles of the station) with the controls of #86: hand or item first, then the object."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -206,7 +206,10 @@ HIT = {("Bedroom", "DoorToBathroom"): (153, 140), ("Bedroom", "DoorToLivingRoom"
        ("MainAisleFloor1", "ElevatorButtonUp"): (238, 116), ("MainAisleFloor1", "Elevator"): (264, 137),
        ("PowerCore", "Reactor1"): (60, 75), ("PowerCore", "Reactor2"): (122, 50),
        ("PowerCore", "Reactor3"): (180, 75), ("PowerCore", "Panel"): (250, 107),
-       ("PowerCore", "DoorToMainAisleFloor1"): (106, 137), ("WasteProcessing", "BotEmergencyOffSwitch"): (162, 38)}
+       ("PowerCore", "DoorToMainAisleFloor1"): (106, 137), ("WasteProcessing", "BotEmergencyOffSwitch"): (162, 38),
+       ("MainAisleFloor2", "ElevatorButtonDown"): (307, 155), ("MainAisleFloor2", "ElevatorButtonUp"): (255, 129),
+       ("MedicalBay", "Lever"): (93, 78), ("MedicalBay", "LeverBroken"): (93, 78),
+       ("CrewBathroom", "ToiletFlooded1"): (231, 83), ("CrewBathroom", "ToiletFlooded2"): (267, 99)}
 
 
 def at(room, obj):
@@ -501,4 +504,67 @@ click_obj(v, "WasteProcessing", "TrashWithRubberBall", double=True, tag="ball")
 print("FOUND_RUBBER_BALL", v.peek(sym("FOUND_RUBBER_BALL"))[0], "(1)")
 inv(v)
 click_obj(v, "WasteProcessing", "TrashWithRubberBall", double=True, tag="no_more")
+
+# ---------------- the third puzzle: glass, lever, Jerrick, Puempel 3000, hot water, drain -----
+# Bar: 1 mug, 2 badge, 3 towel, 4 Retro Gamer, 5 rubber ball
+def flags(*names):
+    print("  ".join(f"{n} {v.peek(sym(n))[0]}" for n in names))
+
+
+room_change(v, "WasteProcessing", "DoorToAisle1")
+room_change(v, "Aisle1", "DoorToMainAisleFloor1")
+elevator("MainAisleFloor1", "ElevatorButtonUp")
+room_change(v, "MainAisleFloor2", "DoorToMedicalBay")
+click_obj(v, "MedicalBay", "Lever", double=True, tag="lever_stuck")
+click_obj(v, "MedicalBay", "Lever", use=1, tag="coffee")                 # the mug is gone: all move up
+click_obj(v, "MedicalBay", "Lever", double=True, tag="lever_snaps")      # 5 lever arm
+click_obj(v, "MedicalBay", "LeverBroken", use=5, tag="lever_broken")
+click_obj(v, "MedicalBay", "MedicalEquipment", double=True, tag="glass") # 6 glass
+click_obj(v, "MedicalBay", "MedicalEquipment", double=True, tag="no_second_glass")
+room_change(v, "MedicalBay", "DoorToMainAisleFloor2")
+room_change(v, "MainAisleFloor2", "DoorToMessHall")
+click_obj(v, "MessHall", "Fridge", use=3, tag="magazine_fridge")
+click_obj(v, "MessHall", "SpaceColaDispenser", use=6, tag="cola")
+for n in range(1, 9):                                                    # 7 Zero-Gummies
+    click_obj(v, "MessHall", "VendingMachine", double=True, tag=f"snack{n}")
+click_obj(v, "MessHall", "Fridge", double=True, tag="icicle")            # 8 icicle
+print("ICICLE_MELT_COUNT", v.peek(sym("ICICLE_MELT_COUNT"))[0], "(3)")
+inv(v)
+room_change(v, "MessHall", "DoorToMainAisleFloor2")
+room_change(v, "MainAisleFloor2", "DoorToDormitory")
+click_obj(v, "Dormitory", "Cabinet3WithNote", double=True, tag="note")   # 9 note
+click_obj(v, "Dormitory", "JerrickCabinet", double=True, tag="jerrick_hisses")
+click_obj(v, "Dormitory", "JerrickCabinet", use=4, tag="jerrick_plays")  # the ball is gone
+click_obj(v, "Dormitory", "RubberBallHalves", use=4, tag="halves_why")   # lever arm: not yet
+flags("JERRICK_SLEEPING", "BALL_HALVES_ON_FLOOR")
+room_change(v, "Dormitory", "DoorToCrewBathroom")
+shot(v, "water_jets")
+v.poke(0x37, 78, 0, 132)                                                 # into the way of a jet
+v.wait(3)
+shot(v, "boiled")
+v.click(84, 139)                                                         # Retry
+v.wait(3)
+finish_text(v)
+room_change(v, "CrewBathroom", "DoorToDormitory")
+click_obj(v, "Dormitory", "RubberBallHalves", use=4, tag="puempel")      # 8 plunger
+inv(v)
+room_change(v, "Dormitory", "DoorToCrewBathroom")
+v.poke(0x37, 100, 0, 120)                                                # past the jets
+click_obj(v, "CrewBathroom", "ToiletFlooded2", use=8, tag="toilet2")
+flags("TOILET1_FIXED", "TOILET2_FIXED", "DRAIN_VISIBLE")
+click_obj(v, "CrewBathroom", "ToiletFlooded1", use=8, tag="toilet1")     # the plunger is gone
+flags("TOILET1_FIXED", "TOILET2_FIXED", "DRAIN_VISIBLE")
+click_obj(v, "CrewBathroom", "DrainGrate", double=True, tag="drain_clogged")
+click_obj(v, "CrewBathroom", "DrainGrate", use=4, tag="drain_cola")      # 7 empty glass
+click_obj(v, "CrewBathroom", "DrainGrate", double=True, tag="clippy")    # 8 paperclip
+click_obj(v, "CrewBathroom", "DrainGrate", double=True, tag="drain_empty")
+inv(v)
+room_change(v, "CrewBathroom", "DoorToDormitory")
+room_change(v, "Dormitory", "DoorToMainAisleFloor2")
+print("ICICLE_MELT_COUNT", v.peek(sym("ICICLE_MELT_COUNT"))[0], "(1)")
+click_obj(v, "MainAisleFloor2", "ElevatorButtonDown", double=True, tag="icicle_melted")
+inv(v)
+print("room", v.peek(0x50)[0], "(still the aisle of floor 2)")
+elevator("MainAisleFloor2", "ElevatorButtonDown")
+print("room", v.peek(0x50)[0], "(main aisle, floor 1)")
 v.quit()
