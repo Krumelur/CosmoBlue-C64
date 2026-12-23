@@ -1,10 +1,11 @@
 """Level "SpaceStationFloor1" - lowermost floor of Orbital Station E-17: hangar (#32).
 Translated from Godot/scenes/rooms/SpaceStationFloor1/hangar/hangar.gd.
 
-The other rooms of this floor follow the hangar. First round of the station (#106): all rooms
-can be walked through, without puzzles, items and mini-games. Every place where the original
-needs more than a picture and a text is marked "# LOGIC: <file.gd:line>, <what>"; the floors 2
-and 3 are in station2.py and station3.py. How they are written:
+The other rooms of this floor follow the hangar. The first puzzle is complete: the clone in the
+personal pod (#37), the power core (#35) and the elevator (#33). In the other rooms (#106) every
+place where the original needs more than a picture and a text is still marked
+"# LOGIC: <file.gd:line>, <what>"; the floors 2 and 3 are in station2.py and station3.py. How
+they are written:
 - A door DoorTo<Room> needs no script: the engine goes to the room's MarkerDoorTo<this room>.
   Doors that need a puzzle in the original are open for now.
 - First visit: s.intro(...) in on_enter. It declares the flag SEEN_<room>.
@@ -14,9 +15,13 @@ C64 simplifications:
 - The original gives the player four new objects of the hangar (hangar.gd:44-47). Here the
   items of chapter 1 come back: the flight made them "gone", pickup() gives them to the player
   again. So they keep the names and descriptions of chapter 1.
+- The power core (René's decision, #35): Chuck only goes into reactor 1, the clone only into
+  reactor 3, the plant in reactor 2 stays, and plants come out again only while there is no
+  clone. The dark power core (#36) is dropped.
 """
-from cbscript import room, save_point
-from state import HAS_BELONGINGS
+from cbscript import room, item, save_point, all_, any_
+from state import (HAS_BELONGINGS, HAS_CLONED_CHUCK, REACTOR1_ACTIVE, REACTOR3_ACTIVE,
+                   POWER_CORE_FIXED, POWER_CODE_SHOWN)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
@@ -111,8 +116,10 @@ def _(s):
 
 # ---------------------------------------------------------------- personal pod ---------
 POD = room("PersonalPod", "res://scenes/rooms/SpaceStationFloor1/personal_pod/personal_pod.tscn")
-# LOGIC: personal_pod.gd:20-33, Chuck on the Xorox makes a clone (ChuckThePlant3)
 # LOGIC: personal_pod.gd:35-55, magazines on the chair and table; READ_ABOUT_KINAMO_CHEAT_CODE
+
+# Not in the scene (is_in_scene = false): the Xorox makes it.
+CLONE = item("ChuckThePlant3", "icon_plant_in_pot", POD)
 
 
 @POD.on_enter
@@ -130,12 +137,46 @@ def _(s):
     s.say("I don't need a third hand.")
 
 
+@POD.on_use(CHUCK.name, "Xorox")
+def _(s):                                           # personal_pod.gd:20-33
+    with s.if_(HAS_CLONED_CHUCK):
+        s.say("Another Chuck? Two are enough!")
+        s.end()
+    s.set(HAS_CLONED_CHUCK)
+    s.give(CLONE.name)                              # not pickup(): its sound would cut off the clone's
+    s.sfx("CLONE")
+    s.say("Alright, Chuck. This feels... wrong, but desperate times call for desperate measures. You’re tough. You can handle this, right? And hello, Chuck 2!")
+
+
+@POD.on_use(CLONE.name, "Xorox")
+def _(s):
+    s.say("Another Chuck? Two are enough!")
+
+
+@POD.on_use(obj="Xorox")
+def _(s):
+    s.say("Rather not. One is enough.")
+
+
 # ---------------------------------------------------------------- main aisle, lift -----
 AISLE_F1 = room("MainAisleFloor1", "res://scenes/rooms/SpaceStationFloor1/MainAisle/main_aisle_floor1.tscn")
-# LOGIC: main_aisle_floor1.gd:5-13, without POWER_CORE_FIXED the elevator is ElevatorStuck and
-#        the button says "It doesn't work. I presume there's no power." (:38). Open for now.
-AISLE_F1.shown("ElevatorFixed")
-AISLE_F1.hidden("ElevatorStuck")
+AISLE_F1.visible("ElevatorFixed", when=POWER_CORE_FIXED)
+AISLE_F1.visible("ElevatorStuck", unless=POWER_CORE_FIXED)
+
+# The power is back (#10). Every player has the same things here: mug, badge and towel in the
+# bar, both Chucks in the reactors. What may differ later is listed in docs/GAME_STATE.md.
+POWER_RESTORED = save_point(3, "Power restored", AISLE_F1, "MarkerDoorToPowerCore",
+                            flags=[HAS_BELONGINGS, HAS_CLONED_CHUCK, REACTOR1_ACTIVE,
+                                   REACTOR3_ACTIVE, POWER_CORE_FIXED, POWER_CODE_SHOWN],
+                            items=[MUG, BADGE, TOWEL], gone=[CHUCK, CLONE])
+
+
+@AISLE_F1.on_enter
+def _(s):
+    # A flag of its own: chapter_code() alone would show the page again after a later one.
+    with s.if_(all_(POWER_CORE_FIXED, ~POWER_CODE_SHOWN)):
+        s.set(POWER_CODE_SHOWN)
+        s.chapter_code(POWER_RESTORED, "MarkerDoorToPowerCore")
 
 
 @AISLE_F1.on_interact("LevelNumber")
@@ -143,13 +184,15 @@ def _(s):
     s.say("I should use the elevator instead.")
 
 
-@AISLE_F1.on_interact("ElevatorFixed")
-def _(s):
-    s.say("I should maybe try the 'UP' button.")
+for _obj in ("ElevatorFixed", "ElevatorStuck"):
+    AISLE_F1.on_interact(_obj)(lambda s: s.say("I should maybe try the 'UP' button."))
 
 
 @AISLE_F1.on_interact("ElevatorButtonUp")
 def _(s):
+    with s.if_not(POWER_CORE_FIXED):
+        s.say("It doesn't work. I presume there's no power.")
+        s.end()
     s.sfx("CLICK")
     s.goroom("MainAisleFloor2", "MarkerElevator")
 
@@ -184,10 +227,15 @@ def _(s):
 
 # ---------------------------------------------------------------- power core -----------
 CORE = room("PowerCore", "res://scenes/rooms/SpaceStationFloor1/power_core/power_core.tscn")
-# LOGIC: power_core.gd:49-59,103-111, taking a plant out of an active reactor (the last one
-#        leads to the dark power core)
-# LOGIC: power_core.gd:61-78,152-171, plants into reactors, control panel, POWER_CORE_FIXED
-# LOGIC: power_core.gd:136-144, control panel text with two reactors online
+# The puzzle is changed for the C64 (#35, see godot/C64_CHANGES.md). Nobody can get stuck: while
+# there is no clone, Chuck is in the bar or comes back out of reactor 1, so the clone can always
+# be made; once there is one, each plant is in the bar or already in its own reactor.
+# BioReactorInactive2 is never shown.
+for _n, _on in ((1, REACTOR1_ACTIVE), (3, REACTOR3_ACTIVE)):
+    CORE.visible(f"BioReactorActive{_n}", when=_on)
+    CORE.visible(f"BioReactorInactive{_n}", unless=_on)
+CORE.visible("ControlPanelOk", when=POWER_CORE_FIXED)
+CORE.visible("ControlPanelWarning", unless=POWER_CORE_FIXED)
 
 
 @CORE.on_enter
@@ -204,3 +252,74 @@ for _obj in ("BioReactorInactive1", "BioReactorInactive3"):
 @CORE.on_interact("ControlPanelWarning")
 def _(s):
     s.say("I should focus on the reactors.")
+
+
+@CORE.on_interact("ControlPanelOk")
+def _(s):
+    s.say("Never change a running system.")
+
+
+@CORE.on_inspect("ControlPanelWarning")
+def _(s):                                           # power_core.gd:136-144
+    with s.if_(any_(REACTOR1_ACTIVE, REACTOR3_ACTIVE)):
+        s.say("The panel is showing two reactors being online and power levels are semi-stable.")
+        s.end()
+    s.say("The control panel’s flashing a big warning: ‘Insufficient power.’ Two reactors offline.")
+
+
+def take_chuck_back(s):
+    """Chuck out of reactor 1, only while there is no clone (power_core.gd:49-59)."""
+    s.clr(REACTOR1_ACTIVE)
+    s.active("BioReactorInactive1")
+    s.pickup(CHUCK.name)
+
+
+@CORE.on_interact("BioReactorActive1")
+def _(s):
+    with s.if_(HAS_CLONED_CHUCK):
+        s.say("Better leave it there.")
+        s.end()
+    take_chuck_back(s)
+
+
+@CORE.on_interact("BioReactorActive2")
+def _(s):
+    with s.if_(all_(REACTOR1_ACTIVE, ~HAS_CLONED_CHUCK)):
+        s.say("I'll just take Chuck again, he's practically his twin.")
+        take_chuck_back(s)
+        s.end()
+    with s.if_(any_(REACTOR1_ACTIVE, REACTOR3_ACTIVE)):     # not the last running one any more
+        s.say("Better leave it there.")
+        s.end()
+    s.say("Better leave it there. I don't want to shut down the station's last running reactor.")
+
+
+@CORE.on_interact("BioReactorActive3")
+def _(s):
+    s.say("Better leave it there.")
+
+
+def reactor(plant, num, on, other_num, other_on):
+    """The plant goes into reactor num only (power_core.gd:61-78,152-171)."""
+    @CORE.on_use(plant.name, f"BioReactorInactive{num}")
+    def _(s):
+        s.take(plant.name)
+        s.set(on)
+        s.active(f"BioReactorActive{num}")
+        with s.if_(other_on):                       # with reactor 2 all three are running
+            s.set(POWER_CORE_FIXED)
+        s.sfx("STARTUP")
+        s.say("I've put the plant into the reactor and it started running.")
+
+    @CORE.on_use(plant.name, f"BioReactorInactive{other_num}")
+    def _(s):
+        s.say("This plant belongs in the other empty reactor.")
+
+    for n in (1, 2, 3):
+        @CORE.on_use(plant.name, f"BioReactorActive{n}")
+        def _(s):
+            s.say("This reactor is already active.")
+
+
+reactor(CHUCK, 1, REACTOR1_ACTIVE, 3, REACTOR3_ACTIVE)
+reactor(CLONE, 3, REACTOR3_ACTIVE, 1, REACTOR1_ACTIVE)

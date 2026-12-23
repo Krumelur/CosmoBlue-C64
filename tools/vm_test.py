@@ -145,8 +145,9 @@ v.poke(STUB, 0xA9, CODE & 0xFF, 0x85, lbl.get("sp", 0x12),
        0x20, VM_RUN & 0xFF, VM_RUN >> 8,
        0x4C, (STUB + 11) & 0xFF, (STUB + 11) >> 8)
 fails = 0
-# start values (var_init): REACTOR2 starts with Chuck 2, the others at 0
-for var in (S.REACTOR1, S.REACTOR2, S.A38_STATUS):
+# start values (var_init)
+START = (S.BADGE_STATUS, S.A38_STATUS, S.SNACK_INDEX)
+for var in START:
     got, want = v.peek(VARS + var.num)[0], var.start
     fails += got != want
     print(f"{'ok  ' if got == want else 'FAIL'} start {var.name}: {got} (want {want})")
@@ -165,5 +166,5 @@ for name, setup, s, var, expect in cases:
     fails += not ok
     print(f"{'ok  ' if ok else 'FAIL'} {name}: {got} (want {expect})")
 v.quit()
-print(f"{fails} failed, {len(cases) + 3 - fails} passed")
+print(f"{fails} failed, {len(cases) + len(START) - fails} passed")
 sys.exit(1 if fails else 0)

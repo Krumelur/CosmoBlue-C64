@@ -14,7 +14,7 @@ The sound effects of Cosmo Blue 64 are made by Claude for this port and play whe
 
 ## In the game
 
-- The player and the effects are one block on the cartridge (about 1 KB now). The engine copies it to `$7A00`, right after the music service (`$7200`–`$79FF`), at boot and after every mini-game. It must stay below `$8000` (`sfx.cfg` checks it): the raster IRQ calls it, also while `flash_read` has the cartridge at `$8000`–`$BFFF`.
+- The player and the effects are one block on the cartridge (about 1.4 KB now). The engine copies it to `$7A00`, right after the music service (`$7200`–`$79FF`), at boot and after every mini-game. It must stay below `$8000` (`sfx.cfg` checks it): the raster IRQ calls it, also while `flash_read` has the cartridge at `$8000`–`$BFFF`.
 - **Voice 3** only, plus `$D418` (volume 15, no filter), set at the start of each effect. When music plays during the game later (on the moon), an effect takes voice 3 from the music for its length: the music player has to leave voice 3 and `$D418` alone while `sfx_state` is not 0.
 - Entry points (`src/minigames/mgapi.inc`): `SFX_PLAY` (`$7A00`, A = effect: start it and cut off the one playing), `SFX_SOFT` (`$7A03`, start it only if nothing is playing: footsteps), `SFX_TICK` (`$7A06`, once per frame), `SFX_STOP` (`$7A09`), and `SFX_STATE` (`$7A0C`, 0 while no effect plays).
 - The engine's raster IRQ calls `SFX_TICK` at line 251, right after `MUS_TICK`. While an effect plays, the music player (built with `WITH_SFX`) goes on counting but writes nothing to voice 3 and keeps it out of the filter, so the voice comes back in time when the effect ends.

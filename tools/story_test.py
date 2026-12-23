@@ -1,5 +1,5 @@
 """Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
-office, garage, hangar) with the controls of #86: hand or item first, then the object."""
+office, garage, hangar, the first puzzle of the station) with the controls of #86: hand or item first, then the object."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -199,7 +199,14 @@ HIT = {("Bedroom", "DoorToBathroom"): (153, 140), ("Bedroom", "DoorToLivingRoom"
        ("Office", "Computer"): (117, 78),
        ("Hangar", "CabinetLeft"): (168, 58), ("Hangar", "CabinetCenter"): (194, 72),
        ("Hangar", "CabinetRight"): (222, 86), ("Hangar", "HangarDoorsSwitch"): (38, 90),
-       ("Hangar", "TransBam"): (150, 125), ("Hangar", "DoorToAisle1"): (236, 130)}
+       ("Hangar", "TransBam"): (150, 125), ("Hangar", "DoorToAisle1"): (236, 130),
+       ("Aisle1", "DoorToMainAisleFloor1"): (267, 45), ("Aisle1", "DoorToPersonalPod"): (231, 90),
+       ("PersonalPod", "DoorToAisle1"): (129, 65), ("PersonalPod", "Xorox"): (86, 108),
+       ("MainAisleFloor1", "DoorToAisle1"): (42, 65), ("MainAisleFloor1", "DoorToPowerCore"): (181, 85),
+       ("MainAisleFloor1", "ElevatorButtonUp"): (238, 116), ("MainAisleFloor1", "Elevator"): (264, 137),
+       ("PowerCore", "Reactor1"): (60, 75), ("PowerCore", "Reactor2"): (122, 50),
+       ("PowerCore", "Reactor3"): (180, 75), ("PowerCore", "Panel"): (250, 107),
+       ("PowerCore", "DoorToMainAisleFloor1"): (106, 137)}
 
 
 def at(room, obj):
@@ -361,4 +368,56 @@ click_obj(v, "Hangar", "TransBam", double=True)
 inv(v)
 room_change(v, "Hangar", "DoorToAisle1")                    # on to the rest of the station (#106)
 shot(v, "aisle")
+
+# ---------------------------- the first puzzle: the clone, the reactors, the elevator -----
+# Bar: 1 mug, 2 Chuck, 3 badge, 4 towel; an item taken back goes to the end.
+def reactors(want):
+    got = [v.peek(sym(f))[0] for f in ("REACTOR1_ACTIVE", "REACTOR3_ACTIVE", "POWER_CORE_FIXED")]
+    print("reactors 1, 3, power", got, "" if got == want else f"  <-- expected {want}")
+
+
+room_change(v, "Aisle1", "DoorToMainAisleFloor1")
+click_obj(v, "MainAisleFloor1", "Elevator", tag="elevator_stuck")
+click_obj(v, "MainAisleFloor1", "ElevatorButtonUp", double=True, tag="button_no_power")
+room_change(v, "MainAisleFloor1", "DoorToPowerCore")
+click_obj(v, "PowerCore", "Panel", tag="panel_one")
+click_obj(v, "PowerCore", "Reactor2", double=True, tag="last_reactor")
+click_obj(v, "PowerCore", "Reactor3", use=2, tag="wrong_reactor")
+reactors([0, 0, 0])
+click_obj(v, "PowerCore", "Reactor1", use=2, tag="chuck_in_reactor")     # before he is cloned
+reactors([1, 0, 0])
+click_obj(v, "PowerCore", "Panel", tag="panel_two")
+click_obj(v, "PowerCore", "Reactor2", double=True, tag="twin")           # Chuck back: tile 4
+reactors([0, 0, 0])
+inv(v)
+room_change(v, "PowerCore", "DoorToMainAisleFloor1")
+room_change(v, "MainAisleFloor1", "DoorToAisle1")
+room_change(v, "Aisle1", "DoorToPersonalPod")
+click_obj(v, "PersonalPod", "Xorox", use=1, tag="mug_on_xorox")
+click_obj(v, "PersonalPod", "Xorox", use=4, tag="clone")                 # the clone: tile 5
+click_obj(v, "PersonalPod", "Xorox", use=5, tag="another_chuck")
+inv(v)
+room_change(v, "PersonalPod", "DoorToAisle1")
+room_change(v, "Aisle1", "DoorToMainAisleFloor1")
+room_change(v, "MainAisleFloor1", "DoorToPowerCore")
+click_obj(v, "PowerCore", "Reactor3", use=5, tag="clone_in_reactor")
+reactors([0, 1, 0])
+click_obj(v, "PowerCore", "Reactor1", use=4, tag="three_reactors")
+reactors([1, 1, 1])
+click_obj(v, "PowerCore", "Panel", tag="panel_three")
+click_obj(v, "PowerCore", "Reactor1", double=True, tag="plants_stay")
+reactors([1, 1, 1])
+v.click(*at("PowerCore", "DoorToMainAisleFloor1"))
+wait_walk(v)
+v.wait(4)
+shot(v, "power_code")
+print("SAVE_POINT", v.peek(sym("SAVE_POINT"))[0], "(3 = power restored)")
+v.fire()
+v.wait(4)
+click_obj(v, "MainAisleFloor1", "Elevator", tag="elevator_fixed")
+v.double(*at("MainAisleFloor1", "ElevatorButtonUp"))
+wait_walk(v)
+v.wait(3)
+shot(v, "floor2")
+print("room", v.peek(0x50)[0], f"({list(SH).index('MainAisleFloor2')} = main aisle, floor 2)")
 v.quit()

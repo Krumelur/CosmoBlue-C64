@@ -15,6 +15,14 @@ Every change to a scene or asset in this copy, compared with the original (`efd0
 | `scenes/rooms/SpaceStationFloor2/MessHall/mess_hall.tscn` | Fridge moved by (-2, 9) pixels: out of the wall, flush beside the vending machine; its collider mirrored to where the fridge is drawn. | It stood inside the wall, half behind the vending machine (seen by René). |
 | `main_aisle_floor1.tscn`, `main_aisle_floor2.tscn`, `reception.tscn` | The elevator buttons without a `display_name` are named "'UP' button" / "'DOWN' button", after the original's line "I should use the 'UP' and 'DOWN' buttons to move to a different floor." | The original shows "[NO DISPLAY NAME]" for them; the C64 would show the node name. |
 
+The puzzle of the power core (`scenes/rooms/SpaceStationFloor1/power_core/`, #35) is changed by René's decision; the scene is not, the C64 logic is in `scripts/station1.py`. It keeps the inventory at 12 items at most (#77) and removes a pointless death:
+
+- Original: any plant goes into any empty reactor, and every plant can be taken out again. Taking the last one leads to the dark power core and to death.
+- C64: Chuck only goes into reactor 1, his clone only into reactor 3. The plant in reactor 2 cannot be taken ("Better leave it there. I don't want to shut down the station's last running reactor."; once another reactor runs too, only the first sentence).
+- Chuck comes out of reactor 1 again only while there is no clone, so that he can still be cloned. A click on reactor 2 does the same then ("I'll just take Chuck again, he's practically his twin."). Once the clone exists, the plants stay ("Better leave it there.").
+- New line for a plant on the wrong empty reactor: "This plant belongs in the other empty reactor."
+- The dark power core (`power_core_dark`, #36) is dropped: it can no longer be reached.
+
 The asteroid flight (`scenes/rooms/SpaceFlight/`, #30) changes nothing in the scene: `tools/spaceflight_gfx.py` converts `assets/asteroids/*.png` and `object_shuttle_top_view.png` for the C64 (asteroids with double-wide pixels; the road's edges on the character grid, 5 pixels further left and 2 further right; the black lines inside the shuttle red). The positions of the asteroids were converted once into `src/minigames/spaceflight.tune`; the last nine come earlier there, because the original's end is mostly empty road.
 
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

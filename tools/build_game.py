@@ -348,7 +348,7 @@ def code_test_point():
     has, taken, option = cbscript.has, cbscript.taken, cbscript.option
     cbscript.save_point(
         31, "Test", next(r for r in GAME.rooms if r.name == "Kitchen"), "MarkerDoorToLivingRoom",
-        flags=S.TUTORIAL_DONE, vars={S.REACTOR2: "CHUCK3"}, items=[it["CoffeeMug"]], gone=[it["ElectricWire"]],
+        flags=S.TUTORIAL_DONE, vars={S.MOON_DJ_STATUS: "ENABLED_MAX_VOLUME"}, items=[it["CoffeeMug"]], gone=[it["ElectricWire"]],
         options=[option(S.HAS_USED_TOILET, flags=[S.HAS_USED_TOILET]),
                  option(S.A38_STATUS >= "CREATED", vars={S.A38_STATUS: "CREATED"}),
                  option(S.A38_STATUS == "HANDED_OVER", vars={S.A38_STATUS: "HANDED_OVER"}),

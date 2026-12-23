@@ -35,6 +35,7 @@ def host():
     full = {n: cc.OPTION_BITS for n in range(1, 32)}      # every payload the format can hold
     # fixed for good: codes that players may have written down
     check("the code of chapter 2 is still CT5L 9HH2", cc.decode("CT5L 9HH2", real) == (1, 0))
+    check("the code of chapter 3 is still CT5M MJ7T", cc.decode("CT5M MJ7T", real) == (2, 0))
     check("a fixed code with options: 21, 4711 = " + cc.encode(21, 4711), cc.encode(21, 4711) == FIXED)
 
     codes = {cc.encode(n, o): (n, o) for n, k in real.items() for o in range(1 << k)}
@@ -372,7 +373,7 @@ def vice():
     def put(code):
         v.poke(prog["syms"], *map(ord, code))
     bad = [good[:i] + cc.ALPHABET[(cc.ALPHABET.index(good[i]) + 5) % 23] + good[i + 1:] for i in range(8)]
-    bad += [cc.encode(2), cc.encode(30), cc.encode(1, 1), cc.encode(1, 4096)]    # no such save point / option
+    bad += [cc.encode(29), cc.encode(30), cc.encode(1, 1), cc.encode(1, 4096)]    # no such save point / option
     zero = "".join(cc.ALPHABET[m] for m in cc.MASK)                    # save point 0
     n = 0
     for c in bad + [zero]:
@@ -392,7 +393,7 @@ def vice():
             s[a - 0x6E00] = x
         for k in ("HAS_CHECKED_PHONE", "HAS_COMPLETED_TUTORIAL"):
             put_(S[k], 1)
-        put_(S["REACTOR2"], 3)
+        put_(S["MOON_DJ_STATUS"], 3)
         put_(S["SAVE_POINT"], 31)
         put_(own["Kitchen/CoffeeMug"], 1)
         put_(own["LivingRoom/ElectricWire"], 2)

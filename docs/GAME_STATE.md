@@ -24,7 +24,7 @@ Every key, with the file and line where it is set or read, is declared once in [
 | Yes/no keys | 37 | `HAS_COMPLETED_TUTORIAL` (global), `HAS_CHECKED_PHONE` (room), `HAS_CLONED_CHUCK` (room), `POWER_CORE_FIXED` (global) |
 | Keys with several values | 9 (`JERRICK_STATUS` has only two and is a flag here) | `A38_STATUS` (5 values, `Reception/reception.gd:221`), `MOON_DJ_STATUS` (4), `VACUUMBOT_CODE_STATUS` (4), `BADGE_STATUS` (3) |
 | Counters | 6 | `BOOKS_CHECKED`, `SNACK_INDEX`, `ICICLE_MELT_COUNT`, `VR_VISIT_COUNTER`, `SAUNA_ROCKS`, `INTAKE_EJECT_COUNTER` |
-| A list | 1 | `PLANT_OBJECTS` (`SpaceStationFloor1/power_core/power_core.gd:24`): which plant runs in each of the 3 reactors, becomes `REACTOR1`–`REACTOR3` |
+| A list | 1 | `PLANT_OBJECTS` (`SpaceStationFloor1/power_core/power_core.gd:24`): which plant runs in each of the 3 reactors, becomes the flags `REACTOR1_ACTIVE` and `REACTOR3_ACTIVE` (see below) |
 | Room intros | 25 rooms | `say_room_introduction` (`room.gd:63`) and room memory `SKIP_INTRO`: said on the first visit only. The C64 flag `SEEN_<room>` is declared by `s.intro(...)` |
 | Not game state | 3 | `GAME_LANGUAGE` (English only), `LUNARLANDER_HISCORE` and `IS_RETRYING` (belong to the mini-game) |
 
@@ -45,7 +45,7 @@ Three cases need more than one object per item, which is for the room ports to s
 
 - The hangar (`SpaceStationFloor1/hangar/hangar.gd:44-47`) gives back the mug, plant, badge and towel as new objects of its own after `clear_inventory()` at the end of the flight (`SpaceFlight/spaceflight.gd:107`). On the C64 the items of chapter 1 come back instead: `s.pickup` works on an item that is "gone", so later rooms test the same `has(MUG)`. Their names and descriptions stay those of chapter 1.
 - Rocks (4 of them, 1 at a time) and icicles (1 at a time) are tested with a fuzzy name (`has_inventory_item("rock", true)`): on the C64 `any_(has(ROCK1), has(ROCK2), ...)`.
-- The power core puts plants into reactors and takes them out again; which plant is where is in `REACTOR1`–`REACTOR3`.
+- The power core puts plants into reactors and takes them out again. On the C64 ([#35](https://github.com/Krumelur/CosmoBlue-C64/issues/35)) Chuck only fits into reactor 1 and the clone only into reactor 3, and the plant in reactor 2 stays, so two flags say which plant is where: `REACTOR1_ACTIVE` and `REACTOR3_ACTIVE`. `POWER_CORE_FIXED` is set with the third running reactor and never cleared. The dark power core ([#36](https://github.com/Krumelur/CosmoBlue-C64/issues/36)) is dropped: the last running reactor cannot be emptied.
 
 ## On the C64
 
@@ -72,7 +72,6 @@ The names are declared once in [scripts/state.py](../scripts/state.py) and impor
 # scripts/state.py
 HAS_COMPLETED_TUTORIAL = flag("HAS_COMPLETED_TUTORIAL", "global HomeOnPlanetEarth/kitchen/kitchen.gd:61")
 A38_STATUS = var("A38_STATUS", "NONE", "INFORMED", "CREATED", "HANDED_OVER", "DOOR_UNLOCKED")
-REACTOR2 = var("REACTOR2", "NONE", "CHUCK1", "CHUCK2", "CHUCK3", start="CHUCK2")
 BOOKS_CHECKED = var("BOOKS_CHECKED")                  # a counter 0..255
 
 # scripts/reception.py
@@ -132,22 +131,29 @@ options=[option(has(FULL_GLASS), items=[FULL_GLASS], otherwise=dict(items=[EMPTY
 
 An option tests one flag, one variable, `has(item)` or `taken(item)`. A variable with several values takes several options in rising order (`>= 1`, `>= 2`, ...); later ones win.
 
-`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event, but only of one that does not run again later in the game: once a later code has been shown, `SAVE_POINT` is another number and the page would come back. The page of chapter 3 is therefore shown by the garage after the flight, not by the hangar. The state must be the save point's by then, because the options are read from it.
+`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event, but only of one that does not run again later in the game: once a later code has been shown, `SAVE_POINT` is another number and the page would come back. The page of chapter 3 is therefore shown by the garage after the flight, not by the hangar; the page of save point 3 has a flag of its own (`POWER_CODE_SHOWN`), which the save point also sets. The state must be the save point's by then, because the options are read from it.
 
 Not stored: first-visit texts (`SEEN_` flags; they may show again) and hiscores ([ROOMS.md](../ROOMS.md), answers 10 and 11), the order of the items in the bar, and anything only an earlier chapter uses.
 
 ### The save points
 
-Numbers 1 and 2 exist. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
+Numbers 1 to 3 exist. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
 
 | | Save point | State and conditions |
 |---|---|---|
 | 1 | Chapter 2: the asteroid flight | `FLIGHT_STATUS` = `START`; mug, Chuck, badge, towel. No options: the garage lets nobody leave without these four. |
 | 2 | Chapter 3: arrival in the hangar | Mug, Chuck, badge and towel are "gone": they are in the shuttle (`HAS_BELONGINGS` is not set), and the bar is empty. No options: no later room reads any other flag or item of chapters 1 and 2. |
-| – | Power restored (the elevator works) | `POWER_CORE_FIXED`, the plants in the reactors (`REACTOR1`–`REACTOR3`), Chuck cloned. What else can differ by then is to be checked. |
+| 3 | Power restored: main aisle of floor 1, at the door to the power core | `POWER_CORE_FIXED`, `REACTOR1_ACTIVE`, `REACTOR3_ACTIVE`, `HAS_CLONED_CHUCK`, `HAS_BELONGINGS`, `POWER_CODE_SHOWN`; mug, badge and towel in the bar; Chuck and the clone are "gone" (in the reactors). No options so far, see below. |
 | – | Science section open | The door of the security lock is open and stays open. The **uniform** is in the bar (the console needs it and leaves it). To be checked as options: the **glass** (empty or full), the **paperclip**, the drain grate, the commander's door. |
 | – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |
 | – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip** until the sandwich is recovered. |
+
+What can differ between players at save point 3: nothing that exists on the C64 so far. The power needs Chuck, Chuck comes only with the other three things from the shuttle, and no room of floor 1 uses up the mug, the badge or the towel. In the original two more things are possible before the power is back, because the elevator is not needed for them; each becomes an option when its room is ported, with 0 = not done:
+
+- The cleaning bot is disabled (`VACUUMBOT_STATE` = `IDLING`), by a player who knows or guesses the code without the magazine of floor 2 (`control_room.gd:59-69`). The laser barrier in the reception asks for it later.
+- After that, the rubber ball is taken from the trash (`FOUND_RUBBER_BALL`, the ball in the bar; `wasteprocessing.gd:53-66`).
+
+Without these options nobody gets stuck: such a player finds the bot at work and the ball in the trash again. Not options, because only a text depends on them: `KINAMO_MAINFRAME_STATUS` and the first-visit flags.
 
 The conditions of #104 come from Godot 1.2.0 ([#90](https://github.com/Krumelur/CosmoBlue-C64/issues/90)), which closed these dead ends.
 

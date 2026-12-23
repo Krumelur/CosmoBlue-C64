@@ -64,13 +64,13 @@ KINAMO_MAINFRAME_STATUS = var("KINAMO_MAINFRAME_STATUS", "UNKNOWN", "DISCOVERED"
 READ_ABOUT_KINAMO_CHEAT_CODE = flag("READ_ABOUT_KINAMO_CHEAT_CODE", "global personal_pod.gd:51; read control_room.gd:63,72. control_room.gd:35 reads it as room memory, which is never set there: that branch never runs in the original")
 HAS_CLONED_CHUCK = flag("HAS_CLONED_CHUCK", "room SpaceStationFloor1/personal_pod/personal_pod.gd:25")
 FOUND_RUBBER_BALL = flag("FOUND_RUBBER_BALL", "room SpaceStationFloor1/waste_processing/wasteprocessing.gd:37,61")
-# power core: which plant runs in which reactor (room memory PLANT_OBJECTS, a JSON list,
-# power_core.gd:24-29, start ["", "ChuckThePlant2", ""])
-PLANTS = ("NONE", "CHUCK1", "CHUCK2", "CHUCK3")
-REACTOR1 = var("REACTOR1", *PLANTS, note="room power_core.gd:29 PLANT_OBJECTS[0]")
-REACTOR2 = var("REACTOR2", *PLANTS, start="CHUCK2", note="room power_core.gd:29 PLANT_OBJECTS[1]")
-REACTOR3 = var("REACTOR3", *PLANTS, note="room power_core.gd:29 PLANT_OBJECTS[2]")
+# power core: the original remembers which plant runs in which reactor (room memory PLANT_OBJECTS,
+# a JSON list, power_core.gd:24-29). On the C64 (#35) only Chuck goes into reactor 1 and only
+# the clone into reactor 3, and reactor 2 always runs, so two flags are enough.
+REACTOR1_ACTIVE = flag("REACTOR1_ACTIVE", "room power_core.gd:29 PLANT_OBJECTS[0]: Chuck is in reactor 1")
+REACTOR3_ACTIVE = flag("REACTOR3_ACTIVE", "room power_core.gd:29 PLANT_OBJECTS[2]: the clone is in reactor 3")
 POWER_CORE_FIXED = flag("POWER_CORE_FIXED", "global power_core.gd:70,74; read MainAisle/main_aisle_floor1.gd:6")
+POWER_CODE_SHOWN = flag("POWER_CODE_SHOWN", "C64 only: the page with the code of save point 3 was shown (scripts/station1.py)")
 # floor 2
 HAS_SEEN_CREW_BATHROOM_MESS = flag("HAS_SEEN_CREW_BATHROOM_MESS", "global SpaceStationFloor2/CrewBathroom/crew_bathroom.gd:20; read dormitory.gd:66")
 BOOKS_CHECKED = var("BOOKS_CHECKED", note="room SpaceStationFloor2/RecreationRoom/recreation_room.gd:39-62 (counter)")

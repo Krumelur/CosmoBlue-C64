@@ -145,3 +145,22 @@ effect EXPLODE          # explosion (spaceflight.gd:146): the shuttle is gone. A
   noise $0a00 40 to=$0300 jitter=$0100
   off 14
 end
+
+effect CLONE            # clone.ogg (silent here): the Xorox copies Chuck (personal_pod.gd:28).
+  env 2 0 9 7           # The light bar runs along and back, then a copy drops out: two
+  saw 110hz 26 to=440hz arp=pulse:55hz pw=$0800   # quick notes, the same one twice
+  saw 440hz 26 to=110hz arp=pulse:55hz
+  off 6
+  env 0 5 0 0
+  pulse E-6 5 pw=$0800
+  off 3
+  pulse E-6 5
+  off 6
+end
+
+effect STARTUP          # startup.ogg (silent here): a bio reactor starts running
+  env 4 0 8 9           # (power_core.gd:65). A low hum that winds up and settles
+  pulse 40hz 45 to=130hz pw=$0300 pwslide=24
+  pulse 130hz 30 arp=tri:65hz
+  off 30
+end
