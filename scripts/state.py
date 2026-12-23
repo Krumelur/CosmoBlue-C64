@@ -104,10 +104,12 @@ CONSOLE_ARE = flag("CONSOLE_ARE", "security_lock.gd:169: and 'something you are'
 CONSOLE_OWN = flag("CONSOLE_OWN", "security_lock.gd:179: and 'something you own' (the key card), 3/3; the dress code check waits")
 SECURITY_DOOR_OPEN = flag("SECURITY_DOOR_OPEN", "security_lock.gd:98-99: the uniform was shown, the door to the science section is open for good")
 SCIENCE_CODE_SHOWN = flag("SCIENCE_CODE_SHOWN", "C64 only: the page with the code of save point 4 was shown (scripts/station3.py)")
+BIOMETRIC_SCANNER_UNLOCKED = flag("BIOMETRIC_SCANNER_UNLOCKED", "SpaceStationFloor3/MainAisle/main_aisle_floor3.gd:70-71: BiometricScannerUnlocked in the scene (the glitched pixel); the galley door asks for it, :19")
 PLAYER_WEARS_TIN_FOIL_HAT = flag("PLAYER_WEARS_TIN_FOIL_HAT", "global SpaceStationFloor3/VRDeck/vrdeck.gd:10-49; OribtalInvadersVR.gd:8; ChompChampVR.gd:8")
 VR_VISIT_COUNTER = var("VR_VISIT_COUNTER", note="global vrdeck.gd:40; ChompChampVR.gd:14,26 (counter)")
 SPACE_STATION_TELEPORTER_STATUS = var("SPACE_STATION_TELEPORTER_STATUS", "NONE", "FAILED", "SUCCESS",
                                       note="global Moon/TeleporterMiniGame/teleporter_mini_game.gd:111,132; space_station_teleporter.gd:9,71")
+TELEPORTER_ON = flag("TELEPORTER_ON", "SpaceStationFloor3/SpaceStationTeleporter/space_station_teleporter.gd:55-63,69-77: MainSwitchOn and TeleporterOn in the scene")
 HAS_SAID_CALIBRATION_SUCCESS_MESSAGE = flag("HAS_SAID_CALIBRATION_SUCCESS_MESSAGE", "room SpaceStationFloor3/SpaceStationTeleporter/space_station_teleporter.gd:11,13,73")
 HAS_SAID_BACK_FROM_MOON_MESSAGE = flag("HAS_SAID_BACK_FROM_MOON_MESSAGE", "room space_station_teleporter.gd:16,18")
 HAS_CHECKED_RADIOACTIVE_WASTE = flag("HAS_CHECKED_RADIOACTIVE_WASTE", "room SpaceStationFloor3/CrewGalley/crew_galley.gd:49,251")

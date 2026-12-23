@@ -3917,7 +3917,7 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv, op_act
+        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv, op_act, op_menu
 
 op_end: sec
         rts
@@ -4172,6 +4172,18 @@ op_halt:
         beq @h
         jsr ask_quit
         jmp op_end
+; MENU: the player is gone; when the sound is over, back to the main menu (the end of what is
+; ported so far: the teleporter to the Moon, scripts/station3.py)
+op_menu:
+        lda #0
+        sta spr_en
+@w:     jsr waitframe
+        lda npc_on
+        bpl :+
+        jsr room_frame          ; an animated object goes on
+:       lda SFX_STATE
+        bne @w
+        jmp to_menu
 ; MINIGAME game marker: run mini-game `game` when the script has ended, then reload
 ; this room with the player at `marker` (#28)
 op_minigame:

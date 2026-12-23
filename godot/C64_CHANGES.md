@@ -66,4 +66,14 @@ The reception and the security lock (`scenes/rooms/SpaceStationFloor3/`, #53, #5
 - The punch card machine makes one short sound for the whole card (`PUNCH` in `src/sfx/effects.sfx`).
 - Backticks in the texts (`A38`) are shown as apostrophes, the C64 font has none.
 
+The main aisle and the teleporter (`scenes/rooms/SpaceStationFloor3/`, #52, #55, #56, #101, #103):
+
+- Nothing is changed in the scenes. The biometric scanner is drawn again for the wide pixels (`art/objects/fixed/object_biometric_scanner*.png`): a sad face while it is locked, a smile when it is unlocked, as in the original, without the side of the box.
+- The running teleporter shows two pictures in turns. Its hum fades after three seconds (`POWERON` in `src/sfx/effects.sfx`) instead of going on for ever, because a footstep or any other effect would cut it off. Switching it off is silent.
+- The aisle's doors to galley and VR deck are answered when the player has walked there, as every click in the C64 version.
+- "Moon, here I come!" leads to the main menu until the Moon is ported.
+- The calibration (`Moon/TeleporterMiniGame/`) is played with the joystick instead of dragging the knob with the mouse, so there are eight directions, always with full force. The physics runs 50 times a second with the original's numbers. The Moon has two colours, the lines are white and light blue, green on the Moon.
+- The original's Quit button is there; fire twice within two seconds or RUN/STOP presses it.
+- Own wording there: "The joystick allows me to move the crosshair.", "Press fire to start." for "Tap to start.", "Quit: fire twice or RUN/STOP", "Fire again: Quit".
+
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

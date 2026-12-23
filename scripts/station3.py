@@ -1,16 +1,19 @@
 """Level "SpaceStationFloor3" - the science floor of Orbital Station E-17 (#106).
-Complete: the reception (#53, #100) and the security lock (#54, #98) with save point 4. The other
-rooms are walkable and connected, without puzzles, items and mini-games; see station1.py.
-The VR rooms behind the PixelBridge and the teleporter's calibration are not part of it.
+Complete: the reception (#53, #100), the security lock (#54, #98) with save point 4, the main aisle
+(#52, #101) and the teleporter with its calibration (#55, #56, #103). The VR deck and the galley, which
+are played after the Moon, are walkable, without puzzles, items and mini-games; see station1.py.
+The VR rooms behind the PixelBridge are not part of it yet.
 give() / pickup() come before anything else changes: a full bar ends the script there.
 """
-from cbscript import room, item, save_point, option, has, taken, all_
+from cbscript import room, item, minigame, save_point, option, has, taken, all_
 from state import (VACUUMBOT_DISABLED, SECRETARY_DISTRACTED, HAS_PRESENTED_PORTRAIT, PUNCHCARD_MACHINE_FIXED,
                    FOUND_OUT_ABOUT_BADGE_NOT_WORKING, A38_STATUS, KNOWS_ABOUT_TRIPLESEC, CONSOLE_KNOWS,
                    CONSOLE_ARE, CONSOLE_OWN, SECURITY_DOOR_OPEN, SCIENCE_CODE_SHOWN, HAS_BELONGINGS,
                    HAS_CLONED_CHUCK, REACTOR1_ACTIVE, REACTOR3_ACTIVE, POWER_CORE_FIXED, POWER_CODE_SHOWN,
                    FOUND_RUBBER_BALL, BOOKS_CHECKED, DRANK_COFFEE, JERRICK_SLEEPING, HAS_SEEN_CREW_BATHROOM_MESS,
-                   TOILET1_FIXED, TOILET2_FIXED, DRAIN_VISIBLE, DRAIN_CLEANED, CABIN_UNLOCKED, WON_NASA_MEDAL)
+                   TOILET1_FIXED, TOILET2_FIXED, DRAIN_VISIBLE, DRAIN_CLEANED, CABIN_UNLOCKED, WON_NASA_MEDAL,
+                   BIOMETRIC_SCANNER_UNLOCKED, SPACE_STATION_TELEPORTER_STATUS, TELEPORTER_ON,
+                   HAS_SAID_CALIBRATION_SUCCESS_MESSAGE, HAS_SAID_BACK_FROM_MOON_MESSAGE, MOON_HAS_FOUND_NOTE)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
@@ -396,12 +399,11 @@ def _(s):                                           # security_lock.gd:64-79 (#9
 
 # ---------------------------------------------------------------- main aisle -----------
 AISLE_F3 = room("MainAisleFloor3", SCENES + "MainAisle/main_aisle_floor3.tscn")
-# LOGIC: main_aisle_floor3.gd:12-34, before the Moon the doors to galley and VR deck do not
-#        open (texts :26-34); the galley also needs the scanner unlocked. Open for now.
-# LOGIC: main_aisle_floor3.gd:39-44, after the Moon no way back to the security lock
-# LOGIC: main_aisle_floor3.gd:47-99, the glitched pixel unlocks the biometric scanner, items
-AISLE_F3.shown("BiometricScannerUnlocked")
-AISLE_F3.hidden("BiometricScannerLocked")
+# The glitched pixel comes from the VR room ChompChampVR, which is not ported yet. With the room, this
+# becomes item("Pixel", "icon_pixel", CHOMP): name and description then come from the scene.
+PIXEL = item("Pixel", "icon_pixel", texts=("pixel", "A glitched pixel."))
+AISLE_F3.visible("BiometricScannerLocked", unless=BIOMETRIC_SCANNER_UNLOCKED)
+AISLE_F3.visible("BiometricScannerUnlocked", when=BIOMETRIC_SCANNER_UNLOCKED)
 
 # The science section is open (#10, #104). Everybody has been through all of floors 1 and 2 and the
 # lock, so only the glass can differ (docs/GAME_STATE.md, checked with every order of actions).
@@ -429,23 +431,150 @@ def _(s):
     s.intro("The inner sanctum, the station's scientific research section! I'm getting closer. The teleporter is straight down the corridor.")
 
 
+# ---- the doors (#101)
+@AISLE_F3.on_arrive("DoorToSecurityLock")
+def _(s):                                           # main_aisle_floor3.gd:39-44
+    with s.if_(MOON_HAS_FOUND_NOTE):
+        s.say("I stay here. Remember, the sandwich is in the GALLEY! I rather go and grab it!")
+        s.end()
+    s.default()
+
+
+@AISLE_F3.on_arrive("DoorToVRDeck")
+def _(s):                                           # :20-21, a door like any other after the Moon
+    with s.if_(MOON_HAS_FOUND_NOTE):
+        s.default()
+        s.end()
+    s.act()
+
+
+@AISLE_F3.on_inspect("DoorToVRDeck")
+def _(s):
+    s.say("I can play on the VR deck later when I'm back from the Moon and have successfully recovered the Cosmo-Blue sandwich.")
+
+
+@AISLE_F3.on_interact("DoorToVRDeck")
+def _(s):
+    s.say("The VR deck is lots of fun, for sure. I can go there when I have the sandwich.")
+
+
+# Always an object: an item used on it gets its answer, also when it is open (:15-19). Looking at the
+# open door and the hand go through it.
+@AISLE_F3.on_arrive("DoorToCrewGalleyRoom")
+def _(s):
+    s.act()
+
+
+def galley_open(s):
+    with s.if_(all_(MOON_HAS_FOUND_NOTE, BIOMETRIC_SCANNER_UNLOCKED)):
+        s.sfx("DOOR")
+        s.goroom("CrewGalleyRoom", "MarkerDoorToMainAisleFloor3")
+        s.end()
+
+
+@AISLE_F3.on_inspect("DoorToCrewGalleyRoom")
+def _(s):                                           # :28-32
+    galley_open(s)
+    with s.if_not(MOON_HAS_FOUND_NOTE):
+        s.say("I can visit the galley later. I'm SO close to the teleporter and I want to find my sandwich.")
+        s.end()
+    s.say("The door won't open. It's protected by a biometric lock next to it.")
+
+
+@AISLE_F3.on_interact("DoorToCrewGalleyRoom")
+def _(s):                                           # :87-91
+    galley_open(s)
+    with s.if_not(MOON_HAS_FOUND_NOTE):
+        s.say("As much as I love the station's low gravity coffee blend, I really should try and get to the moon now to find my sandwich!")
+        s.end()
+    s.say("The door won't open. It's protected by a biometric lock next to it.")
+
+
+@AISLE_F3.on_use(PIXEL.name, "DoorToCrewGalleyRoom")
+def _(s):
+    s.say("Even a glitched pixel cannot glitch through this air-tight sealed door.")
+
+
+@AISLE_F3.on_use(CLIP.name, "DoorToCrewGalleyRoom")
+def _(s):
+    s.say("These doors are high-grade space tech. A paper clip won't help.")
+
+
+# ---- the biometric scanner
+@AISLE_F3.on_interact("BiometricScannerLocked")
+def _(s):
+    s.say("I'm smiling politely at the biometric scanner but nothing happens. On weekends the galley is locked to prevent coffee addicts from abusing their drugs.")
+
+
 @AISLE_F3.on_interact("BiometricScannerUnlocked")
 def _(s):
     s.say("I'd better not stare at the biometric scanner for too long or it will lock the door again.")
 
 
+@AISLE_F3.on_use(BADGE.name, "BiometricScannerLocked")
+def _(s):
+    s.say("It's a biometric scanner and my badge won't help here.")
+
+
+@AISLE_F3.on_use(BADGE.name, "BiometricScannerUnlocked")
+def _(s):
+    s.say("It's a biometric scanner and not compatible with my badge. And, after all: It's already unlocked anyways.")
+
+
+@AISLE_F3.on_use(CLIP.name, "BiometricScannerLocked")
+def _(s):
+    s.say("If this was a standard device bought on GalaxyExpress I would open the settings lid and use the clip to push the reset button. But here, this won't work.")
+
+
+@AISLE_F3.on_use(CLIP.name, "BiometricScannerUnlocked")
+def _(s):
+    s.say("I'm showing the paper clip to the scanner but it doesn't seem to be interested in it.")
+
+
+@AISLE_F3.on_use(PIXEL.name, "BiometricScannerLocked")
+def _(s):                                           # :66-73
+    s.say("What did they research in the VR deck: The effect of retro games glitches on the real world? This glitched pixel is a great test candidate. Let me try and override the biometric scanner.")
+    s.sfx("GLITCH")
+    s.take(PIXEL.name)
+    s.set(BIOMETRIC_SCANNER_UNLOCKED)
+    s.say("It worked. The scanner now indicates an unlocked door!")
+
+
 # ---------------------------------------------------------------- teleporter -----------
 TELEPORTER = room("SpaceStationTeleporterRoom",
                   SCENES + "SpaceStationTeleporter/space_station_teleporter.tscn")
-# LOGIC: space_station_teleporter.gd:12-19, messages after the calibration and after the Moon
-# LOGIC: space_station_teleporter.gd:21-27, any item used here
-# LOGIC: space_station_teleporter.gd:39-87, TeleporterOn beams to the Moon; main switch
-# LOGIC: space_station_teleporter.gd:89-99, Console: the calibration mini-game
+CALIBRATION = minigame("Calibration", "calibration.s", data="tools/calibration_gfx.py")
+STATUS = SPACE_STATION_TELEPORTER_STATUS            # NONE, FAILED, SUCCESS: set by the mini-game
+# The main switch and the teleporter always change together.
+TELEPORTER.visible("MainSwitchOff", unless=TELEPORTER_ON)
+TELEPORTER.visible("MainSwitchOn", when=TELEPORTER_ON)
+TELEPORTER.visible("TeleporterOff", unless=TELEPORTER_ON)
+TELEPORTER.visible("TeleporterOn", when=TELEPORTER_ON)
+TELEPORTER.animate("TeleporterOn", ticks=10, when=TELEPORTER_ON)     # 5 pictures a second
 
 
 @TELEPORTER.on_enter
-def _(s):
+def _(s):                                           # space_station_teleporter.gd:7-18
     s.intro("The teleporter! This will take me to the Moon.")
+    with s.if_(all_(STATUS == "SUCCESS", ~HAS_SAID_CALIBRATION_SUCCESS_MESSAGE)):
+        s.set(HAS_SAID_CALIBRATION_SUCCESS_MESSAGE)
+        s.say("With the calibration done I should now be able to use the teleporter.")
+    with s.if_(all_(MOON_HAS_FOUND_NOTE, ~HAS_SAID_BACK_FROM_MOON_MESSAGE)):
+        s.set(HAS_SAID_BACK_FROM_MOON_MESSAGE)
+        s.say("Back! So the Cosmo-Blue sandwich has been here all the time. Who came up with that plot-twist?")
+
+
+@TELEPORTER.on_use()                                # any item on anything (:20-24)
+def _(s):
+    with s.if_(MOON_HAS_FOUND_NOTE):
+        s.say("I should go and check what's going on in the crew galley.")
+        s.end()
+    s.say("I should focus on configuring the teleporter.")
+
+
+@TELEPORTER.on_use(obj=None)                        # an item without an object: look at it
+def _(s):
+    s.default()
 
 
 @TELEPORTER.on_interact("Monitor")
@@ -456,6 +585,53 @@ def _(s):
 @TELEPORTER.on_interact("TeleporterOff")
 def _(s):
     s.say("I cannot use it. It's turned off.")
+
+
+def to_the_moon(s):
+    """THE MOON TAKES OVER HERE: go_to_room_in_other_level("Moon", "MoonTeleporter"), :46. Chapter 4 is not
+    ported yet, so the game goes back to the main menu. With the Moon this becomes s.goroom(...) or
+    its save point; nothing else in this file depends on it."""
+    s.main_menu()
+
+
+@TELEPORTER.on_interact("TeleporterOn")
+def _(s):                                           # :40-46
+    with s.if_(MOON_HAS_FOUND_NOTE):
+        s.say("Not now. My next stop is the crew galley to recover my sandwich.")
+        s.end()
+    s.say("Moon, here I come!")
+    s.sfx("TELEPORT")
+    to_the_moon(s)
+
+
+@TELEPORTER.on_interact("MainSwitchOff")
+def _(s):                                           # :48-63
+    with s.if_(STATUS != "SUCCESS"):
+        s.say("I should first check the teleporter's status on the display before firing it up.")
+        s.end()
+    s.sfx("POWERON")                                # Click, TeleporterPowerOn and the start of the hum
+    s.set(TELEPORTER_ON)
+    s.say("Let's fire this thing up!")
+
+
+@TELEPORTER.on_interact("MainSwitchOn")
+def _(s):                                           # :66-79: it has to be calibrated again
+    s.say("I went through the pain of calibrating the teleporter and now you want me to turn it off again? Well, ok then...")
+    s.clr(TELEPORTER_ON)
+    s.let(STATUS, "NONE")
+    s.clr(HAS_SAID_CALIBRATION_SUCCESS_MESSAGE)
+
+
+@TELEPORTER.on_interact("Console")
+def _(s):                                           # :81-89
+    with s.if_(MOON_HAS_FOUND_NOTE):
+        s.say("The console is already calibrated and I don't need to go back to the Moon anyways.")
+        s.end()
+    with s.if_(STATUS == "SUCCESS"):
+        s.say("The teleporter is already calibrated.")
+        s.end()
+    s.say("Manual calibration...can't be too difficult, or can it?")
+    s.minigame(CALIBRATION, "MarkerConsole")
 
 
 # ---------------------------------------------------------------- VR deck --------------

@@ -357,15 +357,18 @@ def cell_animations(room, base, patch_cells):
     patch_cells: condition -> cells its patch changes."""
     R, tab, lists = room.name, {k: [] for k in ("ticks", "cond", "want", "rest", "full", "cnt")}, []
     for n, (obj, ticks, mode, cond) in enumerate(room.anims):
-        hide, show = vis_lists(room, set())
+        # an object that is only there while the flag is set: both pictures with the flag
+        on = {cond_key(cond)} if mode == "when" and room.vis.get(obj, (0, 0))[1] is cond else set()
+        hide, show = vis_lists(room, on)
         second = kla_parts(capture(room, f"frame_{obj}", hide, show, second=obj) + ".kla")
+        first = kla_parts(room.variants[cond] + ".kla") if on else base
         cells = []
         for i in range(ROOM_H // 8 * 40):
-            a, b = cell_blocks(*base, i), cell_blocks(*second, i)
+            a, b = cell_blocks(*first, i), cell_blocks(*second, i)
             if a != b:
                 c = same_dots(a, b)
                 if c != a:
-                    cells.append((i, c or b, c is not None))
+                    cells.append((i, bytes(x ^ y for x, y in zip(a, c or b)), c is not None))     # the difference
         # when it stops: either the object goes away, and the patch of the condition repaints its
         # cells (the few it leaves out differ by a single dot of the second picture: not animated),
         # or it stays, and the first picture has to come back
@@ -639,8 +642,8 @@ def main():
     with open(os.path.join(GEN, "shifts.json"), "w") as f:   # for tools/story_test.py
         json.dump({r.name: r.shift for r in GAME.rooms}, f)
     gid = load_object_ids(rd)
-    for it in GAME.items:              # test items of the full-inventory build: IDs after the
-        if it.room is None:            # real ones, not written to scripts/object_ids.txt
+    for it in GAME.items:              # items without a room (not ported yet, or of the full-inventory
+        if it.room is None:            # build): IDs after the real ones, not in scripts/object_ids.txt
             gid[f"test/{it.name}"] = max(gid.values()) + 1
 
     def cond_value(c):
@@ -661,8 +664,9 @@ def main():
     # every other text is copied into each room block that uses it.
     item_texts = []
     for it in GAME.items:
-        if it.room is None:                         # test item of the full-inventory build
-            item_texts.append((GAME.text(it.name), GAME.text(it.name + " (test item)")))
+        if it.room is None:                         # its room is not ported yet, or a test item
+            nt, dt = it.texts or (it.name, it.name + " (test item)")     # of the full-inventory build
+            item_texts.append((GAME.text(nt), GAME.text(dt)))
             continue
         o = next(o for o in rd[it.room.name]["objects"] if o["name"] == it.obj)
         desc = (o.get("inventory_description") or o.get("inspect_message") or "").strip() or o["display_name"]

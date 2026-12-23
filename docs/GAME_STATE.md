@@ -157,7 +157,7 @@ What can differ between players at save point 3: whether the cleaning bot is dis
 
 Without these options nobody gets stuck: such a player finds the bot at work and the ball in the trash again. Not options, because only a text depends on them: `KINAMO_MAINFRAME_STATUS` and the first-visit flags.
 
-What can differ between players at save point 4: only whether the **glass** is empty (code `CT5Q CLTD`) or full of Space-Cola (option 1, `CT64 QFD5`). The door asks for the note, the fingerprint, the key card and the uniform, and these lead through every puzzle of floors 1 and 2. This was checked with a search over the compiled room scripts: all orders of actions from the four states of save point 3, with 12 places in the bar. 572,112 states, the door stays in reach from every one of them, and at most 11 items are in the bar at once (10 places would be enough). In all states with the open door:
+What can differ between players at save point 4: only whether the **glass** is empty (code `CT5Q CLTD`) or full of Space-Cola (option 1, `CT64 QFD5`). The door asks for the note, the fingerprint, the key card and the uniform, and these lead through every puzzle of floors 1 and 2. This was checked with a search over the compiled room scripts: all orders of actions from the four states of save point 3, with 12 places in the bar. The search is [tools/deadend_check.py](../tools/deadend_check.py) (`make deadends`, a few seconds). It goes on to the teleport: 380,878 states, the trip to the Moon stays in reach from every one of them, and at most 11 items are in the bar at once. In all states with the open door:
 
 - Set: `VACUUMBOT_DISABLED`, `FOUND_RUBBER_BALL`, `DRANK_COFFEE`, `JERRICK_SLEEPING`, `HAS_SEEN_CREW_BATHROOM_MESS`, `TOILET1_FIXED`, `TOILET2_FIXED`, `DRAIN_VISIBLE`, `DRAIN_CLEANED`, `CABIN_UNLOCKED`, `WON_NASA_MEDAL`, `KNOWS_ABOUT_TRIPLESEC` and all flags of the reception and the lock; `A38_STATUS` = `DOOR_UNLOCKED`, `BOOKS_CHECKED` = 5; `BALL_HALVES_ON_FLOOR` is not set.
 - Used up: mug, rubber ball, lever arm, plunger, both magazines, gummies, note, fingerprint, portrait, medal, template, form A38 and key card. The gummy bag is empty for everybody, because the VR deck that fills it lies behind the lock.
@@ -165,6 +165,17 @@ What can differ between players at save point 4: only whether the **glass** is e
 - Not options, because only a text depends on them: `READ_ABOUT_KINAMO_CHEAT_CODE`, `KINAMO_MAINFRAME_STATUS`, `VACUUMBOT_MODE`, `VACUUMBOT_CODE_STATUS`, the first-visit flags; and the hiscore of Space-Wrex.
 
 The page is shown on the first visit of the aisle behind the lock (`SCIENCE_CODE_SHOWN`, which the save point also sets).
+
+### On the way to the Moon
+
+What a player has at the moment of "Moon, here I come!", from the same search. The game goes back to the main menu there until the Moon is ported (`to_the_moon` in `scripts/station3.py`).
+
+- Always in the bar: badge, towel, **paperclip**, **uniform**, the empty gummy bag and a **glass**. Nobody can leave without what the Moon and the galley need.
+- Can differ: the glass is empty or full, as at save point 4 (it cannot be filled or emptied any more without walking back to floor 2), and a player may carry an **icicle** that melts after one or two more rooms.
+- Same for everybody: all flags of save point 4, `SPACE_STATION_TELEPORTER_STATUS` = `SUCCESS`, `TELEPORTER_ON`, `HAS_SAID_CALIBRATION_SUCCESS_MESSAGE`.
+- Between save point 4 and the teleport lie only the aisle and the calibration. A save point for the Moon needs the same single option, the full glass.
+
+After the Moon (`MOON_HAS_FOUND_NOTE`) the aisle does not let the player back into the security lock, and its other doors open; the galley also needs `BIOMETRIC_SCANNER_UNLOCKED`, which the glitched pixel from the VR rooms sets.
 
 The conditions of #104 come from Godot 1.2.0 ([#90](https://github.com/Krumelur/CosmoBlue-C64/issues/90)), which closed these dead ends.
 

@@ -11,7 +11,7 @@ Example:
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
 goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), act(), end(),
-die(title, message, retry=None), halt(text), minigame(game, marker),
+die(title, message, retry=None), halt(text), main_menu(), minigame(game, marker),
 chapter_code(point, marker).
 
 Save points of the chapter codes (#10) are declared with save_point() and option().
@@ -47,7 +47,7 @@ DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SE
 DLG_SEP_CODE = 0xFE
 DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT = 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU = range(13, 24)
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -466,6 +466,11 @@ class Script:
         assert len(text) <= 40, text
         self.emit(("b", OP_HALT), ("w", GAME.text(text)))
 
+    def main_menu(self):
+        """The end of what is ported so far: the player disappears, a sound effect that plays is heard
+        to its end, then the main menu (as "Give up" after a death). Ends the script."""
+        self.emit(("b", OP_MENU))
+
     def minigame(self, game, marker):
         """Run a mini-game (declared with minigame(), #28) once this script has ended;
         afterwards the room is entered again with the player at marker. The mini-game
@@ -699,8 +704,9 @@ class Character:
 
 
 class Item:
-    def __init__(self, name, icon, room, obj=None):
+    def __init__(self, name, icon, room, obj=None, texts=None):
         self.name, self.icon, self.room, self.obj = name, icon, room, obj or name
+        self.texts = texts
         self.id = len(GAME.items)
         GAME.items.append(self)
 
@@ -786,5 +792,7 @@ def room(name, scene, shift="auto"):
     return Room(name, scene, shift)
 
 
-def item(name, icon, room=None, obj=None):
-    return Item(name, icon, room, obj)
+def item(name, icon, room=None, obj=None, texts=None):
+    """An item: its object is `obj` (or `name`) in the scene of `room`. For one whose room is not
+    ported yet, leave out room and give texts=(name, description): scripts can use it already."""
+    return Item(name, icon, room, obj, texts)

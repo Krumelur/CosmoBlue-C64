@@ -6,7 +6,8 @@
 ;   ca_want   it runs while the flag is this  ca_rest   1: goes back to the first picture when it stops
 ;   ca_full   1: whole cells, 0: colours only ca_cnt    cells
 ;   ca_lo/hi  the cells
-; A cell holds the bytes of the picture that is not on the screen; a change exchanges them:
+; A cell holds the difference (EOR) of the two pictures, so the same step leads there and back and
+; the tables never change: an object can go away in the middle of a change and come back later.
 ;   whole cell    .word bitmap address - 4, screen address - 12, 8 bitmap bytes, screen, colour
 ;   colours only  .word screen address - 2, screen, colour
 ; =====================================================================================
@@ -21,12 +22,17 @@ ca_frame:                       ; main loop, once per screen frame, also while a
         cmp ca_want,x
         beq @run
         lda ca_rest,x           ; stopped. 0: a patch has repainted its cells, so write nothing
-        beq @skip               ; more, also not the rest of a change
+        beq @reset              ; more, also not the rest of a change
         lda ca_left,x
         bne @work
         lda ca_st,x
         bne @start
 @skip:  jmp @next
+@reset: sta ca_left,x           ; (0) it starts again from the first picture, with full time
+        sta ca_st,x
+        lda ca_ticks,x
+        sta ca_t,x
+        bne @skip
 @run:   lda ca_left,x
         bne @work               ; in the middle of a change
         dec ca_t,x
@@ -112,13 +118,10 @@ ca_colors:
         clc
         adc #>(COLRAM-SCRBM)
         sta fp1+1
-ca_swap:                        ; (fp0),y <-> (fp1),y
+ca_swap:                        ; the difference (fp0),y into (fp1),y
         lda (fp1),y
-        tax
-        lda (fp0),y
+        eor (fp0),y
         sta (fp1),y
-        txa
-        sta (fp0),y
         rts
 
 ca_x:    .byte 0

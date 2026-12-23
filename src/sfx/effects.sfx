@@ -284,3 +284,45 @@ effect PUNCH            # PunchMachine (reception.gd:182), shortened to 1.2 s: t
   noise $1800 2 to=$0800
   off 6
 end
+
+effect GLITCH           # Glitch (main_aisle_floor3.gd:68; silent here): the glitched pixel upsets the
+  env 0 0 9 2           # biometric scanner: digital garbage that falls apart, then its beep, now friendly
+  repeat 4
+    pulse 1900hz 2 arp=pulse:310hz pw=$0300
+    noise $d000 2 jitter=$1f00
+    pulse 520hz 2 arp=pulse:2700hz pw=$0700
+  end
+  saw 900hz 9 to=90hz arp=noise:$5000
+  off 5
+  pulse C-6 4 pw=$0800
+  pulse G-6 8
+  off 6
+end
+
+effect TELEPORT         # Teleport (space_station_teleporter.gd:45; silent here), 2.2 s: a shimmer that
+  env 5 0 8 9           # climbs faster and faster and is gone
+  tri 220hz 40 to=440hz arp=tri:660hz
+  tri 440hz 26 to=1300hz arp=tri:1760hz
+  tri 1300hz 14 to=3600hz arp=noise:$c000
+  off 30
+end
+
+effect POWERON          # Click and TeleporterPowerOn (:52-53; silent here), 3 s: the main switch, then
+  env 0 2 0 0           # the coils wind up; the end is the original's hum, which dies away here instead
+  noise $7000 1         # of going on for as long as the player stays
+  pulse 1800hz 2 pw=$0800
+  off 3
+  env 9 0 7 11
+  saw 50hz 50 to=200hz arp=pulse:50hz pw=$0600 pwslide=12
+  pulse 100hz 45 arp=tri:50hz pw=$0500 pwslide=20
+  off 50
+end
+
+effect TRACKING         # TeleporterTracking.ogg, 1.5 s, a steady tone while the beam is on the Moon
+  env 2 0 5 3           # (teleporter_mini_game.gd:143): here a soft double beep, again and again, so
+  repeat 40             # it is heard at once when the Moon is lost. The program cuts it off
+    pulse 880hz 3 pw=$0800
+    pulse 1175hz 3
+    off 6
+  end
+end

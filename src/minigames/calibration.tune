@@ -1,0 +1,19 @@
+# Tuning of the teleporter calibration (#56): how the crosshair drifts, and what wins.
+# Read by tools/calibration_gfx.py at build time; change a number here, then "make". The build
+# plays every start on paper and stops if one of them cannot be won.
+#
+# The numbers are the original's (teleporter_mini_game.gd), in pixels and seconds.
+
+time        30          # seconds until the beam has to cool down (MAX_TIME_SECONDS)
+radius      13          # so near to the centre counts as "on the Moon" (lock_radius)
+gain        20          # percent per second while it is (lock_gain_per_sec 0.20)
+loss        5           # percent per second while it is not (lock_loss_per_sec 0.05)
+
+thrust      25          # pixels/s faster every second while the stick is held (jerky_node_player_deaccelaration)
+max_speed   25          # pixels/s, the crosshair is never faster (limit_length)
+start       5 4         # where it starts, right and below of the centre
+start_speed 25          # ... with a random speed, at most this in each direction
+jerk        8 10        # a push in a random direction, pixels/s (jerk_impulse_min, _max)
+jerk_every  0.5 1.0     # seconds between two pushes (jerk_interval_min, _max)
+limit       28          # it bounces back so far from the centre (jerky_node_limit_radius)
+bounce      0.7         # and keeps so much of its speed

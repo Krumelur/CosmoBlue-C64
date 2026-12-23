@@ -1,5 +1,5 @@
 """Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
-office, garage, hangar, the first three puzzles of the station) with the controls of #86: hand or item first, then the object."""
+office, garage, hangar, the whole station up to the trip to the Moon) with the controls of #86: hand or item first, then the object."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -674,4 +674,63 @@ finish_text(v)
 shot(v, "science_aisle")
 print("room", v.peek(0x50)[0], f"({list(SH).index('MainAisleFloor3')} = main aisle, floor 3)")
 inv(v)
+
+# ---------- the aisle, the teleporter and its calibration (#52, #55, #56, #95, #101, #103) ----------
+HIT.update({("MainAisleFloor3", "DoorToCrewGalleyRoom"): (116, 95), ("MainAisleFloor3", "BiometricScannerLocked"): (135, 92),
+            ("SpaceStationTeleporterRoom", "Monitor"): (198, 54), ("SpaceStationTeleporterRoom", "MainSwitchOff"): (160, 58),
+            ("SpaceStationTeleporterRoom", "MainSwitchOn"): (160, 58)})
+A3, TP = "MainAisleFloor3", "SpaceStationTeleporterRoom"
+bar(v, slot("ZeroGummiesBag"))
+v.cursor(*at(A3, "DoorToSecurityLock"))                                  # "Use empty Zero-Gummies bag with security lock"
+v.wait(0.4)
+shot(v, "status_two_rows")
+v.cursor(300, 30)
+v.wait(0.4)
+shot(v, "status_one_row")
+bar(v, slot("ZeroGummiesBag"))                                           # the item again: deselected
+finish_text(v)
+click_obj(v, A3, "DoorToCrewGalleyRoom", tag="galley_later")
+click_obj(v, A3, "DoorToVRDeck", tag="vr_later")
+use(A3, "Badge", "BiometricScannerLocked", "scanner_badge")
+room_change(v, A3, "DoorToSpaceStationTeleporterRoom")
+click_obj(v, TP, "MainSwitchOff", use=0, tag="switch_not_yet")
+use(TP, "Badge", "Monitor", "teleporter_item")
+
+
+def calibration():
+    click_obj(v, TP, "Console", use=0)
+    v.wait(1.5)
+    while v.peek(0x40)[0] == 0:                                          # mode: the introduction
+        v.fire(); v.wait(0.2)
+
+
+calibration()
+shot(v, "calibration")
+v.fire(); v.fire()                                                       # Quit: fire twice
+v.wait(3)
+flags("SPACE_STATION_TELEPORTER_STATUS")                                 # 0
+calibration()
+v.poke(0x5f, 25, 0)                                                      # half a second left
+v.wait(1.5)
+shot(v, "calibration_lost")
+v.fire(); v.wait(3)
+flags("SPACE_STATION_TELEPORTER_STATUS")                                 # 1
+calibration()
+for _ in range(80):                                                      # hold the crosshair on the Moon
+    v.poke(0x4b, 0, 0, 0, 0, 0, 0x80, 0, 0, 0x80, 0)
+    if v.peek(0x40)[0] != 1:
+        break
+shot(v, "calibration_won")
+v.fire(); v.wait(3)
+finish_text(v)
+flags("SPACE_STATION_TELEPORTER_STATUS")                                 # 2
+click_obj(v, TP, "MainSwitchOff", use=0, tag="switch_on")
+shot(v, "teleporter_on")
+click_obj(v, TP, "MainSwitchOn", use=0, tag="switch_off")                # has to be calibrated again
+flags("TELEPORTER_ON", "SPACE_STATION_TELEPORTER_STATUS")
+v.poke(sym("SPACE_STATION_TELEPORTER_STATUS"), 2)
+click_obj(v, TP, "MainSwitchOff", use=0)
+click_obj(v, TP, "TeleporterOn", use=0, tag="moon_here_i_come")
+v.wait(5)
+shot(v, "back_to_menu")                                                  # until the Moon is ported
 v.quit()
