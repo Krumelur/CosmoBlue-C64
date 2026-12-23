@@ -49,10 +49,13 @@ func _c64_texture(tex: Texture2D) -> Texture2D:
 	var file := tex.resource_path
 	if tex is AtlasTexture and tex.atlas and tex.atlas.resource_path == "res://assets/cat.png":
 		file = "res://assets/objects/cat.png"   # Jerrick: all frames are the same picture
-	if not file.begins_with("res://assets/objects/"):
-		return null
 	var name := file.get_file().get_basename()
-	for sub in ["fixed", "auto"]:
+	var subs := ["fixed", "auto"]
+	if not file.begins_with("res://assets/objects/"):
+		subs = ["fixed"]                        # other pictures: only when redrawn by hand
+		if not FileAccess.file_exists(art_dir.path_join("fixed").path_join(name + ".png")):
+			return null
+	for sub in subs:
 		var path := art_dir.path_join(sub).path_join(name + ".png")
 		if FileAccess.file_exists(path):
 			var img := Image.load_from_file(path)

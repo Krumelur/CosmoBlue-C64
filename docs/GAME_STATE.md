@@ -76,13 +76,13 @@ HAS_COMPLETED_TUTORIAL = flag("HAS_COMPLETED_TUTORIAL", "global HomeOnPlanetEart
 A38_STATUS = var("A38_STATUS", "NONE", "INFORMED", "CREATED", "HANDED_OVER", "DOOR_UNLOCKED")
 BOOKS_CHECKED = var("BOOKS_CHECKED")                  # a counter 0..255
 
-# scripts/reception.py
+# scripts/station3.py
 from state import A38_STATUS, PUNCHCARD_MACHINE_FIXED
 
 @RECEPTION.on_use("PunchCardTemplate", "PunchCardMachine")
 def _(s):
-    with s.if_(all_(A38_STATUS == "CREATED", PUNCHCARD_MACHINE_FIXED)):
-        s.let(A38_STATUS, "HANDED_OVER")
+    with s.if_(all_(A38_STATUS == "INFORMED", PUNCHCARD_MACHINE_FIXED)):
+        s.let(A38_STATUS, "CREATED")
 ```
 
 A plain string is no longer a flag: `s.set("FOO")` is an error, so a typo cannot create a new flag. Commands: `set`/`clr` (flag), `let`/`inc`/`dec`/`add` (variable), `intro` (first visit), `give`/`take`/`pickup`/`clear_inventory` (owner). Conditions: a flag, `taken(item)`, `has(item)`, a comparison of a variable (`==`, `!=`, `<`, `>=`, `>`, `<=`, with a value name or a number), and `~c`, `all_(...)`, `any_(...)`. The compiler turns `all_`/`any_`/`~` into jumps; the engine only knows three tests:
@@ -133,20 +133,20 @@ options=[option(has(FULL_GLASS), items=[FULL_GLASS], otherwise=dict(items=[EMPTY
 
 An option tests one flag, one variable, `has(item)` or `taken(item)`. A variable with several values takes several options in rising order (`>= 1`, `>= 2`, ...); later ones win.
 
-`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event, but only of one that does not run again later in the game: once a later code has been shown, `SAVE_POINT` is another number and the page would come back. The page of chapter 3 is therefore shown by the garage after the flight, not by the hangar; the page of save point 3 has a flag of its own (`POWER_CODE_SHOWN`), which the save point also sets. The state must be the save point's by then, because the options are read from it.
+`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event, but only of one that does not run again later in the game: once a later code has been shown, `SAVE_POINT` is another number and the page would come back. The page of chapter 3 is therefore shown by the garage after the flight, not by the hangar; the pages of save points 3 and 4 have flags of their own (`POWER_CODE_SHOWN`, `SCIENCE_CODE_SHOWN`), which the save points also set. The state must be the save point's by then, because the options are read from it.
 
 Not stored: first-visit texts (`SEEN_` flags; they may show again) and hiscores ([ROOMS.md](../ROOMS.md), answers 10 and 11), the order of the items in the bar, and anything only an earlier chapter uses.
 
 ### The save points
 
-Numbers 1 to 3 exist. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
+Numbers 1 to 4 exist. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
 
 | | Save point | State and conditions |
 |---|---|---|
 | 1 | Chapter 2: the asteroid flight | `FLIGHT_STATUS` = `START`; mug, Chuck, badge, towel. No options: the garage lets nobody leave without these four. |
 | 2 | Chapter 3: arrival in the hangar | Mug, Chuck, badge and towel are "gone": they are in the shuttle (`HAS_BELONGINGS` is not set), and the bar is empty. No options: no later room reads any other flag or item of chapters 1 and 2. |
 | 3 | Power restored: main aisle of floor 1, at the door to the power core | `POWER_CORE_FIXED`, `REACTOR1_ACTIVE`, `REACTOR3_ACTIVE`, `HAS_CLONED_CHUCK`, `HAS_BELONGINGS`, `POWER_CODE_SHOWN`; mug, badge and towel in the bar; Chuck and the clone are "gone" (in the reactors). Option 1: `VACUUMBOT_DISABLED`, option 2: `FOUND_RUBBER_BALL`, see below. |
-| – | Science section open | The door of the security lock is open and stays open. The **uniform** is in the bar (the console needs it and leaves it). To be checked as options: the **glass** (empty or full), the **paperclip**, the drain grate, the commander's door. |
+| 4 | Science section open: main aisle of floor 3, at the door of the security lock | Everything of floors 1 and 2, the reception and the lock is done; the list is in `scripts/station3.py` (`SCIENCE_OPEN`). In the bar: badge, towel, paperclip, uniform, the empty Zero-Gummies bag and a glass. Option 1: the glass is full, see below. |
 | – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |
 | – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip** until the sandwich is recovered. |
 
@@ -157,14 +157,14 @@ What can differ between players at save point 3: whether the cleaning bot is dis
 
 Without these options nobody gets stuck: such a player finds the bot at work and the ball in the trash again. Not options, because only a text depends on them: `KINAMO_MAINFRAME_STATUS` and the first-visit flags.
 
-What can differ at the planned save point "Science section open", as far as floor 2 is concerned (#42, #44 to #50, #96, #97). The console needs the uniform from the commander's cabin, and its door only opens with the paperclip. So every player has been through the whole chain:
+What can differ between players at save point 4: only whether the **glass** is empty (code `CT5Q CLTD`) or full of Space-Cola (option 1, `CT64 QFD5`). The door asks for the note, the fingerprint, the key card and the uniform, and these lead through every puzzle of floors 1 and 2. This was checked with a search over the compiled room scripts: all orders of actions from the four states of save point 3, with 12 places in the bar. 572,112 states, the door stays in reach from every one of them, and at most 11 items are in the bar at once (10 places would be enough). In all states with the open door:
 
-- The same for all: `DRANK_COFFEE`, `JERRICK_SLEEPING`, `HAS_SEEN_CREW_BATHROOM_MESS`, `TOILET1_FIXED`, `TOILET2_FIXED`, `DRAIN_VISIBLE`, `DRAIN_CLEANED`; `BALL_HALVES_ON_FLOOR` not set; mug, rubber ball, lever arm and plunger gone; the paperclip and the note in the bar (the console asks for the note).
-- The same for all, from the cabin and the arcade: `KNOWS_ABOUT_TRIPLESEC`, `CABIN_UNLOCKED`, `WON_NASA_MEDAL`; the uniform in the bar (the console leaves it). The fingerprint is used up by the console, and it takes the **Zero-Gummies**, so these are gone. The key card needs the portrait and the medal (`reception.gd:91-115`), so both are gone too.
-- To check when floor 3 is ported: the **empty Zero-Gummies bag**. Everybody gets it with the fingerprint, but the VR deck takes it and gives it back filled (`vrdeck.gd:20-53`), so it can be empty, filled or used if the VR deck is open before the science section. The same for the **Retro Gamer** magazine, which the laser barrier of the reception uses up (`reception.gd:133-141`).
-- No option: the hiscore of Space-Wrex.
-- Options: the **glass** is empty or full. Everybody has one, because the drain needs it. The **icicle** is in the bar or not, with `ICICLE_MELT_COUNT` 1 to 3; without an option it counts as melted, and the fridge always has another one, so nobody gets stuck.
-- `SNACK_INDEX` only matters until the Zero-Gummies are taken.
+- Set: `VACUUMBOT_DISABLED`, `FOUND_RUBBER_BALL`, `DRANK_COFFEE`, `JERRICK_SLEEPING`, `HAS_SEEN_CREW_BATHROOM_MESS`, `TOILET1_FIXED`, `TOILET2_FIXED`, `DRAIN_VISIBLE`, `DRAIN_CLEANED`, `CABIN_UNLOCKED`, `WON_NASA_MEDAL`, `KNOWS_ABOUT_TRIPLESEC` and all flags of the reception and the lock; `A38_STATUS` = `DOOR_UNLOCKED`, `BOOKS_CHECKED` = 5; `BALL_HALVES_ON_FLOOR` is not set.
+- Used up: mug, rubber ball, lever arm, plunger, both magazines, gummies, note, fingerprint, portrait, medal, template, form A38 and key card. The gummy bag is empty for everybody, because the VR deck that fills it lies behind the lock.
+- Not an option: the **icicle**. A player can fetch another one and carry it along, but nothing after the punch card machine needs it, so the code counts it as melted.
+- Not options, because only a text depends on them: `READ_ABOUT_KINAMO_CHEAT_CODE`, `KINAMO_MAINFRAME_STATUS`, `VACUUMBOT_MODE`, `VACUUMBOT_CODE_STATUS`, the first-visit flags; and the hiscore of Space-Wrex.
+
+The page is shown on the first visit of the aisle behind the lock (`SCIENCE_CODE_SHOWN`, which the save point also sets).
 
 The conditions of #104 come from Godot 1.2.0 ([#90](https://github.com/Krumelur/CosmoBlue-C64/issues/90)), which closed these dead ends.
 

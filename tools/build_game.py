@@ -105,7 +105,9 @@ def run(cmd):
 
 
 # ------------------------------------------------------------------ rendering ------------
-def capture(room, tag, hide, show, objects=False):
+def capture(room, tag, hide, show, objects=False, second=None):
+    """second: the object of Room.animate() that shows its second picture; every other one
+    stands on its first, so a render does not depend on the moment it is taken."""
     d = os.path.join(GEN, room.name, f"s{room.shift}")
     os.makedirs(d, exist_ok=True)
     prefix = os.path.join(d, tag)
@@ -119,6 +121,8 @@ def capture(room, tag, hide, show, objects=False):
             cmd.append("show=" + ",".join(show))
         if objects:
             cmd.append("objects")
+        if room.anims:
+            cmd.append("frame=" + ",".join(f"{a[0]}:{int(a[0] == second)}" for a in room.anims))
         cmd.append(f"shift={room.shift}")
         run(cmd)
     kla = prefix + ".kla"
@@ -335,6 +339,62 @@ def cell_blocks(bm, scr, col, i):
     return bm[off:off + 8] + bytes([scr[i], col[i]])
 
 
+def same_dots(cell, other):
+    """The cell `other` with its colours in the places that give the same bitmap as `cell`
+    (the same picture in other colours), else None."""
+    slots = [other[8] >> 4, other[8] & 15, other[9] & 15]
+    for p in itertools.permutations(range(3)):          # old colour p[k] moves to place k
+        code = [0] * 4
+        for new, old in enumerate(p):
+            code[old + 1] = new + 1
+        if bytes(sum(code[b >> s & 3] << s for s in (0, 2, 4, 6)) for b in other[:8]) == cell[:8]:
+            return cell[:8] + bytes([slots[p[0]] << 4 | slots[p[1]], slots[p[2]]])
+    return None
+
+
+def cell_animations(room, base, patch_cells):
+    """Lines for the room's block: Room.animate(), see src/rooms/cellanim.inc.
+    patch_cells: condition -> cells its patch changes."""
+    R, tab, lists = room.name, {k: [] for k in ("ticks", "cond", "want", "rest", "full", "cnt")}, []
+    for n, (obj, ticks, mode, cond) in enumerate(room.anims):
+        hide, show = vis_lists(room, set())
+        second = kla_parts(capture(room, f"frame_{obj}", hide, show, second=obj) + ".kla")
+        cells = []
+        for i in range(ROOM_H // 8 * 40):
+            a, b = cell_blocks(*base, i), cell_blocks(*second, i)
+            if a != b:
+                c = same_dots(a, b)
+                if c != a:
+                    cells.append((i, c or b, c is not None))
+        # when it stops: either the object goes away, and the patch of the condition repaints its
+        # cells (the few it leaves out differ by a single dot of the second picture: not animated),
+        # or it stays, and the first picture has to come back
+        hit = [c for c in cells if c[0] in patch_cells.get(cond, ())]
+        assert not hit or 5 * len(hit) >= 4 * len(cells), \
+            f"{R}.animate({obj}): the patch of {cond_key(cond)} covers {len(hit)} of {len(cells)} cells"
+        gone = bool(hit)
+        cells = hit or cells
+        assert cells and len(cells) < 256, f"{R}.animate({obj}): {len(cells)} cells change"
+        assert min(i for i, _, _ in cells) >= 40 * TEXT_ROWS, f"{R}.animate({obj}): under the text window"
+        full = not all(c for _, _, c in cells)
+        lists.append(f"ca_l{n}:")
+        for i, b, _ in cells:
+            y, x = divmod(i, 40)
+            if full:
+                lists.append(f"  .word BITMAP+{y * 320 + x * 8 - 4}, SCRBM+{i}-12\n  .byte {by(b)}")
+            else:
+                lists.append(f"  .word SCRBM+{i}-2\n  .byte {by(b[8:])}")
+        for k, v in (("ticks", ticks), ("cond", 255 if cond is None else cond.num), ("want", int(mode == "when")),
+                     ("rest", int(not gone)), ("full", int(full)), ("cnt", len(cells))):
+            tab[k].append(v)
+        print(f"  {R}: {obj} animated, {len(cells)} cells" + ("" if full else " (colours only)"))
+    n = len(room.anims)
+    return ([f".scope ca_{R}", f"CA_N = {n}", '.include "cellanim.inc"']
+            + [f"ca_{k}: .byte {', '.join(map(str, v))}" for k, v in tab.items()]
+            + ["ca_lo: .byte " + ", ".join(f"<ca_l{i}" for i in range(n)), "ca_hi: .byte " + ", ".join(f">ca_l{i}" for i in range(n))]
+            + lists + [".endscope", f"room_code_{R}_frame = ca_{R}::ca_frame", f"room_code_{R}_irq = ca_{R}::ca_irq"])
+
+
 def by(b):
     return ", ".join("$%02x" % v for v in b)
 
@@ -527,9 +587,9 @@ def main():
         rd[room.name]["markers"] = {k: v for k, v in rd[room.name]["markers"].items() if k not in room.scenery}
         room.base = base
         room.variants = {}
-        assert not (room.asm and room.npc), f"{room.name}: room code or a character, not both"
-        # a condition that implies others comes last: its patch goes over theirs
-        for cond in sorted({c for _, c in room.vis.values()}, key=lambda c: (c in room.implied, cond_key(c))):
+        assert bool(room.asm) + bool(room.npc) + bool(room.anims) <= 1, f"{room.name}: only one of room code, animate() and a character"
+        # a condition that implies others comes after them: its patch goes over theirs
+        for cond in sorted({c for _, c in room.vis.values()}, key=lambda c: (len(room.implied.get(c, ())), cond_key(c))):
             h, s = vis_lists(room, {cond_key(c) for c in (cond, *room.implied.get(cond, ()))})
             room.variants[cond] = capture(room, "var_" + cond_key(cond), h, s)
 
@@ -595,7 +655,7 @@ def main():
         out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
         out.append(f"  .word room_{R}_resend - ROOMBUF, room_{R}_picend - room_{R}_bm")
         out.append("  .word " + (f"npc_{R}" if room.npc else "0"))
-        out.append("  .word " + (f"room_code_{R}_frame, room_code_{R}_irq" if room.asm else "0, 0"))
+        out.append("  .word " + (f"room_code_{R}_frame, room_code_{R}_irq" if room.asm or room.anims else "0, 0"))
         objs = j["objects"]
         room.objidx = {o["name"]: i for i, o in enumerate(objs)}
         bm, scr, col = kla_parts(room.base + ".kla")
@@ -644,6 +704,7 @@ def main():
             gx, gy = int(mx) // CELL_W, int(my) // CELL_H
             near = [(gx, gy)] if walk(gx, gy) else [(gx + dx, gy + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
             used |= {area[c] for c in near if c in area}
+        cut_off = {c for c, a0 in area.items() if a0 not in used}
         for (x, y), a0 in area.items():
             if a0 not in used:
                 grid[y * 5 + x // 8] &= ~(0x80 >> (x % 8))
@@ -663,7 +724,9 @@ def main():
                 continue
             before = baked_grid(room, "base", *vis_lists(room, set()))
             after = baked_grid(room, "var_" + cond_key(cond), *vis_lists(room, {cond_key(cond)}))
-            cells = (base_cells - (before - after)) | (after - before)
+            # (what was cut off without the condition may be connected with it: the space behind
+            # the reception desk, once the laser barrier has gone)
+            cells = (base_cells - (before - after)) | (after - before) | (after & cut_off)
             part = connected(cells)
             used = {part[c] for cs in marker_cells(cells) for c in cs}
             cells = {c for c in cells if part[c] in used}
@@ -675,8 +738,15 @@ def main():
                 raise SystemExit(f"{R}: the walk area with {cond} needs too long a BFS queue")
             print(f"  {R}: {cond_key(cond)} blocks {len(base_cells - cells)} and opens {len(cells - base_cells)} walk cells")
 
-        def near_cell(x, y):
-            return min(((gx * CELL_W + 4 - x) ** 2 + ((gy * CELL_H + 2 - y) * 2) ** 2, gy, gx) for gx, gy in always)[:0:-1]
+        if os.environ.get("SHOW_WALK") == R:            # . always, o opened by a barrier
+            op = set().union(*(f for _, f in room.walk_changes.values())) if room.walk_changes else set()
+            for y in range(GRID_H):
+                print("  %2d " % y + "".join("." if (x, y) in always else "o" if (x, y) in op else " " for x in range(GRID_W)))
+        opened = set().union(*(free for _, free in room.walk_changes.values()))     # by a barrier that goes
+        assert not room.far or opened, f"{R}.behind(): no barrier opens anything"
+
+        def near_cell(x, y, cells=always):
+            return min(((gx * CELL_W + 4 - x) ** 2 + ((gy * CELL_H + 2 - y) * 2) ** 2, gy, gx) for gx, gy in cells)[:0:-1]
         # objects
         recs = []
         seen_masks = {}            # mask bytes -> label
@@ -734,7 +804,7 @@ def main():
                       ("b", cbscript.OP_DEFAULT) not in e[3].code for e in room.events)
             itext = None if own or not (o["inspect_message"] or "").strip() else T(GAME.text(o["inspect_message"].strip()))
             recs.append((ntext, itext, vmode, vflag, int(oy), x0, y0, w, h,
-                         *near_cell(tx, ty),
+                         *near_cell(tx, ty, opened if name in room.far else always),
                          f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb,
                          gid[f"{R}/{name}"]))
         if zeros:
@@ -760,9 +830,12 @@ def main():
             near = [(gx, gy)] if walk(gx, gy) else [(gx + dx, gy + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
             starts.append({area[c] for c in near if c in area})
         for o, rec in zip(objs, recs):
-            missed = [m for m, st in zip(j["markers"], starts) if area[rec[9], rec[10]] not in st]
+            missed = [] if o["name"] in room.far else [
+                m for m, st in zip(j["markers"], starts) if area[rec[9], rec[10]] not in st]
             for _, free in room.walk_changes.items():
                 part = connected((base_cells - free[0]) | free[1])
+                if (rec[9], rec[10]) not in part:       # behind() another barrier
+                    continue
                 missed += [m for m, st in zip(j["markers"], marker_cells(set(part)))
                            if part[rec[9], rec[10]] not in {part[c] for c in st} and m not in missed]
             if missed:
@@ -862,6 +935,8 @@ def main():
             if data:
                 run([PY, os.path.join(ROOT, data), os.path.join(GEN, source[:-4] + "_data.inc")])
             out.append(f'.include "{source}"')
+        if room.anims:
+            out += cell_animations(room, (bm, scr, col), {c: set(cells) for c, _, cells, *_ in plabels})
         # end of the resident part (copied to ROOMBUF), then pictures and texts,
         # which stay on the cartridge
         out.append(f"room_{R}_resend:")

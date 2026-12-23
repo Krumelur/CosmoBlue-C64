@@ -263,7 +263,7 @@ def sfx_number(name):
 
 def to_screen(s):
     """Text -> C64 screen codes (lower/upper case charset). Escapes: {item} {obj}."""
-    rep = {"’": "'", "‘": "'", "“": '"', "”": '"', "…": "...",
+    rep = {"’": "'", "‘": "'", "`": "'", "“": '"', "”": '"', "…": "...",
            "–": "-", "—": "-", "é": "e", "ô": "o", "è": "e", "à": "a"}
     for a, b in rep.items():
         s = s.replace(a, b)
@@ -569,6 +569,8 @@ class Room:
         self.npc = None         # Character
         self.asm = None         # (source, data, names to hide): room code
         self.implied = {}       # condition -> conditions that always hold with it
+        self.anims = []         # (object, ticks, "when"/"unless"/None, flag)
+        self.far = set()        # objects that can only be reached once a barrier has gone
 
     def visible(self, obj, when=None, unless=None, barrier=False):
         """obj is in the room when / unless the condition holds. barrier=True: its collider
@@ -609,9 +611,25 @@ class Room:
     def implies(self, cond, *others):
         """Wherever cond is set, the others are set too (for good). Needed when the patches of the
         others overlap in the picture: the patch of cond shows the room with all of them and
-        puts the shared cells right, so set cond as soon as the others are."""
-        assert not self.implied, f"{self.name}: one implies() per room"
+        puts the shared cells right, so set cond as soon as the others are. For a third one on top
+        of that, name all below it: implies(C, A, B) next to implies(B, A)."""
         self.implied[cond] = others
+
+    def behind(self, *objs):
+        """These objects lie behind a barrier (visible(..., barrier=True)): the player can only
+        get to them once it has gone, and a click before that does nothing. Without this the
+        build would look for a place next to them that can be reached at any time."""
+        self.far.update(objs)
+
+    def animate(self, obj, ticks, when=None, unless=None):
+        """obj has an AnimatedSprite2D in the scene: show its frames 0 and 1 in turns, each
+        for `ticks` screen frames (50 per second), while the flag is set (when) or not set
+        (unless). Changes cells of the bitmap, so nothing is lost behind or in front of it; the
+        code is src/rooms/cellanim.inc. Not in a room with a character or with code()."""
+        c = when if when is not None else unless
+        if c is not None:
+            _flag(c)
+        self.anims.append((obj, ticks, None if c is None else "when" if when is not None else "unless", c))
 
     def code(self, source, data=None, hide=()):
         """Assembler code of the room's own, src/rooms/<source>, assembled into its resident part

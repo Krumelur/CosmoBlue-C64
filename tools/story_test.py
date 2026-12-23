@@ -610,4 +610,69 @@ v.wait(3)
 finish_text(v)
 shot(v, "medal")
 inv(v)
+
+# ------------- the reception, the security lock and save point 4 (#53, #54, #98, #100) -------------
+HIT.update({("Reception", "LaserBarrier"): (144, 83), ("Reception", "CardReader"): (194, 74),
+            ("Reception", "PunchCardMachine"): (128, 53)})
+D3 = "SecretaryRobotDistracted"
+SEC, CON = "SecurityLock", "SecurityConsoleLocked"
+
+
+def use(room, item, obj, tag):
+    click_obj(v, room, obj, use=slot(item), tag=tag)
+
+
+room_change(v, "RecreationRoom", "DoorToMainAisleFloor2")
+room_change(v, "MainAisleFloor2", "DoorToMessHall")
+click_obj(v, "MessHall", "Fridge", double=True, tag="icicle_again")
+room_change(v, "MessHall", "DoorToMainAisleFloor2")                      # 2
+elevator("MainAisleFloor2", "ElevatorButtonUp")                          # 1
+print("ICICLE_MELT_COUNT", v.peek(sym("ICICLE_MELT_COUNT"))[0], "(1)")
+shot(v, "reception")
+for what in (0, slot("Towel")):                                          # both deaths, Retry each time
+    click_obj(v, "Reception", "LaserBarrier", use=what)
+    v.wait(1.5)
+    shot(v, "laser_death")
+    v.click(84, v.peek(0x36)[0])
+    v.wait(3)
+    finish_text(v)
+print("ICICLE_MELT_COUNT", v.peek(sym("ICICLE_MELT_COUNT"))[0], "(still 1)")
+use("Reception", "Badge", "CardReader", "badge_denied")
+use("Reception", "Badge", "SecretaryRobot", "a38_info")
+use("Reception", "RetroMagazine", "LaserBarrier", "robot_distracted")
+flags("SECRETARY_DISTRACTED")
+click_obj(v, "Reception", "PunchcardShelf", use=0, tag="template")       # behind the desk
+use("Reception", "PunchCardTemplate", "PunchCardMachine", "no_spike")
+use("Reception", "Icicle", "PunchCardMachine", "icicle_spike")
+use("Reception", "PunchCardTemplate", "PunchCardMachine", "a38")
+use("Reception", "PunchCardA38", D3, "a38_verified")
+use("Reception", "Badge", "CardReader", "badge_granted")
+use("Reception", "Uniform", D3, "uniform_robot")
+use("Reception", "NasaMedal", D3, "medal_too_early")
+use("Reception", "PortraitOfCommander", D3, "portrait_robot")
+use("Reception", "NasaMedal", D3, "key_card")
+inv(v)
+room_change(v, "Reception", "DoorToSecurityLock")
+click_obj(v, SEC, "DoorToMainAisleFloor3Locked", tag="lock_door")
+click_obj(v, SEC, CON, use=0, tag="triplesec")
+use(SEC, "Fingerprint", CON, "finger_too_early")
+use(SEC, "AstralBodyNote", CON, "console_1")
+use(SEC, "Fingerprint", CON, "console_2")
+use(SEC, "KeyCard", CON, "console_3")
+flags("CONSOLE_KNOWS", "CONSOLE_ARE", "CONSOLE_OWN", "SECURITY_DOOR_OPEN")
+room_change(v, SEC, "DoorToReception")                                   # the dress code check waits
+room_change(v, "Reception", "DoorToSecurityLock")
+use(SEC, "Uniform", CON, "dress_code")
+flags("SECURITY_DOOR_OPEN")
+shot(v, "lock_open")
+v.click(*at(SEC, "DoorToMainAisleFloor3"))
+wait_walk(v)
+v.wait(2)
+shot(v, "science_code")                                                  # CT5Q CLTD
+v.fire()
+v.wait(3)
+finish_text(v)
+shot(v, "science_aisle")
+print("room", v.peek(0x50)[0], f"({list(SH).index('MainAisleFloor3')} = main aisle, floor 3)")
+inv(v)
 v.quit()

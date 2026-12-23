@@ -39,6 +39,8 @@ def host():
     check("the code of the restored power is still CT5P YK2L", cc.decode("CT5P YK2L", real) == (3, 0))
     check("the same with the cleaning bot disabled is still CT63 DDLD", cc.decode("CT63 DDLD", real) == (3, 1))
     check("the same with the rubber ball taken too: " + cc.show(cc.encode(3, 3)), cc.decode(cc.encode(3, 3), real) == (3, 3))
+    check("the code of the open science section is still CT5Q CLTD", cc.decode("CT5Q CLTD", real) == (4, 0))
+    check("the same with the glass of cola is still CT64 QFD5", cc.decode("CT64 QFD5", real) == (4, 1))
     check("a fixed code with options: 21, 4711 = " + cc.encode(21, 4711), cc.encode(21, 4711) == FIXED)
 
     codes = {cc.encode(n, o): (n, o) for n, k in real.items() for o in range(1 << k)}

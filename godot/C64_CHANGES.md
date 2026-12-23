@@ -52,4 +52,16 @@ The commander's cabin and Space-Wrex (#42, #44, #50, #97):
 - Own wording there: "Use joystick to steer rocket." and the two lines about the controls below it, "Press fire to start!" for "Tap to start!", "Paused. Up: back to the flight.", and the words "Retry" and "Quit" beside the buttons.
 - A landing makes a sound of its own; the original is silent there.
 
+The reception and the security lock (`scenes/rooms/SpaceStationFloor3/`, #53, #54, #98, #100):
+
+- `reception.tscn`: the walk area is baked with the laser barrier in the way (the build bakes it a second time without it). The collider of the punch card machine is smaller (radius 9 instead of 12.5): the gap between it and the desk was only 5 pixels high, too narrow for the 4 x 4 cells of the C64, and nobody would have got behind the desk to the shelf.
+- The shelf and the punch card machine cannot be clicked from the other side of the barrier; a click there does nothing.
+- Distracting the robot does not melt the icicle. The original runs its ENTER code again at that moment (`reception.gd:148`), which counts the icicle down although nobody entered the room.
+- The secretary robot and the laser beams keep their two frames each. The distracted robot sits still.
+- The scene has no 'UP' button; the original's code for one is not ported.
+- The four consoles of the lock are one object on the C64, with the pictures of the others on top.
+- Drawn again for the wide pixels after the originals (`art/objects/src/`): the console in its four states (numbers in the boxes, a red or green key), the punch card machine, the storage furniture (also in the commander's cabin and the galley), the robot (a face with eyes); and the key card in the bar (`art/icons/src/icon_keycard.txt`).
+- The punch card machine makes one short sound for the whole card (`PUNCH` in `src/sfx/effects.sfx`).
+- Backticks in the texts (`A38`) are shown as apostrophes, the C64 font has none.
+
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

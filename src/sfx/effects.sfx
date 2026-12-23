@@ -266,3 +266,21 @@ effect WINMEDAL         # Space-Wrex: WinMedal (lunarlander.gd:131): a short fan
   pulse C-6 26 arp=pulse:G-5
   off 14
 end
+
+effect PUNCH            # PunchMachine (reception.gd:182), shortened to 1.2 s: the Kinamo TysonPunch 76
+  env 0 3 0 1           # hammers a form: a row of hard strokes, a pause, a shorter one, the card falls
+  repeat 7
+    noise $6000 1
+    pulse 110hz 2 pw=$0400
+    off 2
+  end
+  off 5
+  repeat 4
+    noise $6000 1
+    pulse 110hz 2 pw=$0400
+    off 2
+  end
+  off 3
+  noise $1800 2 to=$0800
+  off 6
+end
