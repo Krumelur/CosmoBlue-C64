@@ -10,7 +10,7 @@ Example:
 
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
-goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end(),
+goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), act(), end(),
 die(title, message, retry=None), halt(text), minigame(game, marker),
 chapter_code(point, marker).
 
@@ -47,7 +47,7 @@ DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SE
 DLG_SEP_CODE = 0xFE
 DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV = 13, 14, 15, 16, 17, 18, 19, 20, 21
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT = 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -494,6 +494,12 @@ class Script:
 
     def default(self):
         self.emit(("b", OP_DEFAULT))
+
+    def act(self):
+        """Only in on_arrive of a door: treat it as an object like any other, so the click
+        looks at it, interacts with it or uses the item with it, and does not change the
+        room (Godot's is_navigation_door() == false)."""
+        self.emit(("b", OP_ACT))
 
     def end(self):
         self.emit(("b", OP_END))

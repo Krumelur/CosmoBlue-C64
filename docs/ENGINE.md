@@ -102,7 +102,7 @@ The engine and its global data have to end below `$4000`; the build prints how m
 
 | Address | What |
 |---|---|
-| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 2.1 KB free |
+| `$0800`–`$3FFF` | engine code and global data (tables); about 6 KB free |
 | `$4000`–`$57FF` | resident part of the current room |
 | `$5800`–`$61FF` | walk map and search queue (`$4000`–`$61FF`: packed pictures during a room change) |
 | `$6200`–`$6DFF` | record of the room's character, object table, inventory, text and colour buffers |
@@ -122,6 +122,8 @@ A room with a moving character fills the area at `$9400` with that character's d
 
 The left-facing frames are exact mirror images of the right-facing ones, shifted by 4 pixels. Mirroring them while drawing ([#82](https://github.com/Krumelur/CosmoBlue-C64/issues/82)) would save another 1.25 KB, but at `$8000`, at the price of tables and time per drawn frame. It is not done as long as there is room.
 
+**The global store** is one more block, for data that belongs to no room and is needed only now and then: the tiles of the bar, the names and descriptions of the items, the standard phrases, the engine's messages, and the pictures of the cursor, the bar's frame and the "please be patient" label (segment `GLOBAL`, about 5 KB). It is linked at `$C000`, where no room block can be. That is how `flash_read` tells the two apart: an address below is in the current room's block, one from `$C000` up in the global store. A text or tile is copied to a small buffer when it is shown, exactly like a room text. This freed 4 KB below `$4000`.
+
 One routine, `flash_read`, switches the cartridge on and off. While it is on, the KERNAL ROM is visible, so the raster interrupt goes through the KERNAL's IRQ entry to the engine's handler; interrupts stay on and the text window does not flicker.
 
 ## The text window
@@ -131,6 +133,8 @@ The room is a multicolor bitmap, but text is drawn in the C64's text mode with t
 The window has at most two rows of 40 characters, like the one-line window of Maniac Mansion (#76). The name of the object under the cursor takes one row; a message takes two. A longer message is broken at word boundaries into pages of two lines, and the next page comes when you click. A script waits until the last page is gone, so a sequence of messages in a script shows them one after the other. In the original game, 793 of the 1146 English texts fit on one page, 277 need two, 54 three and 20 four; only the death text of the VR deck (5 pages) and the scrolling credits text (7 pages) are longer.
 
 Every room is centred vertically between the two text rows and the bar. The build does that on its own: it renders the room once, measures its height and computes the shift (`room(..., shift="auto")` in the script, the default). The living room moves down 16 pixels, the kitchen 7. The space between window and bar is 160 lines (lines 16 to 175), so a taller room loses the same number of lines at the top and at the bottom: the top lines are hidden only while a text is shown, the bottom lines lie behind the bar. The build prints both numbers for each room. For a single room the position can be set by hand with `shift=N` (in pixels).
+
+A text has at most 383 characters, or 255 when a name is put into it (`{item}`, `{obj}`), because the name needs a part of the buffer; the build checks it.
 
 Two raster interrupts do the split (a room with a moving character has two more, see [Moving characters](#moving-characters)). The first one, at line 251 below the picture, positions the sprites and, if a window is open, switches to text mode for the next frame. The second one switches back to the bitmap at the end of the window.
 
@@ -164,15 +168,15 @@ Room scripts did not change for this: the engine raises the same events as befor
 
 The double click costs no waiting: the player starts walking on the first click. The click remembers the object and starts a window of 25 frames (half a second, `DBLCLICK` in `main.s`). A second click on the same object inside that window turns the pending inspect into interact. Only the arrival waits for the window: if the player already stands at the object, its inspect text comes after half a second. The same logic works for a joystick fire button now and for a mouse button later.
 
-On arrival the engine runs the object's ARRIVE event. A room script can catch it (for example to stop the player during the tutorial); without one, or when the script calls `default`, the engine runs the event the click asked for (`walk_ev`): inspect, interact or use (`walk_item` with the object). Doors change the room instead.
+On arrival the engine runs the object's ARRIVE event. A room script can catch it (for example to stop the player during the tutorial); without one, or when the script calls `default`, a door changes the room and for everything else the engine runs the event the click asked for (`walk_ev`): inspect, interact or use (`walk_item` with the object). `act` runs that event for a door too: the commander's cabin is an object to look at and to use things on until its lock is open ([scripts/station2.py](../scripts/station2.py)).
 
 The bar fills the bottom three character rows (rows 22–24) of the bitmap: **13 tiles of 3×3 characters** (24×24 pixels), the hand and 12 item slots, 39 of the 40 columns. Twelve is the most items a player can hold at once ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9), [#35](https://github.com/Krumelur/CosmoBlue-C64/issues/35)), so everything fits on one screen without scrolling. If a script still gives a 13th item, the player says "My pockets are full." and the script ends, so the object stays where it was. `make fullinv` builds a test cartridge that starts with all 12 slots filled.
 
-Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (`icon_tile()` in [tools/build_game.py](../tools/build_game.py)) stores each tile as 72 bitmap bytes, 9 screen bytes and 9 colour bytes.
+Icons are at most 10×20 multicolor pixels in a grey slot of 11×22. The build (`icon_tile()` in [tools/build_game.py](../tools/build_game.py)) stores each tile as 72 bitmap bytes, 9 screen bytes and 9 colour bytes in the global store. The engine fetches them one by one; all 13 take about 5 frames, so when an item comes or goes only the tiles that change are drawn.
 
 ## Mini-games
 
-Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA was the first, the asteroid flight the second, the vacuum bot terminal the third; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
+Five of the original's mini-games (the CRAPTCHA, the asteroid flight, the vacuum bot terminal, Space-Wrex and the teleporter calibration) need a screen and logic of their own, so they are not rooms: each is **its own program in its own block on the cartridge** ([#28](https://github.com/Krumelur/CosmoBlue-C64/issues/28)). The CRAPTCHA was the first, the asteroid flight the second, the vacuum bot terminal the third, Space-Wrex the fourth; [src/minigames/craptcha.s](../src/minigames/craptcha.s) is the example to copy.
 
 A room script starts one and names the marker where the player stands afterwards:
 
@@ -228,6 +232,16 @@ A mini-game always belongs to a room, whose ENTER event runs afterwards. If that
 - **Sprites:** the shuttle takes two hires sprites on top of each other (red; cyan that turns light red in the middle), and the second one is used again below it for the exhaust. The other six show the asteroids: one multicolor sprite for a small or medium one, 2 × 2 for a big one, at most 14 in the table as it is. The main loop sorts them by height and writes a list of events (raster line, sprite, position, picture); the raster IRQ works through it. A hardware sprite gets its next asteroid only when all 21 lines of the old picture are over. There are two lists, so the IRQ never reads a half-written one.
 - **Hits** use the original's shapes (circles, and a capsule for the shuttle) minus 2 pixels: for every kind and every line of distance a table says how near is a hit. Each asteroid hits only once, as in the original, and nothing can hit for a second after a hit, while the shuttle blinks (the original has no such pause).
 - **Time:** the longest frame of a whole flight takes 234 of 312 raster lines, IRQs included, measured in VICE by the program itself (`-D FLIGHT_DEBUG`). `make flighttest` repeats that: it flies the whole route by itself along the way the build has found.
+
+### Space-Wrex
+
+[src/minigames/spacewrex.s](../src/minigames/spacewrex.s) ([#44](https://github.com/Krumelur/CosmoBlue-C64/issues/44)) is the lunar lander on the arcade machine of the recreation room. Up or fire is the main engine, left and right steer; down or RUN/STOP stops the game and offers Retry and Quit, and up goes back to the flight. 8,000 points win the medal: the program sets `WON_NASA_MEDAL`, and the room's ENTER event hands it out. With a full bar it comes on a later visit. The hiscore is kept in two variables until the game is switched off.
+
+**Tuning:** forces, fuel and points are in [src/minigames/spacewrex.tune](../src/minigames/spacewrex.tune), in pixels per second. The values are the original's. [tools/spacewrex_gfx.py](../tools/spacewrex_gfx.py) flies the landing on paper, in the same whole-number arithmetic as the program, for each of the 64 possible start pushes; the build stops if the medal cannot be won from one of them, and prints the points of a perfect and of an easy-going landing. Built with `-D WREX_DEBUG`, the program flies the way the build has found for the strongest push; it landed with exactly the computed points.
+
+- **Picture:** a hires bitmap from the original's images, the values left and right of it, the message in the bottom three rows. In a cell of the tower only black and the colour of the ground are used, because a cell has two colours.
+- **Sprites** are hires, one per colour, on top of each other: three for the catch-arm with its blinking lights, three for the rocket, one for the flame. The arm is in front of the rocket.
+- **No interrupt:** the loop waits for the lower border, writes the sprites and the values that changed, then reads the joystick and moves the rocket, 50 times a second. The work of the longest frame seen in VICE was over after about 72 of 312 raster lines.
 
 ## The terminal of the cleaning bot
 

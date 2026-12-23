@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=4 uid="uid://c110gjudpvc73"]
+[gd_scene load_steps=24 format=4 uid="uid://c110gjudpvc73"]
 
 [ext_resource type="Script" uid="uid://76d66p37e3d5" path="res://scenes/rooms/SpaceStationFloor2/RecreationRoom/recreation_room.gd" id="1_pdt8m"]
 [ext_resource type="PackedScene" uid="uid://odyiqnc2f65r" path="res://scenes/rooms/SpaceFlight/StarField.tscn" id="2_u0hj6"]
@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://b07m4ivjp0144" path="res://assets/objects/object_books_for_bookshelf.png" id="12_j8dhx"]
 [ext_resource type="Texture2D" uid="uid://ckrxri6hasx6v" path="res://assets/icons/icon_magazine.png" id="13_l8b52"]
 [ext_resource type="Texture2D" uid="uid://deo6erxk4108j" path="res://assets/icons/icon_book.png" id="14_j5hh7"]
+[ext_resource type="Texture2D" uid="uid://7htlb3kunif1" path="res://assets/icons/icon_medal.png" id="15_c64md"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
 vertices = PackedVector2Array(169.5391, 97.2266, 244.2031, 89.7812, 256.8516, 97.9062, 167.4531, 107.5391, 189.7031, 68.7812, 188.9297, 68.2734, 194.1875, 67.1875, 180.1094, 64.7969, 181.4219, 65.6562, 178.5234, 66.2734, 192.2266, 71.6172, 194.2188, 67.1484, 194.9297, 70.5703, 193.1172, 75.9062, 240.9766, 86.2266, 142.8672, 155.0469, 42.3516, 102.7578, 79.6797, 83.6875, 81, 85.1719, 83.8203, 87.0469, 89.0938, 88.7969, 161.8984, 47.8672, 161.3672, 43.5938, 176.3438, 51.2031, 175.1875, 54.6562, 95.0781, 87.5938, 217.2578, 73.0781, 217.5625, 72.1406, 240.4297, 83.75, 159.8125, 52.7578, 176.4297, 60.6406, 175.25, 69.1562, 166.2109, 87.2734, 184.2031, 83.7891, 99.6562, 83.5312, 198.6016, 74.7422, 191.7188, 80.0391, 100.6094, 72.9766, 133.5078, 56.1875, 135.3281, 58.6016, 101.5781, 77.7422, 160.4766, 115.3984, 150.5078, 118.7266, 140.75, 116.7422, 156.0078, 55.6406, 173.8828, 73.2891, 144.9609, 60.1094, 174.7422, 77.5625, 212.6797, 77.1406, 126.5938, 109.6797, 201.4297, 76.6016, 124.8828, 74.9375, 140.2188, 60.6797, 134.8438, 71.6094, 119.1328, 103.0703, 206.7031, 78.3516, 188.4688, 82.9375, 144.6094, 73.6016, 158.7578, 80.6719, 115.8125, 93.1016, 117.8984, 82.8125, 177.2734, 80.4219, 180.5781, 82.6016)
@@ -280,6 +281,25 @@ position = Vector2(5.75169, -2.7002)
 texture = ExtResource("14_j5hh7")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/UninterestingMagazine"]
+position = Vector2(5.6969, -1.50493)
+rotation = 1.66923
+shape = SubResource("CapsuleShape2D_csm2d")
+
+[node name="NasaMedal" type="StaticBody2D" parent="PositioningNode/NavigationRegion2D/RoomElements"]
+position = Vector2(307.074, 108)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("5_tr3qg")
+display_name = "N.A.S.A. medal"
+inspect_message = "It's a replica of the N.A.S.A. platinum medal. It looks exactly like the Commander's original."
+inventory_item_texture = ExtResource("15_c64md")
+is_in_scene = false
+
+[node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/NasaMedal"]
+position = Vector2(5.75169, -2.7002)
+texture = ExtResource("15_c64md")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PositioningNode/NavigationRegion2D/RoomElements/NasaMedal"]
 position = Vector2(5.6969, -1.50493)
 rotation = 1.66923
 shape = SubResource("CapsuleShape2D_csm2d")

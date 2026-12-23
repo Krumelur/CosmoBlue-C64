@@ -2,16 +2,16 @@
 Complete: the magazines from the bookshelf in the recreation room (#43, see station1.py) and the
 third puzzle chain: the empty glass and the lever in the medical bay (#48), icicle, snacks and
 Space Cola in the mess hall (#49), Jerrick and the "P\u00fcmpel 3000" in the dormitory (#45), the
-hot water, the toilets and the drain in the crew bathroom (#46, #47, #96).
-What is missing elsewhere is marked "# LOGIC:", as in station1.py.
+hot water, the toilets and the drain in the crew bathroom (#46, #47, #96); the commander's
+cabin with its lock (#42, #50, #97) and the arcade game Space-Wrex (#44).
 The closet has no door in the original (ROOMS.md) and is left out.
 give() / pickup() come first in a script: with a full bar they end it ("My pockets are full."),
 and nothing may have changed by then.
 """
-from cbscript import room, item, has, taken, all_
+from cbscript import room, item, minigame, has, taken, all_
 from state import (BOOKS_CHECKED, ICICLE_MELT_COUNT, SNACK_INDEX, DRANK_COFFEE, JERRICK_SLEEPING,
                    BALL_HALVES_ON_FLOOR, HAS_SEEN_CREW_BATHROOM_MESS, TOILET1_FIXED, TOILET2_FIXED,
-                   DRAIN_VISIBLE, DRAIN_CLEANED)
+                   DRAIN_VISIBLE, DRAIN_CLEANED, CABIN_UNLOCKED, KNOWS_ABOUT_TRIPLESEC, WON_NASA_MEDAL)
 from home import MUG
 from bathroom import TOWEL
 from station1 import RUBBER_BALL
@@ -21,8 +21,26 @@ SCENES = "res://scenes/rooms/SpaceStationFloor2/"
 
 # ---------------------------------------------------------------- main aisle, lift -----
 AISLE_F2 = room("MainAisleFloor2", SCENES + "MainAisle/main_aisle_floor2.tscn")
-# LOGIC: main_aisle_floor2.gd:7-32, the commander's cabin is locked until the paperclip
-#        pressed RESET (CABIN_UNLOCKED); it has its own texts while locked. Open for now.
+
+
+# The commander's cabin is locked until the paperclip presses RESET (1.2.0, #97). While it is
+# locked the door is an object like any other (is_navigation_door), afterwards a door for good.
+@AISLE_F2.on_arrive("DoorToMasterCabin")
+def _(s):                                           # main_aisle_floor2.gd:9-13
+    with s.if_not(CABIN_UNLOCKED):
+        s.act()
+        s.end()
+    s.default()
+
+
+@AISLE_F2.on_inspect("DoorToMasterCabin")
+def _(s):                                           # main_aisle_floor2.gd:16-20
+    s.say("Of course the Commander\u2019s quarters are locked. But what\u2019s that tiny hole next to the lock? RESET?")
+
+
+@AISLE_F2.on_interact("DoorToMasterCabin")
+def _(s):
+    s.say("I can\u2019t even fit my pinky in there.")
 
 
 @AISLE_F2.on_interact("Elevator")
@@ -183,8 +201,11 @@ def _(s):
 
 # ---------------------------------------------------------------- recreation room ------
 RECREATION = room("RecreationRoom", SCENES + "RecreationRoom/recreation_room.tscn")
-# LOGIC: recreation_room.gd:30-32, Arcade: the mini-game LunarLander
 
+# Space-Wrex (#44). The medal is an object of the mini-game in the original; here it lies outside
+# the picture of this room (godot/C64_CHANGES.md).
+WREX = minigame("SpaceWrex", "spacewrex.s", data="tools/spacewrex_gfx.py")
+MEDAL = item("NasaMedal", "icon_medal", RECREATION)
 # Neither is in the scene (is_in_scene = false): the player finds them in the bookshelf.
 RETRO_MAGAZINE = item("RetroMagazine", "icon_magazine", RECREATION)
 MAGAZINE = item("UninterestingMagazine", "icon_book", RECREATION)
@@ -193,6 +214,16 @@ MAGAZINE = item("UninterestingMagazine", "icon_book", RECREATION)
 @RECREATION.on_enter
 def _(s):
     s.intro("This is where the crew often hangs out if they're waiting for departure to the next party.")
+    # won: the medal comes with the return from the arcade (lunarlander.gd:133). With a full bar
+    # it comes the next time the player enters.
+    with s.if_(all_(WON_NASA_MEDAL, ~taken(MEDAL))):
+        s.pickup(MEDAL.name)
+
+
+@RECREATION.on_interact("Arcade")
+def _(s):                                           # recreation_room.gd:30-32
+    s.say("It's the 'Space WreX Mars Lander' simulator! Let's play!")
+    s.minigame(WREX, "MarkerArcade")
 
 
 for _obj in ("Chair1", "Chair2"):
@@ -245,8 +276,6 @@ for _obj in ("Chair1", "Chair2"):                   # recreation_room.gd:71-77
 
 # ---------------------------------------------------------------- dormitory ------------
 DORMITORY = room("Dormitory", SCENES + "Dormitory/dormitory.tscn")
-# LOGIC: dormitory.gd:49-50, the commander's uniform (MasterCabin) on Jerrick:
-#        "I'm not sure the Commander would enjoy the sliced style."
 # Jerrick has the animations default, hissing, playing and sleeping in the original, but the open
 # source version draws him with one single pose (godot/THIRD_PARTY_NOTICES.md), so there is
 # nothing to animate: his states are the sounds, the texts and JERRICK_SLEEPING.
@@ -418,9 +447,27 @@ def _(s):                                           # crew_bathroom.gd:87-96
 
 # ---------------------------------------------------------------- commander's cabin ----
 CABIN = room("MasterCabin", SCENES + "MasterCabin/master_cabin.tscn")
-# LOGIC: master_cabin.gd:12-17, PortraitOfCommander: taken once KNOWS_ABOUT_TRIPLESEC
-# LOGIC: master_cabin.gd:22-24, Uniform: take it
-# LOGIC: master_cabin.gd:34-43, Zero-Gummies on the computer: the fingerprint
+UNIFORM = item("Uniform", "icon_uniform", CABIN)
+PORTRAIT = item("PortraitOfCommander", "icon_portrait", CABIN)
+# Both parked outside the room in the scene
+FINGERPRINT = item("Fingerprint", "icon_finger", CABIN)
+GUMMIES_BAG = item("ZeroGummiesBag", "icon_gummibear_torn_open", CABIN, obj="Zero-GummiesBag")
+CABIN.visible("Uniform", unless=taken(UNIFORM))
+CABIN.visible("PortraitOfCommander", unless=taken(PORTRAIT))
+
+
+# The paperclip opens the cabin and stays in the bar. Here because the clip is declared above.
+@AISLE_F2.on_use(CLIP.name, "DoorToMasterCabin")
+def _(s):                                           # main_aisle_floor2.gd:24-32
+    s.set(CABIN_UNLOCKED)
+    s.say("It looks like you\u2019re trying to break into your superior\u2019s quarters. Would you like some help?",
+          "Thanks, Clippy!")
+    s.sfx("CORRECT")                                # after the last text is gone
+
+
+@DORMITORY.on_use(UNIFORM.name, "JerrickCabinet")
+def _(s):                                           # dormitory.gd:49-50
+    s.say("I'm not sure the Commander would enjoy the sliced style.")
 
 
 @CABIN.on_enter
@@ -443,8 +490,27 @@ def _(s):
     s.say("I'm not going near the Commander's computer. I respect the guy too much. Also: There's an old, dried, chewing gum stuck to the ENTER key. Gross.")
 
 
-@CABIN.on_inspect("PortraitOfCommander")
-def _(s):
-    # longer than a text of the engine (249 bytes): the original text in two parts
-    s.say("A hyper realistic portrait of our fearless leader, the Orbital Station's Commander, wearing his parade uniform and his unique platinum medal",
-          "from the 'Nebula Academy of Stellar Ambitions' (N.A.S.A.), where dreams go to space and egos inflate exponentially.")
+@CABIN.on_use(ZERO_GUMMIES.name, "Computer")
+def _(s):                                           # master_cabin.gd:34-43
+    with s.if_not(KNOWS_ABOUT_TRIPLESEC):
+        s.say("I don\u2019t need to make a casting of an old chewing gum...at least, not now.")
+        s.end()
+    s.pickup(GUMMIES_BAG.name)                      # first: it needs a free slot, the fingerprint
+    s.take(ZERO_GUMMIES.name)                       # takes that of the gummies
+    s.give(FINGERPRINT.name)
+    s.say("An old chewing gum with the Commander's fingerprint plus Zero-Gummies equals a perfect casting. And voil\u00e0 - I'm now carrying the Commander's finger...well, sort of, in my inventory.")
+
+
+@CABIN.on_interact("Uniform")
+def _(s):                                           # master_cabin.gd:22-24
+    s.pickup(UNIFORM.name)
+    s.say("I'm borrowing the Commander's uniform. I can hide it in my pockets, nobody will notice.")
+
+
+@CABIN.on_interact("PortraitOfCommander")
+def _(s):                                           # master_cabin.gd:12-17
+    with s.if_not(KNOWS_ABOUT_TRIPLESEC):
+        s.say("Carrying a life-sized painting around would slow me down a lot. If it turns out I need it, I can always come back.")
+        s.end()
+    s.pickup(PORTRAIT.name)
+    s.say("Something you are...? Well, this could really come in handy to get past the security console's check. I just hope the Commander doesn\u2019t mind if I borrow it for a bit.")

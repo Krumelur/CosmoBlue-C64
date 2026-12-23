@@ -84,9 +84,13 @@ BALL_HALVES_ON_FLOOR = flag("BALL_HALVES_ON_FLOOR", "room dormitory.gd:62,69: Ru
 ICICLE_MELT_COUNT = var("ICICLE_MELT_COUNT", note="global, set to 3 mess_hall.gd:31, counted down by check_icicle_melting() (scripts/station2.py check_icicle): on entering MainAisleFloor2 and Reception and at the DOWN button of MainAisleFloor2. Original start is -1 (no icicle); here 0 = no icicle")
 SNACK_INDEX = var("SNACK_INDEX", note="room SpaceStationFloor2/MessHall/mess_hall.gd:37,49 (counter)")
 DRANK_COFFEE = flag("DRANK_COFFEE", "room SpaceStationFloor2/MedicalBay/medical_bay.gd:31,56")
+CABIN_UNLOCKED = flag("CABIN_UNLOCKED", "room SpaceStationFloor2/MainAisle/main_aisle_floor2.gd:12,29: the paperclip pressed RESET at the commander's door")
+WON_NASA_MEDAL = flag("WON_NASA_MEDAL", "lunarlander.gd:133 (there: the medal is not in the scene any more): set by the mini-game (src/minigames/spacewrex.s); the recreation room hands the medal out")
 KNOWS_ABOUT_TRIPLESEC = flag("KNOWS_ABOUT_TRIPLESEC", "global SpaceStationFloor3/SecurityLock/security_lock.gd:17,28; read master_cabin.gd:14,36")
-# LunarLander: LUNARLANDER_HISCORE (global) and IS_RETRYING (room) belong to the mini-game
-# and are not game state; they are not in chapter codes.
+# Space-Wrex: the hiscore (global LUNARLANDER_HISCORE, lunarlander.gd:34) as two bytes. Only the
+# mini-game uses it; it is not in the chapter codes. IS_RETRYING stays inside the mini-game.
+WREX_HISCORE_LO = var("WREX_HISCORE_LO", note="global LUNARLANDER_HISCORE, low byte")
+WREX_HISCORE_HI = var("WREX_HISCORE_HI", note="... high byte")
 # floor 3
 A38_STATUS = var("A38_STATUS", "NONE", "INFORMED", "CREATED", "HANDED_OVER", "DOOR_UNLOCKED",
                  note="room SpaceStationFloor3/Reception/reception.gd:11,38,151,176,221-236 (in this order)")

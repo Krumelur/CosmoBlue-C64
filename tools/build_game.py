@@ -555,8 +555,8 @@ def main():
         names = list(rd[room_name]["markers"].keys())
         return names.index(marker)
 
-    # Texts the engine itself uses stay in RAM all the time (global); every other text
-    # is copied into each room block that uses it.
+    # Texts the engine itself uses are in the global store on the cartridge (segment GLOBAL);
+    # every other text is copied into each room block that uses it.
     item_texts = []
     for it in GAME.items:
         if it.room is None:                         # test item of the full-inventory build
@@ -883,8 +883,9 @@ def main():
     # ---------------- global data (stays in RAM)
     out = ['.include "state.inc"        ; FLAG_..., VAR_...: for room code', '.segment "RODATA"']
 
-    # items + icon tiles
+    # items + icon tiles; the tiles stay on the cartridge (global store, see flash_read)
     out.append("; ---------------- items")
+    out.append('.segment "GLOBAL"')
     tiles = {"empty": icon_tile(None), "interact": icon_tile("icon_interact")}
     for it in GAME.items:
         tiles[it.name] = icon_tile(it.icon)
@@ -892,6 +893,8 @@ def main():
         out.append(f"tile_{k}:")
         for q in range(0, len(t), 30):
             out.append("  .byte " + by(t[q:q + 30]))
+    out.append('.segment "RODATA"')
+    out.append(f"TILE_BYTES = {len(tiles['empty'])}")
     out.append("item_table:")
     for it, (nt, dt) in zip(GAME.items, item_texts):
         key = f"{it.room.name}/{it.obj}" if it.room else f"test/{it.name}"
@@ -947,11 +950,13 @@ def main():
     out.append(f"PHR_COMBINE_N = {len(DEFAULT_COMBINE)}")
 
     # texts
-    out.append("; ---------------- global texts")
+    out.append("; ---------------- global texts (global store)")
+    out.append('.segment "GLOBAL"')
     tbytes = 0
     for t, lab in GAME.texts.items():
         sc = to_screen(t) + [0]
-        assert len(sc) < 250 or cbscript.DLG_SEP in t, t      # dialogs: checked in dialog_text()
+        # TXTSRC (main.s); dialogs: checked in dialog_text()
+        assert len(sc) <= (256 if "{" in t else 384) or cbscript.DLG_SEP in t, t
         tbytes += len(sc)
         if lab in global_texts:
             out.append(f"{lab}:  .byte " + by(sc))

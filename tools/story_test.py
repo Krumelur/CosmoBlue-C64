@@ -567,4 +567,47 @@ inv(v)
 print("room", v.peek(0x50)[0], "(still the aisle of floor 2)")
 elevator("MainAisleFloor2", "ElevatorButtonDown")
 print("room", v.peek(0x50)[0], "(main aisle, floor 1)")
+
+# ---------------------- the cabin and Space-Wrex (#42, #44, #50, #97) -----------------------
+def slot(name):
+    """Bar tile (1-12) of an item, whatever its place."""
+    import re
+    src = open(os.path.join(os.path.dirname(__file__), "..", "build", "gen", "game_data.s")).read()
+    items = re.findall(r"tile_(\w+), \d+", src)                 # item_table, in the order of the item numbers
+    return v.peek(0x6600, 12).index(items.index(name)) + 1
+
+
+HIT.update({("MasterCabin", "PortraitOfCommander"): (163, 46), ("MasterCabin", "Uniform"): (91, 88)})
+elevator("MainAisleFloor1", "ElevatorButtonUp")
+click_obj(v, "MainAisleFloor2", "DoorToMasterCabin", tag="cabin_locked")
+click_obj(v, "MainAisleFloor2", "DoorToMasterCabin", use=0, tag="cabin_hand")
+click_obj(v, "MainAisleFloor2", "DoorToMasterCabin", use=slot("Clip"), tag="cabin_clip")
+flags("CABIN_UNLOCKED")
+room_change(v, "MainAisleFloor2", "DoorToMasterCabin")
+shot(v, "cabin")
+click_obj(v, "MasterCabin", "Uniform", use=0, tag="uniform")
+click_obj(v, "MasterCabin", "PortraitOfCommander", use=0, tag="portrait_not_yet")
+click_obj(v, "MasterCabin", "Computer", use=slot("ZeroGummies"), tag="gummies_not_yet")
+v.poke(sym("KNOWS_ABOUT_TRIPLESEC"), 1)                                  # floor 3 sets it later
+click_obj(v, "MasterCabin", "Computer", use=slot("ZeroGummies"), tag="fingerprint")
+click_obj(v, "MasterCabin", "PortraitOfCommander", use=0, tag="portrait")
+shot(v, "cabin_empty")
+inv(v)
+room_change(v, "MasterCabin", "DoorToMainAisleFloor2")
+room_change(v, "MainAisleFloor2", "DoorToRecreationRoom")
+click_obj(v, "RecreationRoom", "Arcade", use=0, tag="arcade")
+v.wait(2)
+shot(v, "wrex_page")
+v.fire(); v.wait(1)
+shot(v, "wrex_ready")
+v.fire()
+v.poke(0x50, 0, 0, 78, 0, 0, 130, 0, 0, 0, 0, 0x40, 0)                   # right above the arm, slow
+v.wait(2)
+shot(v, "wrex_won")
+flags("WON_NASA_MEDAL")
+v.fire()                                                                 # back to the room
+v.wait(3)
+finish_text(v)
+shot(v, "medal")
+inv(v)
 v.quit()

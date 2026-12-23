@@ -1,0 +1,25 @@
+# Tuning of the arcade game Space-Wrex (#44): forces, fuel, points.
+# Read by tools/spacewrex_gfx.py at build time; change a number here, then "make". The build
+# plays the landing on paper, for every start push, and stops if the medal cannot be won.
+#
+# The numbers are the original's (lunarlander.gd), turned into seconds: its physics runs 60
+# times a second, so 0.25 there is 0.25 * 60 = 15 pixels per second, every second.
+
+gravity     15          # pixels/s faster every second (GRAVITY 0.25)
+thrust_up   108         # the main engine against it (THRUST_VERTICAL -1.8)
+thrust_side 48          # steering (THRUST_HORIZONTAL 0.8)
+push        18          # the rocket starts with a random sideways speed, at most this (MAX_WIND_FORCE 0.3)
+
+fuel_up     60          # percent per second while the main engine runs (1 per physics step there)
+fuel_side   60          # ... while steering; both at once add up (the original has no both at once)
+
+gentle      30          # pixels/s: faster is a crash (MAX_VERTICAL_TOUCHDOWN_VELOCITY 0.5)
+points_fuel 137         # for every percent of fuel left
+points_soft 7715        # for a landing at speed 0, down to 0 points at "gentle" (0.5 * 15430)
+medal       8000        # points for the medal (MIN_MEDAL_SCORE)
+
+# places in the original's 164 x 176 picture: top left corner of the rocket's picture
+start       76.8 -0.9   # where it starts
+arm         68.2 86.7   # left, right: here it touches the catch-arm
+arm_y       127.7 132.4 # ... and at this height (first, last line)
+ground      148.5       # below this it has missed the tower

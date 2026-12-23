@@ -6,7 +6,9 @@
 ; resident part (objects, masks, walk grid, markers, patches, events, scripts), then
 ; the packed pictures, then the texts. On a room change only the resident part is
 ; copied to ROOMBUF; the pictures are unpacked through a scratch buffer, and a text is
-; copied from the cartridge when it is shown. flash_read is the only routine that
+; copied from the cartridge when it is shown. What every room needs but only now and then
+; (item tiles and texts, standard phrases, a few sprite pictures) is in one more block, the
+; global store (segment GLOBAL), linked at GLOBSTORE. flash_read is the only routine that
 ; switches the cartridge on.
 ;
 ; Memory:  $0800 engine code + global data
@@ -57,11 +59,13 @@ OBJTAB   = $6280            ; 23 fields x 32 objects
 ICONCOL  = $6560            ; 3 x 40 colour RAM bytes of the icon bar
 INV      = $6600
 TEXTBUF  = $6680            ; 512: text being shown, names filled in
-TXTSRC   = $6880            ; 256: room text copied from the cartridge
-NAMEBUF  = $6980            ; 128: object name copied from the cartridge
+TXTSRC   = $6880            ; 256: text copied from the cartridge; one without names in it
+                            ;      ({item}, {obj}) may run on into NAMEBUF (384 in all)
+NAMEBUF  = $6980            ; 128: object name or item tile copied from the cartridge
 COLBUF   = $6A00            ; 1000
 SCRATCH  = $4000            ; packed pictures during a room change (up to $6200)
 SCRATCH_END = $6200
+GLOBSTORE = $C000           ; flash_read: addresses from here on are in the global store
 ; $9400-$BBFF: only the main loop may use it (see flash_read). Filled on every room change
 MASKROWS = $9400            ; player's mask (126 bytes), then the character's (NMASK)
 NMASK    = MASKROWS+126
@@ -1347,15 +1351,7 @@ to_menu:
 ; ptr0 = dialog text (cbscript.py dialog_text; of this room or global) -> A = 0 first
 ; answer, 1 second. Afterwards the room must be loaded again (load_room).
 dialog: lda ptr0+1
-        cmp #>ROOMBUF
-        bcs @room
-        ldy #0                  ; global: less than 256 bytes
-@l:     lda (ptr0),y
-        sta DLG_TEXT,y
-        beq @go
-        iny
-        bne @l
-@room:  sta fl_src+1
+        sta fl_src+1
         lda ptr0
         sta fl_src
         lda #<DLG_TEXT
@@ -1365,7 +1361,7 @@ dialog: lda ptr0+1
         lda #$ff
         sta fl_len+1
         jsr flash_read
-@go:    lda #MG_DIALOG
+        lda #MG_DIALOG
         jsr run_minigame
         lda mg_result
         rts
@@ -2539,7 +2535,8 @@ fl_from_block:
 
 ; Copy from the current room's block on the cartridge to RAM. The only routine that
 ; switches the cartridge on.
-;   fl_src = address inside the block (as linked, ROOMBUF = first byte of the block)
+;   fl_src = address inside the block (as linked, ROOMBUF = first byte of the block), or
+;            from GLOBSTORE up: in the global store, whatever the current block is
 ;   fl_dst = destination in RAM (may be anywhere: writes always go to RAM)
 ;   fl_len = byte count (1-$7fff), or $ff in the high byte: up to and including a 0
 ; The block starts at rb_bank/rb_page and may run on into the next banks.
@@ -2549,11 +2546,17 @@ fl_from_block:
 ; $8000-$bfff.
 flash_read:
         lda fl_src+1
-        sec
-        sbc #>ROOMBUF
+        cmp #>GLOBSTORE
+        bcs @glob
+        sbc #>ROOMBUF-1         ; C = 0
         clc
         adc rb_page
         ldx rb_bank
+        bne @b                  ; (always: bank 0 is the boot code)
+@glob:  sbc #>GLOBSTORE
+        clc
+        adc glob_dir+1
+        ldx glob_dir
 @b:     cmp #$c0
         bcc @in
         sbc #$40
@@ -2603,7 +2606,7 @@ flash_read:
         rts
 
 ; ptr0 = text -> ptr0 = the text in RAM: a text of the room block (address from
-; ROOMBUF up) is copied from the cartridge to TXTSRC; global texts stay where they are.
+; ROOMBUF up) or of the global store is copied from the cartridge to TXTSRC.
 text_in_ram:
         lda ptr0+1
         cmp #>ROOMBUF
@@ -2821,8 +2824,14 @@ t5x:    .byte 0
 t6x:    .byte 0
 
 ; ---- inventory bar --------------------------------------------------------------------
+; The tiles are in the global store: one after the other through NAMEBUF. All 13 take
+; about 5 frames, so add_item and remove_item only draw what changes (draw_tiles).
 draw_bar:
         ldx #0
+        lda #13
+; X = first tile, A = the one after the last (0 hand, 1-12 items)
+draw_tiles:
+        sta t8x
 @s:     stx t7x
         cpx #0
         bne :+
@@ -2844,12 +2853,23 @@ draw_bar:
         jmp @d
 @empty: lda #<tile_empty
         ldy #>tile_empty
-@d:     sta ptr0
+@d:     sta fl_src
+        sty fl_src+1
+        lda #<NAMEBUF
+        ldy #>NAMEBUF
+        sta fl_dst
+        sty fl_dst+1
+        sta ptr0
         sty ptr0+1
+        lda #TILE_BYTES
+        sta fl_len
+        lda #0
+        sta fl_len+1
+        jsr flash_read
         jsr draw_tile
         ldx t7x
         inx
-        cpx #13
+        cpx t8x
         bne @s
         ; column 39 empty
         ldx #2
@@ -2886,6 +2906,7 @@ draw_bar:
         bpl @ic
 @r:     rts
 t7x:    .byte 0
+t8x:    .byte 0
 STATBUF: .res 41                ; status line being built (#86)
 
 ; ptr0 = tile, t7x = slot
@@ -2989,7 +3010,11 @@ add_item:
         ldx ninv
         sta INV,x
         inc ninv
-        jmp draw_bar
+        inx                     ; its tile
+        txa
+        clc
+        adc #1
+        jmp draw_tiles
 
 remove_item:
         ldx #0
@@ -2999,13 +3024,18 @@ remove_item:
         beq @rm
         inx
         bne @f
-@rm:    lda INV+1,x
+@rm:    stx t8x
+@mv:    lda INV+1,x
         sta INV,x
         inx
         cpx ninv
-        bne @rm
+        bne @mv
         dec ninv
-        jmp draw_bar
+        inx                     ; from its tile to the one that is empty now
+        txa
+        ldx t8x
+        inx
+        jmp draw_tiles
 @r:     rts
 
 ; =====================================================================================
@@ -3092,16 +3122,15 @@ say:
         sta ptr1
         lda #>TEXTBUF
         sta ptr1+1
-        lda #0
-        sta t3
-@ex:    ldy t3
+@ex:    ldy #0
         lda (ptr0),y
-        inc t3
-        cmp #$f0
+        inc ptr0                ; (a text may be longer than 256 bytes)
+        bne :+
+        inc ptr0+1
+:       cmp #$f0
         beq @item
         cmp #$f1
         beq @obj
-        ldy #0
         sta (ptr1),y
         inc ptr1
         bne :+
@@ -3115,20 +3144,13 @@ say:
         asl
         tax
         lda item_table,x
-        sta ptr2
-        lda item_table+1,x
-        sta ptr2+1
-        jmp @cpn
+        ldy item_table+1,x
+        jmp @name
 @obj:   ldx say_obj
         lda O_NAMEL,x
-        sta ptr2
-        lda O_NAMEH,x
-        sta ptr2+1
-        cmp #>ROOMBUF           ; room text: copy it from the cartridge
-        bcc @cpn
-        sta fl_src+1
-        lda ptr2
-        sta fl_src
+        ldy O_NAMEH,x
+@name:  sta fl_src              ; copy the name from the cartridge
+        sty fl_src+1
         lda #<NAMEBUF
         sta fl_dst
         sta ptr2
@@ -3138,7 +3160,7 @@ say:
         lda #$ff
         sta fl_len+1
         jsr flash_read
-@cpn:   ldy #0
+        ldy #0
 @cn:    lda (ptr2),y
         beq @ex
         sty t4
@@ -3424,22 +3446,25 @@ hw_init:
         sta $d017
         sta $d01d
         sta $d01b
-        ldx #63
-@cur:   lda cursor_data,x
-        sta SPRBASE,x
-        lda cursor_outline,x
-        sta SPRBASE+9*64,x
-        dex
-        bpl @cur
+        ldx #0                  ; cursor, its outline, frame of the bar tile
+@pic:   ldy #0
+@pc:    lda hw_pics,x
+        sta fl_src,y
+        inx
+        iny
+        cpy #6
+        bne @pc
+        txa
+        pha
+        jsr flash_read
+        pla
+        tax
+        cpx #3*6
+        bne @pic
         lda #48
         sta sptr
         lda #57
         sta sptr+1
-        ldx #127
-@hl:    lda hl_spr,x
-        sta SPRBASE+(HLSPR-48)*64,x
-        dex
-        bpl @hl
         lda #10
         sta $d02d
         sta $d02e
@@ -3877,7 +3902,7 @@ vm_run:
 
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
-        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv
+        .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv, op_act
 
 op_end: sec
         rts
@@ -4042,6 +4067,12 @@ set_owner:
         jsr patches_update
         lda t9
         rts
+; ACT: the event the click asked for (inspect, interact, use), also when the object is a
+; door: in an ARRIVE event, for a door that is no way yet (main_aisle_floor2.gd:11)
+op_act: ldx ev_a
+        jsr do_action
+        clc
+        rts
 op_default:
         jsr do_default
         clc
@@ -4149,14 +4180,18 @@ op_busy:
         jsr waitframe
         ldx backset             ; the label into the hidden sprite set
         lda set_lo,x
-        sta fp1
+        sta fl_dst
         lda set_hi,x
-        sta fp1+1
-        ldy #0
-@c:     lda label_spr,y
-        sta (fp1),y
-        iny
-        bne @c
+        sta fl_dst+1
+        lda #<label_spr
+        sta fl_src
+        lda #>label_spr
+        sta fl_src+1
+        lda #0                  ; 256 bytes
+        sta fl_len
+        lda #1
+        sta fl_len+1
+        jsr flash_read
         jsr fetch
         sta t9
         jsr fetch
@@ -4238,6 +4273,18 @@ op_active:
         clc
         rts
 
+; X = object the player has arrived at: look, interact (double click / hand) or use an item
+do_action:
+        lda walk_ev
+        ldy #$ff
+        cmp #EV_USE
+        bne :+
+        txa
+        tay
+        ldx walk_item
+        lda #EV_USE
+:       jmp run_event
+
 do_default:
         lda ev
         cmp #EV_ARRIVE
@@ -4267,15 +4314,7 @@ do_default:
         lda #SFX_DOOR           ; every door of the house (room.gd:98)
         jmp sfx_start
 @nodoor:
-        lda walk_ev             ; look, interact (double click / hand) or use an item
-        cmp #EV_USE
-        bne :+
-        ldx walk_item
-        ldy ev_a
-        jmp run_event
-:       ldx ev_a
-        ldy #$ff
-        jmp run_event
+        jmp do_action
 @insp:  ldx ev_a
         lda O_INSPH,x
         beq @name
@@ -4351,19 +4390,6 @@ hl_x:                           ; sprite x of bar tile 0-12 (low byte)
 .repeat 13, I
         .byte <(24 + 24*I)
 .endrepeat
-; "Please be patient" (op_busy): 2x2 hires sprites, 256 bytes (tools/build_game.py)
-label_spr:
-        .include "label_spr.inc"
-hl_spr:                         ; frame: upper part (rows 0-20), lower part (from row 3)
-        .byte $ff, $ff, $ff, $ff, $ff, $ff
-.repeat 19
-        .byte $c0, $00, $03
-.endrepeat
-        .byte 0
-.repeat 19
-        .byte $c0, $00, $03
-.endrepeat
-        .byte $ff, $ff, $ff, $ff, $ff, $ff
 bitmask: .byte $80, $40, $20, $10, $08, $04, $02, $01
 nb_off:  .byte 0, 1, 2, MAPW, MAPW+2, 2*MAPW, 2*MAPW+1, 2*MAPW+2   ; from cell-MAPW-1
 nb_code: .byte 1, 2, 3, 4, 5, 6, 7, 8
@@ -4403,6 +4429,28 @@ scrrow_hi:
 .repeat 25, r
         .byte >(r*40)
 .endrepeat
+hw_pics:                        ; hw_init: source, destination, length for flash_read
+        .word cursor_data, SPRBASE, 64
+        .word cursor_outline, SPRBASE+9*64, 64
+        .word hl_spr, SPRBASE+(HLSPR-48)*64, 128
+        .assert fl_dst = fl_src+2 && fl_len = fl_src+4, error, "hw_pics"
+
+; Global store (flash_read, GLOBSTORE): stays on the cartridge; the item tiles and the
+; global texts from tools/build_game.py follow
+.segment "GLOBAL"
+; "Please be patient" (op_busy): 2x2 hires sprites, 256 bytes (tools/build_game.py)
+label_spr:
+        .include "label_spr.inc"
+hl_spr:                         ; frame: upper part (rows 0-20), lower part (from row 3)
+        .byte $ff, $ff, $ff, $ff, $ff, $ff
+.repeat 19
+        .byte $c0, $00, $03
+.endrepeat
+        .byte 0
+.repeat 19
+        .byte $c0, $00, $03
+.endrepeat
+        .byte $ff, $ff, $ff, $ff, $ff, $ff
 cursor_data:
         .byte $00, $00, $00, $01, $80, $00, $01, $80, $00, $01, $80, $00, $01, $80, $00, $01
         .byte $80, $00, $00, $00, $00, $7c, $3e, $00, $7c, $3e, $00, $00, $00, $00, $01, $80
@@ -4413,6 +4461,7 @@ cursor_outline:
         .byte $c0, $00, $ff, $ff, $00, $fe, $7f, $00, $fe, $7f, $00, $ff, $ff, $00, $03, $c0
         .byte $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00, $03, $c0, $00
         .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+.segment "RODATA"
 
 .include "game_data.s"
 room_dir: .res NUM_ROOMS*2, 0   ; bank, page ($80-$bf) per room; patched by tools/make_crt.py
@@ -4421,6 +4470,7 @@ sfx_dir: .res 4, 0              ; the sound effect block (#71): bank, page, leng
 player_dir: .res 4, 0           ; the player sprite frames (#7): the same
 fx_dir:  .res 4, 0              ; the byte code of all sound effects (#71): the same
 hi_dir:  .res 4, 0              ; the engine code at HICODE_AT: the same
+glob_dir: .res 4, 0             ; the global store: the same
 fx_ent:  .res 4, 0              ; sfx_fetch: offsets of the effect and of the next one,
 fx_rb:   .res 2, 0              ;    rb_bank/rb_page meanwhile,
 fx_num:  .byte 0                ;    the effect

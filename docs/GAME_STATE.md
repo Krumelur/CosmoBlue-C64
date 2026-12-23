@@ -26,12 +26,14 @@ Every key, with the file and line where it is set or read, is declared once in [
 | Counters | 6 | `BOOKS_CHECKED`, `SNACK_INDEX`, `ICICLE_MELT_COUNT`, `VR_VISIT_COUNTER`, `SAUNA_ROCKS`, `INTAKE_EJECT_COUNTER` |
 | A list | 1 | `PLANT_OBJECTS` (`SpaceStationFloor1/power_core/power_core.gd:24`): which plant runs in each of the 3 reactors, becomes the flags `REACTOR1_ACTIVE` and `REACTOR3_ACTIVE` (see below) |
 | Room intros | 25 rooms | `say_room_introduction` (`room.gd:63`) and room memory `SKIP_INTRO`: said on the first visit only. The C64 flag `SEEN_<room>` is declared by `s.intro(...)` |
-| Not game state | 3 | `GAME_LANGUAGE` (English only), `LUNARLANDER_HISCORE` and `IS_RETRYING` (belong to the mini-game) |
+| Not game state | 3 | `GAME_LANGUAGE` (English only), `LUNARLANDER_HISCORE` (kept in two variables, in no code) and `IS_RETRYING` (inside the mini-game) |
 
 Two things in the original are worth knowing when porting:
 
 - `VACCUMBOT_STATE` (spelt that way) says whether the cleaning bot runs. Between rooms only `CLEANING` and `IDLING` matter, so on the C64 it is the flag `VACUUMBOT_DISABLED`. What the running bot does inside its room (`CLEANING`, `CLOSING_IN_ON_PLAYER`, `TRACKING_PLAYER`) is the variable `VACUUMBOT_MODE`, which the engine resets when the player enters. The flag alone decides what the control room says and shows, as in 1.2.0 ([#99](https://github.com/Krumelur/CosmoBlue-C64/issues/99)); `VACUUMBOT_CODE_STATUS` only carries the result of the terminal into the room.
 - `ICICLE_MELT_COUNT` starts at -1 ("no icicle"). On the C64 0 means "no icicle"; the count goes 3, 2, 1, melted. It does not go down on every room change: `check_icicle_melting()` (`room.gd:105`) is only called on entering the main aisle of floor 2 and the reception, and at the DOWN button of that aisle. When the icicle melts there, the button has to be pressed again, and the reception says its introduction on the next visit. The C64 does the same (`check_icicle` in `scripts/station2.py`).
+
+The commander's door is the flag `CABIN_UNLOCKED`, set by the paperclip (`main_aisle_floor2.gd:24`). `WON_NASA_MEDAL` is set by Space-Wrex; in the original the medal is an object of the mini-game's own scene, so there the check is whether it is still there. On the C64 it is an item of the recreation room outside the picture, which that room's ENTER event hands out. The original's `LUNARLANDER_HISCORE` is a number up to about 16,000: `WREX_HISCORE_LO` and `WREX_HISCORE_HI`.
 
 ### Objects shown or hidden
 
@@ -155,10 +157,12 @@ What can differ between players at save point 3: whether the cleaning bot is dis
 
 Without these options nobody gets stuck: such a player finds the bot at work and the ball in the trash again. Not options, because only a text depends on them: `KINAMO_MAINFRAME_STATUS` and the first-visit flags.
 
-What can differ at the planned save point "Science section open", as far as floor 2 is concerned (#45 to #49, #96). The console needs the uniform from the commander's cabin, and its door only opens with the paperclip. So every player has been through the whole chain:
+What can differ at the planned save point "Science section open", as far as floor 2 is concerned (#42, #44 to #50, #96, #97). The console needs the uniform from the commander's cabin, and its door only opens with the paperclip. So every player has been through the whole chain:
 
 - The same for all: `DRANK_COFFEE`, `JERRICK_SLEEPING`, `HAS_SEEN_CREW_BATHROOM_MESS`, `TOILET1_FIXED`, `TOILET2_FIXED`, `DRAIN_VISIBLE`, `DRAIN_CLEANED`; `BALL_HALVES_ON_FLOOR` not set; mug, rubber ball, lever arm and plunger gone; the paperclip and the note in the bar (the console asks for the note).
-- To check when the cabin and the console are ported: whether the **Zero-Gummies** are always used by then (the fingerprint), and what is left of them.
+- The same for all, from the cabin and the arcade: `KNOWS_ABOUT_TRIPLESEC`, `CABIN_UNLOCKED`, `WON_NASA_MEDAL`; the uniform in the bar (the console leaves it). The fingerprint is used up by the console, and it takes the **Zero-Gummies**, so these are gone. The key card needs the portrait and the medal (`reception.gd:91-115`), so both are gone too.
+- To check when floor 3 is ported: the **empty Zero-Gummies bag**. Everybody gets it with the fingerprint, but the VR deck takes it and gives it back filled (`vrdeck.gd:20-53`), so it can be empty, filled or used if the VR deck is open before the science section. The same for the **Retro Gamer** magazine, which the laser barrier of the reception uses up (`reception.gd:133-141`).
+- No option: the hiscore of Space-Wrex.
 - Options: the **glass** is empty or full. Everybody has one, because the drain needs it. The **icicle** is in the bar or not, with `ICICLE_MELT_COUNT` 1 to 3; without an option it counts as melted, and the fridge always has another one, so nobody gets stuck.
 - `SNACK_INDEX` only matters until the Zero-Gummies are taken.
 

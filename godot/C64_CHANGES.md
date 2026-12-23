@@ -43,4 +43,13 @@ The third puzzle chain of the station (medical bay, mess hall, dormitory and cre
 - "Here Jerrick, a toy for you!" has to be clicked away before he sleeps, as every text here.
 - The glass in the bar is drawn after `assets/objects/object_glass.png` and `object_glass_full.png` (`art/icons/src/icon_glass*.txt`).
 
+The commander's cabin and Space-Wrex (#42, #44, #50, #97):
+
+- `scenes/rooms/SpaceStationFloor2/RecreationRoom/recreation_room.tscn` has a new object `NasaMedal` outside the picture (`is_in_scene` off). In the original the medal belongs to the scene of the mini-game, which is no room on the C64; the recreation room hands it out on the return from the game.
+- The uniform in the bar is drawn for the C64 (`art/icons/src/icon_uniform.txt`).
+- Space-Wrex (`LunarLander/`) changes nothing in the scene. `tools/spacewrex_gfx.py` converts `assets/lunarlander/*.png`: the picture is 160 instead of 164 pixels wide, the lattice of the tower is black on the colour of the ground without its light grey, the platform is not light red, and the buttons have no black edge. The rocket's flame is white all over.
+- It is played with the joystick instead of three buttons, so the main engine and the steering can run together; each uses fuel. Down or RUN/STOP stops the game for Retry and Quit. The physics runs 50 instead of 60 times a second with the same speeds.
+- Own wording there: "Use joystick to steer rocket." and the two lines about the controls below it, "Press fire to start!" for "Tap to start!", "Paused. Up: back to the flight.", and the words "Retry" and "Quit" beside the buttons.
+- A landing makes a sound of its own; the original is silent there.
+
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

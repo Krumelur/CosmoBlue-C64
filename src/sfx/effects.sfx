@@ -228,3 +228,41 @@ effect DRIP             # dripping (silent here), 0.5 s: two drops. Hot water in
   tri 900hz 3 to=1400hz
   off 8
 end
+
+effect THRUST           # Space-Wrex: the rocket's engine (RocketEngine, lunarlander.gd:195). A rough
+  env 1 0 12 3          # low roar, longer than the fuel lasts; the program cuts it off
+  noise $0c00 6 to=$1200 jitter=$0700
+  noise $1200 110 jitter=$0700
+  off 4
+end
+
+effect CRASH            # Space-Wrex: Explosion (lunarlander.gd:96): a small blast out of an arcade
+  env 0 10 0 6          # machine, falling fast
+  noise $5000 6 to=$1c00 jitter=$0f00
+  noise $1c00 28 to=$0500 jitter=$0300
+  off 8
+end
+
+effect LANDED           # Space-Wrex: down on the arm (the original is silent): two soft notes
+  env 0 6 0 2
+  pulse G-4 5 pw=$0800
+  off 2
+  pulse C-5 9
+  off 6
+end
+
+effect WINMEDAL         # Space-Wrex: WinMedal (lunarlander.gd:131): a short fanfare
+  env 0 2 9 4
+  pulse C-5 5 pw=$0600
+  off 2
+  pulse C-5 5
+  off 2
+  pulse E-5 6
+  off 2
+  pulse G-5 10
+  off 2
+  pulse E-5 5
+  off 2
+  pulse C-6 26 arp=pulse:G-5
+  off 14
+end
