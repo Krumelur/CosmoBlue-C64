@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://bm67k55fchi5q" path="res://assets/objects/object_chair_1_rotated.png" id="9_g1vf0"]
 [ext_resource type="Texture2D" uid="uid://dbamuvlpyvd73" path="res://assets/objects/object_chair_1.png" id="10_llajc"]
 [ext_resource type="Texture2D" uid="uid://cxxudfp0bpugx" path="res://assets/objects/object_kitchen_table.png" id="11_5d020"]
-[ext_resource type="Texture2D" uid="uid://bf35hb85leltf" path="res://assets/icons/icon_sandwich.png" id="12_dhx2b"]
+[ext_resource type="Texture2D" path="res://assets/objects/object_sandwich_table.png" id="12_dhx2b"]
 [ext_resource type="Texture2D" uid="uid://bxf7bessjdwkm" path="res://assets/objects/object_coffee_mug.png" id="12_hakhv"]
 [ext_resource type="Texture2D" uid="uid://bx87lttdbmtq8" path="res://assets/objects/object_fridge.png" id="13_7wige"]
 [ext_resource type="Texture2D" uid="uid://b2ktd0y2b8ade" path="res://assets/objects/object_steam_1.png" id="13_n1ap8"]

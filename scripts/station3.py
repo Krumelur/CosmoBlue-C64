@@ -2,7 +2,7 @@
 Complete: the reception (#53, #100), the security lock (#54, #98) with save point 4, the main aisle
 (#52, #101), the teleporter with its calibration (#55, #56, #103), and chapter 5, after the return from
 the Moon: the VR deck (#64), the two VR rooms behind its PixelBridge (#65, #66) and the crew galley (#67).
-The way to the Moon (scripts/moon.py) and back, with the save points 5 and 6, is here too. Open end: the_end().
+The way to the Moon (scripts/moon.py) and back, with the save points 5 and 6, is here too. the_end() goes on to scripts/theend.py.
 `make moon` starts at the arrival on the Moon, `make aftermoon` at the return (AFTER_MOON).
 give() / pickup() come before anything else changes: a full bar ends the script there.
 """
@@ -813,10 +813,9 @@ def _(s):
 
 
 def the_end(s):
-    """THE ENDING TAKES OVER HERE: go_to_room_in_other_level("TheEnd", "Kitchen"), crew_galley.gd:130. The
-    kitchen of the ending and the credits are not ported yet, so the game goes back to the main menu.
-    With them this becomes s.goroom(...); nothing else in this file depends on it."""
-    s.main_menu()
+    """go_to_room_in_other_level("TheEnd", "Kitchen"), crew_galley.gd:130: the room of theend.py. No marker
+    in the original either, so its first one."""
+    s.goroom("TheEndKitchen", "MarkerDoorToLivingRoom")
 
 
 @GALLEY.on_use(PHONE.name, "DoorToMainAisleFloor3")

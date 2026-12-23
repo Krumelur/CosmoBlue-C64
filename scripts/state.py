@@ -144,3 +144,9 @@ MOON_CRATER_FILLED = flag("MOON_CRATER_FILLED", "moon_secret_cave.gd:58-63: Crat
 LUNOLOTL_FED = flag("LUNOLOTL_FED", "Moon/MoonSecretCave2/moon_secret_cave2.gd:5,34,48 player_fed_lunolotl: it ate something, leaving the cave is the end")
 MOON_CODE_SHOWN = flag("MOON_CODE_SHOWN", "C64 only: the page with the code of save point 5 was shown (scripts/station3.py)")
 RETURN_CODE_SHOWN = flag("RETURN_CODE_SHOWN", "C64 only: the page with the code of save point 6 was shown (scripts/station3.py)")
+
+# ---------------------------------------------------------------- the end: kitchen ----
+# The original swaps the three tables with set_is_in_scene (theend_kitchen.gd:42-55).
+THE_END_SANDWICH_EATEN = flag("THE_END_SANDWICH_EATEN", "TheEnd/kitchen/theend_kitchen.gd:44: KitchenTableWithCoffeeAndSandwich out of the scene")
+THE_END_COFFEE_ON_TABLE = flag("THE_END_COFFEE_ON_TABLE", "theend_kitchen.gd:45,52: KitchenTableWithCoffee in the scene")
+THE_END_COFFEE_DRUNK = flag("THE_END_COFFEE_DRUNK", "theend_kitchen.gd:53: KitchenTable in the scene")

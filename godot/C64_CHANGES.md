@@ -86,7 +86,12 @@ The VR deck, its two VR rooms and the crew galley (`scenes/rooms/SpaceStationFlo
 - The fan of the power supply and the smell of the barrel show two pictures in turns, the fan slower than in the original.
 - Sounds that the original plays at the same time are one effect (`CANOPEN`, `EJECT` in `src/sfx/effects.sfx`); the breaking metal is the sound `SNAP`.
 - The crank in the bar is drawn for the C64 (`art/icons/src/icon_crank.txt`).
-- After the phone call the game goes to the main menu until the ending is ported.
+
+The kitchen of the ending (`scenes/rooms/TheEnd/kitchen/`, #68):
+
+- The sandwich on the table is a texture of its own, `assets/objects/object_sandwich_table.png` (the same picture as `icon_sandwich.png`, which the scene used), drawn for the C64 with a black outline (`art/objects/fixed/`, source `art/icons/src/object_sandwich_table.txt`): the converted icon was not recognisable on the table. Other rooms keep the icon.
+- `DjBeats` (the original's `intro_timing.ogg`, autoplay) is the C64 title theme, as in the intro and the menu.
+- The exit to the main menu has no transition effect.
 
 The Moon (`scenes/rooms/Moon/`, #58 to #62, #102):
 

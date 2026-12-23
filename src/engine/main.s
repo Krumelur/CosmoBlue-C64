@@ -3967,7 +3967,7 @@ vm_run:
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
         .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv, op_act, op_menu
-        .word op_put, op_shake
+        .word op_put, op_shake, op_music
 
 op_end: sec
         rts
@@ -4240,8 +4240,8 @@ op_halt:
         beq @h
         jsr ask_quit
         jmp op_end
-; MENU: the player is gone; when the sound is over, back to the main menu (the end of what is
-; ported so far: the_end in scripts/station3.py)
+; MENU: the player is gone; when the sound is over, back to the main menu (the end of the
+; game, scripts/theend.py)
 op_menu:
         lda #0
         sta spr_en
@@ -4252,6 +4252,11 @@ op_menu:
 :       lda SFX_STATE
         bne @w
         jmp to_menu
+; MUSIC: the title theme from the start (#68: the kitchen of the ending)
+op_music:
+        jsr MUS_START
+        clc
+        rts
 ; MINIGAME game marker: run mini-game `game` when the script has ended, then reload
 ; this room with the player at `marker` (#28)
 op_minigame:

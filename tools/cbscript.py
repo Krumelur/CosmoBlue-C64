@@ -11,7 +11,7 @@ Example:
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
 goroom(room, marker), shake(frames), give(item), take(item), put_back(item), pickup(item), active(obj), default(), act(), end(),
-die(title, message, retry=None), halt(text), main_menu(), minigame(game, marker),
+die(title, message, retry=None), halt(text), main_menu(), music(), minigame(game, marker),
 chapter_code(point, marker).
 
 Save points of the chapter codes (#10) are declared with save_point() and option().
@@ -47,7 +47,7 @@ DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SE
 DLG_SEP_CODE = 0xFE
 DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU, OP_PUT, OP_SHAKE = range(13, 26)
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU, OP_PUT, OP_SHAKE, OP_MUSIC = range(13, 27)
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -476,6 +476,12 @@ class Script:
         assert len(text) <= 40, text
         self.emit(("b", OP_HALT), ("w", GAME.text(text)))
 
+    def music(self):
+        """Start the title theme (#72) from the beginning; it plays while the game goes on,
+        under the effects (voice 3 is theirs while one plays). The main menu starts it again,
+        a new game stops it."""
+        self.emit(("b", OP_MUSIC))
+
     def main_menu(self):
         """The end of what is ported so far: the player disappears, a sound effect that plays is heard
         to its end, then the main menu (as "Give up" after a death). Ends the script."""
@@ -583,6 +589,7 @@ class Room:
         self.barriers = set()   # objects whose condition also changes the walk area
         self.npc = None         # Character
         self.asm = None         # (source, data, names to hide): room code
+        self.empty_bar = False  # no_items()
         self.implied = {}       # condition -> conditions that always hold with it
         self.above = {}         # object -> the one below it whose outline it also gets
         self.anims = []         # (object, ticks, "when"/"unless"/None, flag)
@@ -663,6 +670,11 @@ class Room:
         It owns sprites 6/7 above line 222 and may run on_touch by setting npc_hit to 1. Not in a
         room with a character."""
         self.asm = (source, data, tuple(hide))
+
+    def no_items(self):
+        """The bar is always empty here (ENTER clears it, no way back): the build does not check
+        the action lines "Use <item> with <object>" of this room, which nobody can see."""
+        self.empty_bar = True
 
     def shown(self, *objs):
         """These objects are in the room although the scene hides them (no condition, no

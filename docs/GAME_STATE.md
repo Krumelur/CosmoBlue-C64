@@ -196,7 +196,7 @@ What a player has at the return, `AFTER_MOON` in `scripts/station3.py`. `make af
 - The galley is a one-way street, as in the original: its door only opens for the phone call at the end. Everything else that is needed there lies in the galley.
 - Lost in the VR rooms without the hat, Retry goes to the VR deck and the glitched pixel is back in its place (`put_back`).
 
-The flags `GLITCH_FIXED`, `MACHINE_LID_OPEN`, `GRINDER_DISABLED`, `BARREL_INSTALLED`, `SANDWICH_EJECTED` and `POWER_SUPPLY_BROKEN` replace pairs of objects that the original shows and hides. The ending (`the_end` in `scripts/station3.py`) goes back to the main menu until the kitchen of chapter 6 is ported.
+The flags `GLITCH_FIXED`, `MACHINE_LID_OPEN`, `GRINDER_DISABLED`, `BARREL_INSTALLED`, `SANDWICH_EJECTED` and `POWER_SUPPLY_BROKEN` replace pairs of objects that the original shows and hides. The ending (`the_end` in `scripts/station3.py`) goes on to the kitchen of chapter 6 (`scripts/theend.py`).
 
 Save point 6 is exactly this state, without the extras, and is shown at the return (`RETURN_CODE_SHOWN`).
 

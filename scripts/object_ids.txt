@@ -351,3 +351,13 @@
  348 MoonSecretCave2/Fungus2
  349 MoonSecretCave2/DoorToMoonSecretCave1
  350 MoonSecretCave2/FrozenTowel
+ 351 TheEndKitchen/DoorToLivingRoom
+ 352 TheEndKitchen/Oven
+ 353 TheEndKitchen/Sink
+ 354 TheEndKitchen/Chair1
+ 355 TheEndKitchen/Chair2
+ 356 TheEndKitchen/KitchenTableWithCoffeeAndSandwich
+ 357 TheEndKitchen/KitchenTableWithCoffee
+ 358 TheEndKitchen/KitchenTable
+ 359 TheEndKitchen/Fridge
+ 360 TheEndKitchen/KitchenCabinet

@@ -2,11 +2,11 @@
 # Build the EasyFlash cartridge build/cosmoblue.crt (see tools/make_crt.py), or CRT_OUT.
 # SKIP_TUTORIAL=1: start with the tutorial passed (the dev build, see the Makefile).
 # FLIGHT=1: start right in the asteroid flight (make flight). AFTERMOON=1: start in the teleporter
-# room, back from the Moon (make aftermoon). MOON=1: start on the Moon (make moon). MGFLAGS: ca65 options for the
-# mini-games, e.g. -D FLIGHT_DEBUG (make flighttest).
+# room, back from the Moon (make aftermoon). MOON=1: start on the Moon (make moon).
+# THEEND=1: start in the kitchen of the ending (make theend). MGFLAGS: ca65 options for the mini-games, e.g. -D FLIGHT_DEBUG (make flighttest).
 set -e
 cd "$(dirname "$0")"
-.venv/bin/python tools/build_game.py scripts/home.py scripts/bedroom.py scripts/bathroom.py scripts/office.py scripts/station1.py scripts/station2.py scripts/moon.py scripts/station3.py scripts/garage.py scripts/frame.py scripts/intro.py
+.venv/bin/python tools/build_game.py scripts/home.py scripts/bedroom.py scripts/bathroom.py scripts/office.py scripts/station1.py scripts/station2.py scripts/moon.py scripts/station3.py scripts/theend.py scripts/garage.py scripts/frame.py scripts/intro.py
 rm -f build/gen/room_*.bin build/gen/mg_*.bin
 # sound effects (#71): the player, linked at $7A00 (src/sfx/sfx.cfg), and the block of all
 # effects, which stays on the cartridge (sfx_data.bin)

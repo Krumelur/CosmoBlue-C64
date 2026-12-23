@@ -88,6 +88,10 @@ FLIGHT_ITEMS = ["CoffeeMug", "ChuckThePlant1", "Badge", "Towel"]
 AFTERMOON = os.environ.get("AFTERMOON") == "1"
 # Test build (make moon, #58 to #62): starts at the arrival on the Moon, save point 5 with the empty glass.
 MOON = os.environ.get("MOON") == "1"
+# Test build (make theend, #68): starts in the kitchen of the ending, with some of the things from the
+# station in the bar, which the kitchen has to empty.
+THEEND = os.environ.get("THEEND") == "1"
+THEEND_ITEMS = ["Badge", "Clip", "FlipPhone"]
 MSG = {
     "goto": "go to {obj}",
     "nothing_here": "I don't see anything interesting here.",
@@ -471,13 +475,15 @@ def load_object_ids(rd):
 
 # ------------------------------------------------------------------ action lines (#95) ---
 def check_action_lines(rd, item_names):
-    """The status line of every object with every item, broken as stat_show in main.s does it: at most
-    two rows of 40. The longest ones of the game go to build/gen/action_lines.txt."""
+    """The status line of every object with every item (no items in a room with no_items()), broken as
+    stat_show in main.s does it: at most two rows of 40. The longest ones of the game go to
+    build/gen/action_lines.txt."""
+    empty = {r.name for r in GAME.rooms if r.empty_bar}
     lines = {}
     for r, j in rd.items():
         for o in j["objects"]:
             n = o["display_name"].strip() or o["name"]
-            for t in [MSG["look_at"] + n, MSG["use"] + n] + [MSG["use"] + i + MSG["with"] + n for i in item_names]:
+            for t in [MSG["look_at"] + n, MSG["use"] + n] + [MSG["use"] + i + MSG["with"] + n for i in item_names if r not in empty]:
                 lines.setdefault(t, r)
     for i in item_names:
         lines.setdefault(MSG["look_at"] + i, "bar")
@@ -648,6 +654,8 @@ def main():
     if AFTERMOON or MOON:
         st = sys.modules["station3"]
         test_at = test_start(st.BACK_FROM_MOON if AFTERMOON else st.ON_THE_MOON)
+    if THEEND:
+        start_items = [next(i.id for i in GAME.items if i.name == n) for n in THEEND_ITEMS]
     if os.environ.get("FULLINV"):
         start_items = [cbscript.item(name, icon).id for name, icon in FULLINV_ITEMS]
 
@@ -1069,7 +1077,7 @@ def main():
     out.append("  .byte " + ", ".join(str(i) for i in [len(start_flags)] + start_flags))
     out.append("start_items:")
     out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
-    out.append(f"quickstart: .byte {int(FLIGHT or AFTERMOON or MOON)}         ; 1: no intro and menu at boot (make flight, moon, aftermoon)")
+    out.append(f"quickstart: .byte {int(FLIGHT or AFTERMOON or MOON or THEEND)}         ; 1: no intro and menu at boot (make flight, moon, aftermoon, theend)")
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
     for m in GAME.minigames:                       # e.g. MG_MENU, started at boot (#17)
@@ -1096,6 +1104,8 @@ def main():
     start_room, start_marker = ("Garage", "MarkerDoorToLivingRoom") if FLIGHT else (START_ROOM_NAME, START_MARKER_NAME)
     if AFTERMOON or MOON:
         start_room, start_marker = test_at
+    if THEEND:
+        start_room, start_marker = "TheEndKitchen", "MarkerDoorToLivingRoom"
     start = room_by_name[start_room]
     out.append(f"START_ROOM = {GAME.rooms.index(start)}")
     out.append(f"START_MARKER = {marker_index(start_room, start_marker)}")

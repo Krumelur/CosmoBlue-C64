@@ -47,9 +47,8 @@ cnt     = MG_ZP_FREE+17
 
 .segment "CODE"
         .assert * = MG_ENTRY, lderror, "entry"
-        sei
+        jsr MUS_IRQ_ON          ; the title theme in the kitchen of the ending (#68) plays on
         lda #0
-        sta $d01a
         sta $d015
         sta $d010
         sta $d020
