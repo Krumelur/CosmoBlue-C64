@@ -156,7 +156,7 @@ With a network password, add `-H "X-Password: yourpassword"` to the command.
 
 The first part of the game, chapter 1, is complete and fully playable on a real C64: from the load screen, the intro and the main menu through all seven rooms of René's home to the departure in the shuttle, with sound effects and an original SID title tune composed by Claude.
 
-The rest of the game (the flight, the space station, the Moon and the ending) is ported too and passes automated tests in the VICE emulator, but it has not been played through on a real C64 yet. Expect bugs there.
+Version 1.0 is the first one with the whole game. The rest of it (the flight, the space station, the Moon and the ending) is ported too and passes automated tests in the VICE emulator, but it has not been played through on a real C64 yet. Expect bugs there.
 
 The plan for the full game is in [PLAN.md](PLAN.md) and in the [milestones](https://github.com/Krumelur/CosmoBlue-C64/milestones): first an analysis of all rooms and one graphics pass for the whole game, then the engine for the full game on an EasyFlash cartridge, then one chapter after the other, each as its own release. A disk version is a bonus at the end.
 

@@ -45,7 +45,7 @@ GODOT_PROJECT = os.path.join(ROOT, "godot")
 CACHE = os.path.join(ROOT, "build", "gen", "Menu")
 ASSETS = os.path.join(GODOT_PROJECT, "assets")
 
-VERSION = "0.666"           # version of the C64 port in the copyright line (René: own version)
+VERSION = "1.0"             # version of the C64 port in the copyright line (René: own version)
 ACUTE_E = 0x1C              # screen code that menu.s turns into an e with an acute accent
 
 BLACK, WHITE, DGREY, LGREY = 0, 1, 11, 15
