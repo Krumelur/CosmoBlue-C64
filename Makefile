@@ -15,6 +15,8 @@
 #   make flight     test build that starts right in the asteroid flight (flight-game, flight-deploy)
 #   make aftermoon  test build that starts back from the Moon (aftermoon-game, aftermoon-deploy)
 #   make aftermoontest  automated test of that part in VICE, less than two minutes (tools/aftermoon_test.py)
+#   make theend     test build that starts in the kitchen of the ending (theend-game, theend-deploy)
+#   make theendtest     automated test of the ending in VICE, about a minute (tools/theend_test.py)
 #   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
 #
 # Needs: cc65 (ca65/ld65), VICE 3.9, Godot 4.7, Python 3,
@@ -102,6 +104,22 @@ aftermoon-game: aftermoon
 aftermoon-deploy: aftermoon
 	tools/c64u.sh crt $(AFTERMOON_CRT)
 
+# Test build of the ending (#68): starts in the kitchen at home, as build/cosmoblue_theend.crt.
+THEEND_CRT = build/cosmoblue_theend.crt
+theend: build/player.spr
+	THEEND=1 CRT_OUT=$(THEEND_CRT) ./build.sh
+	rm -f $(CRT) $(DEV_CRT)     # build/gen is the test build's now
+
+theend-game: theend
+	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(THEEND_CRT) &
+
+theend-deploy: theend
+	tools/c64u.sh crt $(THEEND_CRT)
+
+# From entering the kitchen to the main menu in VICE (tools/theend_test.py), screenshots build/te_*.png
+theendtest: theend
+	$(PY) tools/theend_test.py
+
 # The way from the return to the ending in four VICEs at once (tools/aftermoon_test.py, less than two
 # minutes), screenshots build/am_*.png. AM_PORT: the first of four monitor ports.
 AM_PORT ?= 6580
@@ -158,7 +176,7 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest aftermoon aftermoon-game aftermoon-deploy aftermoontest
+.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest aftermoon aftermoon-game aftermoon-deploy aftermoontest theend theend-game theend-deploy theendtest
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune

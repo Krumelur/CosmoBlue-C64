@@ -304,3 +304,13 @@
  301 ChompChampVR/Pixel
  302 ChompChampVR/ExitButton
  303 OrbitalInvadersVR/ExitButton
+ 304 TheEndKitchen/DoorToLivingRoom
+ 305 TheEndKitchen/Oven
+ 306 TheEndKitchen/Sink
+ 307 TheEndKitchen/Chair1
+ 308 TheEndKitchen/Chair2
+ 309 TheEndKitchen/KitchenTableWithCoffeeAndSandwich
+ 310 TheEndKitchen/KitchenTableWithCoffee
+ 311 TheEndKitchen/KitchenTable
+ 312 TheEndKitchen/Fridge
+ 313 TheEndKitchen/KitchenCabinet

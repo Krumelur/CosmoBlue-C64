@@ -135,3 +135,9 @@ MOON_SAUNA_BLUR_ENABLED = flag("MOON_SAUNA_BLUR_ENABLED", "global moon_secret_ca
 SAUNA_ROCKS = var("SAUNA_ROCKS", note="room Moon/MoonSecretCave/moon_secret_cave.gd:44,47 (counter, 4 needed)")
 FUNGUS_IS_ON_CRATER = flag("FUNGUS_IS_ON_CRATER", "room moon_secret_cave.gd:93,118")
 HAS_EXPLAINED_HIGH_LUNOLOTL = flag("HAS_EXPLAINED_HIGH_LUNOLOTL", "room Moon/MoonSecretCave2/moon_secret_cave2.gd:11")
+
+# ---------------------------------------------------------------- the end: kitchen ----
+# The original swaps the three tables with set_is_in_scene (theend_kitchen.gd:42-55).
+THE_END_SANDWICH_EATEN = flag("THE_END_SANDWICH_EATEN", "TheEnd/kitchen/theend_kitchen.gd:44: KitchenTableWithCoffeeAndSandwich out of the scene")
+THE_END_COFFEE_ON_TABLE = flag("THE_END_COFFEE_ON_TABLE", "theend_kitchen.gd:45,52: KitchenTableWithCoffee in the scene")
+THE_END_COFFEE_DRUNK = flag("THE_END_COFFEE_DRUNK", "theend_kitchen.gd:53: KitchenTable in the scene")

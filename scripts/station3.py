@@ -784,10 +784,9 @@ def _(s):
 
 
 def the_end(s):
-    """THE ENDING TAKES OVER HERE: go_to_room_in_other_level("TheEnd", "Kitchen"), crew_galley.gd:130. The
-    kitchen of the ending and the credits are not ported yet, so the game goes back to the main menu.
-    With them this becomes s.goroom(...); nothing else in this file depends on it."""
-    s.main_menu()
+    """go_to_room_in_other_level("TheEnd", "Kitchen"), crew_galley.gd:130: the room of theend.py. No marker
+    in the original either, so its first one."""
+    s.goroom("TheEndKitchen", "MarkerDoorToLivingRoom")
 
 
 @GALLEY.on_use(PHONE.name, "DoorToMainAisleFloor3")

@@ -195,9 +195,12 @@ def ending(g):
     g.shot("sandwich"); g.check(SANDWICH_EJECTED=1)
     g.do("Sandwich", "hand", tag="sandwich_taken"); g.bar("Badge", "Clip", "Crank", "FlipPhone", "Manual", "Sandwich")
     g.do("PowerSupply", "Crank", tag="broken"); g.shot("dark"); g.check(POWER_SUPPLY_BROKEN=1)
-    g.do("DoorToMainAisleFloor3", "FlipPhone", tag="call")
-    time.sleep(5)
-    g.shot("menu")
+    g.do("DoorToMainAisleFloor3", "FlipPhone", keep=True)     # the last call, then the kitchen at home
+    for _ in range(3):                                          # (tools/theend_test.py plays that)
+        if g.v.peek(ROOM)[0] != list(SH).index("TheEndKitchen"):
+            g.text()
+            time.sleep(1)
+    g.room("TheEndKitchen", "kitchen_at_home"); g.bar()
 
 
 PARTS = {"loop": loop, "hat": hat, "galley": galley, "ending": ending}

@@ -74,6 +74,9 @@ class World:
         return self.cond(c) == (m == "when")
 
     def go(self, rn):
+        if rn == "TheEndKitchen":           # the ending (scripts/theend.py): nothing in it can get stuck
+            self.end = True
+            return
         assert rn in ROOMS, f"{self.room} -> {rn}: not part of this search"
         self.room = rn
         self.run(C.EV_ENTER, C.ANY)
