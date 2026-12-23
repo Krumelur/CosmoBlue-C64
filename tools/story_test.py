@@ -1,5 +1,5 @@
 """Automated play-through of the rooms in the game (living room, kitchen, bedroom, bathroom,
-office) with the controls of #86: hand or item first, then the object."""
+office, garage, hangar) with the controls of #86: hand or item first, then the object."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from vicetest import Vice
@@ -196,7 +196,10 @@ HIT = {("Bedroom", "DoorToBathroom"): (153, 140), ("Bedroom", "DoorToLivingRoom"
        ("Bathroom", "Sink"): (190, 88), ("Bathroom", "Toilet"): (208, 100),
        ("Bathroom", "Shower"): (77, 88), ("Bathroom", "Towel"): (159, 74),
        ("Office", "DoorToLivingRoom"): (147, 140), ("Office", "Whiteboard"): (218, 72),
-       ("Office", "Computer"): (117, 78)}
+       ("Office", "Computer"): (117, 78),
+       ("Hangar", "CabinetLeft"): (168, 58), ("Hangar", "CabinetCenter"): (194, 72),
+       ("Hangar", "CabinetRight"): (222, 86), ("Hangar", "HangarDoorsSwitch"): (38, 90),
+       ("Hangar", "TransBam"): (150, 125), ("Hangar", "DoorToAisle1"): (236, 130)}
 
 
 def at(room, obj):
@@ -318,4 +321,43 @@ v.fire()
 v.wait(4)
 shot(v, "flight")                                          # chapter 2 (#30): tools/flight_test.py
 print("flight state", v.peek(0x49)[0], "asteroids passed", v.peek(0x47)[0], "(0 0: the introduction)")
+
+# ------------------------------------------------- chapter 3: the arrival in the hangar -----
+for _ in range(6):                                         # the introduction of the flight
+    if v.peek(0x53)[0] < 0x80:
+        v.fire(); v.wait(0.3)
+v.poke(0x47, 61)                                           # all asteroids passed, evading:
+v.poke(0x49, 2)                                            # the flight arrives at once
+v.wait(1.5)
+shot(v, "arrived")
+for _ in range(2):                                         # its last text has two pages
+    v.fire(); v.wait(1)
+v.wait(3)
+shot(v, "chapter3_code")
+v.fire()
+v.wait(4)
+shot(v, "hangar_intro")
+print("SAVE_POINT", v.peek(sym("SAVE_POINT"))[0], "(2 = chapter 3)")
+inv(v)                                                     # empty: the things are in the shuttle
+print("intro pages", finish_text(v), "(7)")
+for obj in ("CabinetLeft", "CabinetCenter", "CabinetRight", "HangarDoorsSwitch", "TransBam"):
+    click_obj(v, "Hangar", obj, tag="look_" + obj.lower())
+for obj in ("CabinetLeft", "CabinetCenter", "CabinetRight"):
+    click_obj(v, "Hangar", obj, double=True, tag="use_" + obj.lower())
+click_obj(v, "Hangar", "TransBam", double=True, tag="belongings")
+inv(v)                                                     # mug, Chuck, badge, towel
+click_obj(v, "Hangar", "TransBam", double=True, tag="shuttle_again")
+floor(v, 252, 120, "right_of_door")                        # past the door, behind it (occlusion)
+floor(v, 190, 112, "at_shuttle")
+click_obj(v, "Hangar", "HangarDoorsSwitch", double=True, tag="hangar_switch")
+v.wait(1.5)
+shot(v, "hangar_death")
+v.click(80, v.peek(0x36)[0])                               # Retry: as on arrival
+v.wait(3)
+shot(v, "hangar_retry")
+inv(v)                                                     # empty again
+finish_text(v)
+click_obj(v, "Hangar", "TransBam", double=True)
+inv(v)
+click_obj(v, "Hangar", "DoorToAisle1", tag="end_of_version")   # the aisle is not ported yet
 v.quit()

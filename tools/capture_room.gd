@@ -24,8 +24,22 @@ func _strip(node: Node, hidden: Array) -> void:
 			"is_in_scene": in_scene != false,
 		}
 	node.set_script(null)
+	if node is CPUParticles2D:      # the star field: the same stars in every render, standing still
+		var p := node as CPUParticles2D
+		p.use_fixed_seed = true
+		p.seed = 17
+		p.speed_scale = 0.0
+		p.restart()
 	for child in node.get_children():
 		_strip(child, hidden)
+
+# The game's own mouse pointer (autoload ClassicCursor, Godot 1.2.0) is drawn into the
+# viewport, so it would be in the renders wherever the mouse happens to be.
+func _hide_pointer() -> void:
+	var c := root.get_node_or_null("ClassicCursor") as CanvasLayer
+	if c:
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		c.visible = false
 
 var art_dir := ""
 
@@ -194,6 +208,7 @@ func _frames(n: int) -> void:
 
 func capture() -> void:
 	var args := OS.get_cmdline_user_args()
+	_hide_pointer()
 	var scene := (load(args[0]) as PackedScene).instantiate()
 	var hidden: Array = []
 	_strip(scene, hidden)

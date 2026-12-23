@@ -31,6 +31,10 @@ func capture() -> void:
 	var prefix: String = ProjectSettings.globalize_path(args[0]) if args[0].begins_with("res://") else args[0]
 	var scene: Node = (load("res://scenes/main_menu/main_menu.tscn") as PackedScene).instantiate()
 	_strip(scene)
+	var pointer := root.get_node_or_null("ClassicCursor") as CanvasLayer    # as in capture_room.gd
+	if pointer:
+		pointer.process_mode = Node.PROCESS_MODE_DISABLED
+		pointer.visible = false
 	root.add_child(scene)
 	for n in ["MenuRoot", "Copyright", "ObjectShuttleTopView/Exhausts"]:
 		(scene.get_node(n) as CanvasItem).visible = false

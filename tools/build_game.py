@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
-from PIL import Image                                         # noqa: E402
+from PIL import Image, ImageChops                                         # noqa: E402
 import cbscript                                               # noqa: E402
 from cbscript import GAME, ANY, Taken, Has, Flag, cond_key, to_screen        # noqa: E402
 import room_style  # noqa: E402
@@ -134,9 +134,17 @@ def write_label_sprites():
                 f.write("  .byte " + ",".join(map(str, data)) + "\n")
 
 
-def content_rows(path):
-    """First and last line with anything but black in a rendered picture (None if empty)."""
-    im = Image.open(path).convert("L")
+def content_rows(prefix):
+    """First and last line of the room in a rendered picture: anything but black where there is
+    floor, wall or an object, so the stars around the station do not count (None if empty)."""
+    im = Image.open(prefix + "_c64.png").convert("L").point(lambda v: 255 if v else 0)
+    room = Image.new("L", im.size, 0)
+    for part in ("floormask", "wallmask", "obj"):       # magenta = nothing there
+        m = Image.open(f"{prefix}_{part}.png").convert("RGB")
+        diff = ImageChops.difference(m, Image.new("RGB", m.size, (255, 0, 255)))
+        r, g, b = (c.point(lambda v: 255 if v else 0) for c in diff.split())
+        room = ImageChops.lighter(room, ImageChops.lighter(r, ImageChops.lighter(g, b)))
+    im = ImageChops.multiply(im, room)
     rows = [y for y in range(im.height) if im.crop((0, y, im.width, y + 1)).getextrema()[1] > 0]
     return (rows[0], rows[-1]) if rows else (None, None)
 
@@ -147,19 +155,19 @@ def resolve_shift(room, hide, show):
     if room.shift != "auto":
         return
     room.shift = PROBE_SHIFT
-    top, bottom = content_rows(capture(room, "base", hide, show) + "_c64.png")
+    top, bottom = content_rows(capture(room, "base", hide, show))
     if top is None or top == 0:
         raise SystemExit(f"{room.name}: cannot find the top of the room in the probe render")
     if bottom == 199:                    # the probe cuts the room off: probe again, top at 0
         room.shift = PROBE_SHIFT - top
-        top, bottom = content_rows(capture(room, "base", hide, show) + "_c64.png")
+        top, bottom = content_rows(capture(room, "base", hide, show))
     height = bottom - top + 1
     room.shift = room.shift - top + WIN_H + (ROOM_H - WIN_H - height) // 2
 
 
 def check_window(room, prefix):
     """The text window must cover nothing of the room; report what the bar hides at the bottom."""
-    top, bottom = content_rows(prefix + "_c64.png")
+    top, bottom = content_rows(prefix)
     under = max(0, WIN_H - top) if top is not None else 0
     hidden = max(0, bottom - (ROOM_H - 1)) if bottom is not None else 0
     print(f"  {room.name}: shift {room.shift}, {under} lines under the text window, {hidden} hidden by the bar"

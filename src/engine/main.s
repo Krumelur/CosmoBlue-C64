@@ -552,14 +552,19 @@ mainloop:                       ; one event per pass, so a kept click comes next
         bne @pend
         lda pend_dlg
         bne @pend
+        jsr ask_quit
+@pend:  jsr check_pending
+        jmp mainloop
+
+; "Quit to main menu?" at the next check_pending
+ask_quit:
         lda #<msg_quit
         sta dlg_txt
         lda #>msg_quit
         sta dlg_txt+1
         lda #DLG_QUIT
         sta pend_dlg
-@pend:  jsr check_pending
-        jmp mainloop
+        rts
 
 ; =====================================================================================
 ; per-frame work
@@ -3749,7 +3754,7 @@ op_jmpv:
 @hold:  clc
         rts
 ; HALT text.w: the text in the one-line window, then nothing more happens (the end of
-; what is ported so far: end of chapter 2). The IRQ keeps the screen up. If the room is not
+; what is ported so far) but RUN/STOP: "Quit to main menu?"; No: back into the room. The IRQ keeps the screen up. If the room is not
 ; shown yet (in ENTER, before any text), its picture stays black: only text and bar.
 op_halt:
         jsr fetchw
@@ -3773,7 +3778,11 @@ op_halt:
 @lit:
         jsr show_status
 @h:     jsr waitframe
-        jmp @h
+        jsr read_stop
+        lda stopkey
+        beq @h
+        jsr ask_quit
+        jmp op_end
 ; MINIGAME game marker: run mini-game `game` when the script has ended, then reload
 ; this room with the player at `marker` (#28)
 op_minigame:

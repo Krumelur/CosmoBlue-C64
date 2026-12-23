@@ -43,7 +43,7 @@ About 75 objects in 24 rooms are switched with `set_is_in_scene`, almost always 
 
 Three cases need more than one object per item, which is for the room ports to solve:
 
-- The hangar (`SpaceStationFloor1/hangar/hangar.gd:44-47`) gives back the mug, plant, badge and towel as new objects of its own after `clear_inventory()` at the end of the flight (`SpaceFlight/spaceflight.gd:107`).
+- The hangar (`SpaceStationFloor1/hangar/hangar.gd:44-47`) gives back the mug, plant, badge and towel as new objects of its own after `clear_inventory()` at the end of the flight (`SpaceFlight/spaceflight.gd:107`). On the C64 the items of chapter 1 come back instead: `s.pickup` works on an item that is "gone", so later rooms test the same `has(MUG)`. Their names and descriptions stay those of chapter 1.
 - Rocks (4 of them, 1 at a time) and icicles (1 at a time) are tested with a fuzzy name (`has_inventory_item("rock", true)`): on the C64 `any_(has(ROCK1), has(ROCK2), ...)`.
 - The power core puts plants into reactors and takes them out again; which plant is where is in `REACTOR1`–`REACTOR3`.
 
@@ -132,17 +132,18 @@ options=[option(has(FULL_GLASS), items=[FULL_GLASS], otherwise=dict(items=[EMPTY
 
 An option tests one flag, one variable, `has(item)` or `taken(item)`. A variable with several values takes several options in rising order (`>= 1`, `>= 2`, ...); later ones win.
 
-`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event. The state must be the save point's by then, because the options are read from it.
+`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event, but only of one that does not run again later in the game: once a later code has been shown, `SAVE_POINT` is another number and the page would come back. The page of chapter 3 is therefore shown by the garage after the flight, not by the hangar. The state must be the save point's by then, because the options are read from it.
 
 Not stored: first-visit texts (`SEEN_` flags; they may show again) and hiscores ([ROOMS.md](../ROOMS.md), answers 10 and 11), the order of the items in the bar, and anything only an earlier chapter uses.
 
 ### The save points
 
-Only number 1 exists. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
+Numbers 1 and 2 exist. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
 
 | | Save point | State and conditions |
 |---|---|---|
 | 1 | Chapter 2: the asteroid flight | `FLIGHT_STATUS` = `START`; mug, Chuck, badge, towel. No options: the garage lets nobody leave without these four. |
+| 2 | Chapter 3: arrival in the hangar | Mug, Chuck, badge and towel are "gone": they are in the shuttle (`HAS_BELONGINGS` is not set), and the bar is empty. No options: no later room reads any other flag or item of chapters 1 and 2. |
 | – | Power restored (the elevator works) | `POWER_CORE_FIXED`, the plants in the reactors (`REACTOR1`–`REACTOR3`), Chuck cloned. What else can differ by then is to be checked. |
 | – | Science section open | The door of the security lock is open and stays open. The **uniform** is in the bar (the console needs it and leaves it). To be checked as options: the **glass** (empty or full), the **paperclip**, the drain grate, the commander's door. |
 | – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |

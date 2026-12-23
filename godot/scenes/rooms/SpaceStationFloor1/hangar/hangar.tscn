@@ -15,8 +15,8 @@
 [ext_resource type="PackedScene" uid="uid://bengniyuv6rr5" path="res://scenes/items/towel.tscn" id="14_mmf8c"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
-vertices = PackedVector2Array(204.211, 119.461, 204.422, 118.469, 246.617, 140.133, 112.367, 71.25, 136.742, 83.75, 135.352, 85.2969, 155.539, 105.539, 155.688, 105.492, 155.719, 105.57, 131.117, 115.477, 200.703, 123.32, 146.594, 159.891, 149.75, 142.797, 195.727, 124.906, 125.477, 199.648, 135.312, 173.109, 118.922, 178.93, 191.156, 123.898, 179.477, 117.859, 143.93, 126.406, 176.703, 115.344, 175.422, 115.75, 170.859, 114.742, 159.18, 108.719, 150.969, 104.531, 139.281, 98.5, 105.367, 103.219, 135.82, 95.3516, 134.25, 90.3828, 88.8125, 100.172, -9.71875, 133.469, 72.4297, 105.992, 61.1484, 119.211, 58, 136.312, 63.8125, 152.688, 102.367, 175.883, 76.6172, 163.617)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 8, 9), PackedInt32Array(10, 2, 11, 12, 13), PackedInt32Array(11, 2, 14, 15), PackedInt32Array(16, 15, 14), PackedInt32Array(10, 0, 2), PackedInt32Array(17, 13, 12), PackedInt32Array(18, 17, 12, 19), PackedInt32Array(20, 18, 19, 21), PackedInt32Array(22, 21, 19), PackedInt32Array(23, 22, 19, 9), PackedInt32Array(8, 23, 9), PackedInt32Array(24, 6, 9), PackedInt32Array(25, 24, 9, 26), PackedInt32Array(27, 25, 26), PackedInt32Array(3, 28, 27, 26, 29), PackedInt32Array(3, 5, 28), PackedInt32Array(30, 3, 29, 31), PackedInt32Array(30, 31, 32), PackedInt32Array(30, 32, 33), PackedInt32Array(30, 33, 34), PackedInt32Array(35, 16, 14), PackedInt32Array(35, 14, 30, 36), PackedInt32Array(30, 34, 36)])
+vertices = PackedVector2Array(193.0625, 118.2969, 202.3281, 151.3906, 197.6016, 152.25, 155.25, 148.4688, 188.0781, 119.8672, 164.6797, 103.4688, 167.8281, 99.9766, 166.7891, 104.7266, 185.0469, 158.1172, 137.7891, 89.75, 138.6484, 88.7891, 138.4219, 89.8906, 181.3672, 161.2031, 152.4062, 163.8281, 246.6172, 140.1328, 210.8672, 157.6875, 210.8125, 157.3125, 196.5469, 114.4375, 207.3672, 153.2266, 183.5234, 118.8906, 150.0234, 133.75, 171.8438, 112.8438, 179.5312, 166.2266, 180.4766, 171.5234, 181.1406, 172.2969, 125.4766, 199.6484, 142.2812, 175.7109, 168.3906, 109.7109, 138.5625, 123.9688, 111.5312, 76.1797, 10.8203, 123.4219, 10.6562, 123.0781, 112.3672, 71.25, 112.5703, 71.3516, 159.7031, 105.0469, 155.1406, 104.0391, 143.4609, 98.0078, 101.1094, 106.1406, 139.9922, 94.8672, 132.8125, 91.3438, 128.25, 90.3281, 116.5703, 84.2969, 113.1016, 81.1562, 86.2969, 103.4062, 71.5781, 108.6406, 127.5625, 180.9297, 112.7422, 178.2031, -9.7188, 133.4688, 75.2891, 160.3672, 63.8281, 150.5938, -2.7266, 133.6172, 1.4766, 134.0703, 61.4531, 120.5234, 58.6094, 135.8828, 10.2969, 128.2031, -5.7031, 131.4297, 3.6094, 133.7578, 7.4688, 132.0312)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4), PackedInt32Array(5, 6, 7), PackedInt32Array(3, 2, 8), PackedInt32Array(9, 10, 11), PackedInt32Array(3, 8, 12, 13), PackedInt32Array(14, 15, 16), PackedInt32Array(17, 14, 16, 18), PackedInt32Array(17, 18, 1, 0), PackedInt32Array(19, 4, 3, 20), PackedInt32Array(21, 19, 20), PackedInt32Array(13, 12, 22), PackedInt32Array(13, 23, 24, 25, 26), PackedInt32Array(27, 21, 20, 28), PackedInt32Array(29, 30, 31, 32, 33), PackedInt32Array(5, 7, 27, 28, 34), PackedInt32Array(35, 34, 28), PackedInt32Array(36, 35, 28, 37), PackedInt32Array(38, 36, 37), PackedInt32Array(9, 11, 38, 37, 39), PackedInt32Array(40, 39, 37), PackedInt32Array(41, 40, 37), PackedInt32Array(42, 41, 37, 43), PackedInt32Array(30, 29, 42, 43, 44), PackedInt32Array(13, 22, 23), PackedInt32Array(45, 26, 25), PackedInt32Array(46, 45, 25), PackedInt32Array(46, 25, 47, 48), PackedInt32Array(49, 48, 47, 50, 51), PackedInt32Array(30, 44, 52), PackedInt32Array(30, 52, 53, 54), PackedInt32Array(47, 55, 50), PackedInt32Array(49, 51, 56), PackedInt32Array(49, 56, 57, 53), PackedInt32Array(54, 53, 57)])
 outlines = Array[PackedVector2Array]([PackedVector2Array(-18.6744, 133.554, 125.49, 204.108, 255.536, 140.214, 112.39, 66.7566)])
 parsed_geometry_type = 1
 parsed_collision_mask = 4294967294
@@ -105,7 +105,7 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("4_l2biq")
 display_name = "cabinet"
-inspect_message = "There are three identical metal cuboards here. This must be the right one."
+inspect_message = "There are three identical metal cupboards here. This must be the right one."
 
 [node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CabinetRight"]
 position = Vector2(10.9809, -7.05451)
@@ -122,7 +122,7 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("4_l2biq")
 display_name = "cabinet"
-inspect_message = "There are three identical metal cuboards here. This is the center one."
+inspect_message = "There are three identical metal cupboards here. This is the center one."
 
 [node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CabinetCenter"]
 position = Vector2(10.9809, -7.05451)
@@ -139,7 +139,7 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("4_l2biq")
 display_name = "cabinet"
-inspect_message = "There are three identical metal cuboards here. This is the left one."
+inspect_message = "There are three identical metal cupboards here. This is the left one."
 
 [node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/CabinetLeft"]
 position = Vector2(10.9809, -7.05451)

@@ -92,6 +92,8 @@ def main():
             a, b = env[y][2 * x], env[y][2 * x + 1]
             if a == b:
                 c = a
+            elif not any(m[y][xx] for m in (wallm, floorm) for xx in (2 * x, 2 * x + 1)):
+                c = a or b             # the space around a station room: its stars, 1 px each
             elif 0 in (a, b):
                 # hires dither with black (e.g. 50 % floor stripes): keep it as an MC
                 # checkerboard instead of turning the whole area black

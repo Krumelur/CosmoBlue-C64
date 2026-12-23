@@ -10,7 +10,8 @@ C64 simplifications:
 - Leaving in the shuttle: the original says its last line and goes to the room SpaceFlight.
   Here the flight is a mini-game (#30, src/minigames/spaceflight.s), and a mini-game belongs
   to a room: the garage's ENTER event starts it again after "Retry", shows the death dialog
-  and ends chapter 2. The garage itself is not shown then (docs/ENGINE.md, "Mini-games").
+  and, after the page with the code of chapter 3, goes on to the Hangar (scripts/station1.py).
+  The garage itself is not shown then (docs/ENGINE.md, "Mini-games").
 """
 from cbscript import room, item, minigame, has, any_, all_, save_point
 from state import (FUSEBOX_FIXED, GARAGE_ELECTRICITY_BACK, HAS_ANNOUNCED_ELECTRICITY_BACK,
@@ -20,6 +21,7 @@ from state import (FUSEBOX_FIXED, GARAGE_ELECTRICITY_BACK, HAS_ANNOUNCED_ELECTRI
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
+from station1 import CHAPTER3
 
 # The dark garage is almost all black, so the automatic shift has nothing to measure: it gets
 # the shift of the lit garage (same positions in both scenes).
@@ -115,9 +117,12 @@ def _(s):
               retry=("Garage", "MarkerDoorToLivingRoom"))
     with s.if_(FLIGHT_STATUS == "ARRIVED"):         # spaceflight.gd:104-110
         s.clear_inventory()     # the Hangar gives the four things in the car back
-        # Chapter 3 (the Hangar): replace the halt by
-        #   s.let(FLIGHT_STATUS, "NONE"); s.goroom("Hangar", <its marker>)
-        s.halt("End of chapter 2")
+        # The page with the code belongs here and not into the Hangar's ENTER event: that one
+        # also runs on every later visit. After the page ENTER runs again, up to the goroom.
+        s.chapter_code(CHAPTER3, "MarkerDoorToLivingRoom")
+        s.let(FLIGHT_STATUS, "NONE")
+        s.goroom("Hangar", "DefaultMarker")
+        s.end()
     with s.if_not(HAS_ANNOUNCED_ELECTRICITY_BACK):
         s.set(HAS_ANNOUNCED_ELECTRICITY_BACK)
         s.say("It worked. The electricity is back and the light is on.")

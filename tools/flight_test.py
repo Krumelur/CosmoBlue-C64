@@ -177,7 +177,10 @@ def win(port):
         v.fire()
         time.sleep(0.3)
     time.sleep(3)
-    t.shot("end_of_chapter_2")
+    t.shot("chapter3_code")                           # the page with the code (#10), then the Hangar
+    v.fire()
+    time.sleep(3)
+    t.shot("hangar")
     n = v.peek(NINV)[0]
     check(f"inventory: {n} items", n == 0)
     own = v.peek(eng["OSTATE"], 64)

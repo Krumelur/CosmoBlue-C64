@@ -455,7 +455,7 @@ class Script:
 
     def halt(self, text):
         """Show text (one line, at most 40 characters) in the window and stop the
-        game: the end of what is ported so far (end of chapter 2). In an ENTER event
+        game: the end of what is ported so far. Only RUN/STOP works. In an ENTER event
         before anything else is shown, the screen is black but for the text and the bar."""
         assert len(text) <= 40, text
         self.emit(("b", OP_HALT), ("w", GAME.text(text)))

@@ -62,3 +62,13 @@
   59 Garage/LightSwitch
   60 Garage/PinPad
   61 Garage/MemoryCard
+  62 Hangar/CabinetRight
+  63 Hangar/CabinetCenter
+  64 Hangar/CabinetLeft
+  65 Hangar/TransBam
+  66 Hangar/HangarDoorsSwitch
+  67 Hangar/DoorToAisle1
+  68 Hangar/CoffeeMug
+  69 Hangar/ChuckThePlant1
+  70 Hangar/Badge
+  71 Hangar/Towel
