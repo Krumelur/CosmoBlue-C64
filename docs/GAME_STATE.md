@@ -139,7 +139,7 @@ Not stored: first-visit texts (`SEEN_` flags; they may show again) and hiscores 
 
 ### The save points
 
-Numbers 1 to 4 exist. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
+Numbers 1 to 6 exist. Any other is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
 
 | | Save point | State and conditions |
 |---|---|---|
@@ -147,8 +147,8 @@ Numbers 1 to 4 exist. The others are planned; each is declared when its rooms ar
 | 2 | Chapter 3: arrival in the hangar | Mug, Chuck, badge and towel are "gone": they are in the shuttle (`HAS_BELONGINGS` is not set), and the bar is empty. No options: no later room reads any other flag or item of chapters 1 and 2. |
 | 3 | Power restored: main aisle of floor 1, at the door to the power core | `POWER_CORE_FIXED`, `REACTOR1_ACTIVE`, `REACTOR3_ACTIVE`, `HAS_CLONED_CHUCK`, `HAS_BELONGINGS`, `POWER_CODE_SHOWN`; mug, badge and towel in the bar; Chuck and the clone are "gone" (in the reactors). Option 1: `VACUUMBOT_DISABLED`, option 2: `FOUND_RUBBER_BALL`, see below. |
 | 4 | Science section open: main aisle of floor 3, at the door of the security lock | Everything of floors 1 and 2, the reception and the lock is done; the list is in `scripts/station3.py` (`SCIENCE_OPEN`). In the bar: badge, towel, paperclip, uniform, the empty Zero-Gummies bag and a glass. Option 1: the glass is full, see below. |
-| – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |
-| – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip**, the gummy bag, the badge and the crank, see [After the Moon](#after-the-moon). |
+| 5 | On the Moon: arrival in the teleporter cave ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Save point 4 with the calibrated teleporter (`ON_THE_MOON` in `scripts/station3.py`). In the bar: badge, towel, **paperclip**, **uniform**, the empty gummy bag and a **glass**. Option 1: the glass is full. Codes `CT5R PML5` and `CT65 3H5X`. |
+| 6 | Back on the station: teleporter room, after the Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Everything of the Moon is done, `MOON_HAS_FOUND_NOTE` included (`AFTER_MOON`). In the bar: badge, **paperclip**, the empty gummy bag, crank, see [After the Moon](#after-the-moon). No options. Code `CT5T 2PDX`. |
 
 What can differ between players at save point 3: whether the cleaning bot is disabled, and whether the rubber ball is taken. Everything else is the same. The power needs Chuck, Chuck comes only with the other three things from the shuttle, and no room of floor 1 uses up the mug, the badge or the towel. Two more things are possible before the power is back, because the elevator is not needed for them. Each is an option, with 0 = not done, so the code without options stays the same (`CT5P YK2L`):
 
@@ -168,14 +168,23 @@ The page is shown on the first visit of the aisle behind the lock (`SCIENCE_CODE
 
 ### On the way to the Moon
 
-What a player has at the moment of "Moon, here I come!", from the same search. The game goes back to the main menu there until the Moon is ported (`to_the_moon` in `scripts/station3.py`).
+What a player has at the moment of "Moon, here I come!", from the same search. Save point 5 is shown on arrival (`MOON_CODE_SHOWN`).
 
 - Always in the bar: badge, towel, **paperclip**, **uniform**, the empty gummy bag and a **glass**. Nobody can leave without what the Moon and the galley need.
 - Can differ: the glass is empty or full, as at save point 4 (it cannot be filled or emptied any more without walking back to floor 2), and a player may carry an **icicle** that melts after one or two more rooms.
 - Same for everybody: all flags of save point 4, `SPACE_STATION_TELEPORTER_STATUS` = `SUCCESS`, `TELEPORTER_ON`, `HAS_SAID_CALIBRATION_SUCCESS_MESSAGE`.
-- Between save point 4 and the teleport lie only the aisle and the calibration. A save point for the Moon needs the same single option, the full glass.
+- Between save point 4 and the teleport lie only the aisle and the calibration. So save point 5 needs the same single option, the full glass. The icicle is not stored: nothing on the Moon needs it.
 
 After the Moon (`MOON_HAS_FOUND_NOTE`) the aisle does not let the player back into the security lock, and its other doors open; the galley also needs `BIOMETRIC_SCANNER_UNLOCKED`, which the glitched pixel from the VR rooms sets.
+
+### On the Moon
+
+[tools/deadend_moon.py](../tools/deadend_moon.py) searches every order of actions from the arrival (four states: glass empty or full, with or without the icicle) through the five rooms of the Moon and the station to the ending: 22,648 states, the ending stays in reach from every one, at most 10 of 12 items are in the bar at once.
+
+- `MOON_TELEPORTER_BROKEN`, `MOON_DJ_FIXED`, `MOON_PASSAGE_OPEN`, `MOON_CRATER_ACTIVE` and `MOON_CRATER_FILLED` replace pairs of objects that the original shows and hides.
+- `LUNOLOTL_FED`: something was fed to the living Lunolotl. As in the original, leaving the cave is then the end ("You are stuck"), and Retry gives everything back: it restores the state on entering the cave. 21,236 of the states are such ones, with any set of items eaten.
+- Eight rocks lie around, four are needed, one can be carried at a time.
+- The teleporter back only works once the note is read and the frozen towel has cooled it, and the way to the slush leads through the passage, which only the crank opens. So everybody comes back with the crank.
 
 ### After the Moon
 
@@ -183,13 +192,13 @@ What a player has at the return, `AFTER_MOON` in `scripts/station3.py`. `make af
 
 - In the bar: badge, **paperclip**, the empty **gummy bag** (the tin foil hat) and the **crank** from the toolbox in the Moon's teleporter room. All four are needed. The Moon uses up the towel, the uniform and the glass.
 - A player may bring more that nothing needs any longer: a spare rock from the crater or an icicle.
-- 120 states, the ending stays in reach from every one of them. At most 6 items are in the bar at once, so 6 places are free for such extras.
+- The search compares every state at the return with `AFTER_MOON`: they are the same but for these extras. The ending stays in reach from every one of them.
 - The galley is a one-way street, as in the original: its door only opens for the phone call at the end. Everything else that is needed there lies in the galley.
 - Lost in the VR rooms without the hat, Retry goes to the VR deck and the glitched pixel is back in its place (`put_back`).
 
 The flags `GLITCH_FIXED`, `MACHINE_LID_OPEN`, `GRINDER_DISABLED`, `BARREL_INSTALLED`, `SANDWICH_EJECTED` and `POWER_SUPPLY_BROKEN` replace pairs of objects that the original shows and hides. The ending (`the_end` in `scripts/station3.py`) goes back to the main menu until the kitchen of chapter 6 is ported.
 
-A save point "Back on the station" can stand in the teleporter room with exactly the state of `AFTER_MOON` and needs no option, as far as the original's Moon shows; check that again when the Moon is ported.
+Save point 6 is exactly this state, without the extras, and is shown at the return (`RETURN_CODE_SHOWN`).
 
 The conditions of #104 come from Godot 1.2.0 ([#90](https://github.com/Krumelur/CosmoBlue-C64/issues/90)), which closed these dead ends.
 

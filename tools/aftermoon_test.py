@@ -41,9 +41,11 @@ class Fast(Vice):
 
 
 class Game:
+    CRT, SHOTS = "build/cosmoblue_aftermoon.crt", "am"          # tools/moon_test.py has others
+
     def __init__(self, part):
         self.part, self.n = part, 0
-        self.v = Fast("build/cosmoblue_aftermoon.crt")
+        self.v = Fast(self.CRT)
         time.sleep(2)                                   # the monitor answers nothing at first
         self.until(lambda: self.v.peek(IN_TEXT) == [1], "the first text", 20)
 
@@ -55,7 +57,7 @@ class Game:
 
     def shot(self, tag):
         self.n += 1
-        self.v.shot(f"build/am_{self.part}_{self.n:02d}_{tag}.png")
+        self.v.shot(f"build/{self.SHOTS}_{self.part}_{self.n:02d}_{tag}.png")
 
     def text(self):
         """Close the text, all pages; on the text window, where a click does nothing else."""

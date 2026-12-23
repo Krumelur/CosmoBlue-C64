@@ -359,3 +359,71 @@ effect EJECT            # Click and Eject.ogg (crew_galley.gd:75-76): the button
   tri 300hz 9 to=1500hz
   off 8
 end
+
+effect TURNOFF          # TurnOff (moon_teleporter.gd:83; silent here), 1.3 s: the teleporter goes dark, the
+  env 0 2 0 0           # hum falls and dies
+  noise $7000 1
+  off 2
+  env 0 0 8 9
+  saw 330hz 34 to=45hz arp=pulse:110hz pw=$0600 pwslide=12
+  off 25
+end
+
+effect COOLED           # Sizzle and TeleporterPowerOn at once (moon_teleporter.gd:13-14): the cold towel hisses on
+  env 1 0 7 6           # the hot coils, then they wind up again
+  noise $c000 14 to=$7000 crackle=20
+  off 8
+  env 9 0 7 11
+  saw 50hz 45 to=200hz arp=pulse:50hz pw=$0600 pwslide=12
+  pulse 100hz 30 arp=tri:50hz pw=$0500 pwslide=20
+  off 45
+end
+
+effect SIZZLE           # Sizzle (moon_secret_cave.gd:111; silent here): Space Cola on hot stone, a sharp hiss
+  env 1 0 9 10          # that crackles away
+  noise $e000 10
+  noise $c000 40 to=$6000 crackle=35
+  off 35
+end
+
+effect CRUMBLE          # CrumbleWall (moon_storage_tunnel.gd:21; silent here): old bones break, the pieces roll out
+  env 0 6 0 0
+  noise $3000 4 jitter=$0f00
+  off 3
+  noise $2200 5 jitter=$0f00
+  off 2
+  noise $2a00 3 jitter=$0f00
+  off 4
+  env 0 9 0 0
+  noise $0c00 12 to=$0500 jitter=$0300
+  off 4
+  env 0 4 0 0
+  noise $1800 3
+  off 5
+  noise $1200 3
+  off 8
+end
+
+effect WHITENOISE       # WhiteNoise (moon_party_area.gd:92; silent here), 1.6 s: the D.J. bot has no reception
+  env 0 0 7 1
+  noise $f000 70 jitter=$0f00 crackle=6
+  off 5
+end
+
+effect QUAKE            # For the shaking (moon_party_area.gd:73-82, where the music gets louder), 1.4 s: volume 11, a deep rumble that
+  env 2 0 11 10         # swells and rolls away
+  noise $0300 20 to=$0700 arp=tri:38hz jitter=$0100
+  noise $0700 30 to=$0280 arp=tri:33hz jitter=$0100
+  off 30
+end
+
+effect BEATS            # Where the original plays the D.J.'s music (moon_party_area.gd:8,40): not a tune, only two bars
+  repeat 8              # of a disco beat, bass drum and hi-hat
+    env 0 7 0 0
+    tri 150hz 5 to=45hz
+    off 6
+    env 0 2 0 0
+    noise $f000 2
+    off 9
+  end
+end

@@ -181,7 +181,7 @@ collision_layer = 2
 collision_mask = 2
 script = ExtResource("4_amu8b")
 display_name = "D.J."
-inspect_message = "The loyal party bot is programmed for endless retro party sets. Now that the AstraLink is fixed, it’s finally doing what it does best: making moon shake!"
+inspect_message = "The loyal party bot is programmed for endless retro party sets. Now that the AstraLink is fixed, it’s finally doing what it does best: making the Moon shake!"
 is_in_scene = false
 
 [node name="Robot" type="AnimatedSprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/DjBotFixed"]

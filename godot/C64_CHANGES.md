@@ -71,7 +71,7 @@ The main aisle and the teleporter (`scenes/rooms/SpaceStationFloor3/`, #52, #55,
 - Nothing is changed in the scenes. The biometric scanner is drawn again for the wide pixels (`art/objects/fixed/object_biometric_scanner*.png`): a sad face while it is locked, a smile when it is unlocked, as in the original, without the side of the box.
 - The running teleporter shows two pictures in turns. Its hum fades after three seconds (`POWERON` in `src/sfx/effects.sfx`) instead of going on for ever, because a footstep or any other effect would cut it off. Switching it off is silent.
 - The aisle's doors to galley and VR deck are answered when the player has walked there, as every click in the C64 version.
-- "Moon, here I come!" leads to the main menu until the Moon is ported.
+- After "Moon, here I come!" the page with the code of the Moon is shown before the arrival.
 - The calibration (`Moon/TeleporterMiniGame/`) is played with the joystick instead of dragging the knob with the mouse, so there are eight directions, always with full force. The physics runs 50 times a second with the original's numbers. The Moon has two colours, the lines are white and light blue, green on the Moon.
 - The original's Quit button is there; RUN/STOP presses it, so the key stands below it.
 - Own wording there: "The joystick allows me to move the crosshair.", "Press fire to start." for "Tap to start.", "RUN/STOP" below "Quit".
@@ -87,5 +87,18 @@ The VR deck, its two VR rooms and the crew galley (`scenes/rooms/SpaceStationFlo
 - Sounds that the original plays at the same time are one effect (`CANOPEN`, `EJECT` in `src/sfx/effects.sfx`); the breaking metal is the sound `SNAP`.
 - The crank in the bar is drawn for the C64 (`art/icons/src/icon_crank.txt`).
 - After the phone call the game goes to the main menu until the ending is ported.
+
+The Moon (`scenes/rooms/Moon/`, #58 to #62, #102):
+
+- `moon_secret_cave2.tscn`: the walk area is baked with the Lunolotl in the way. The original bakes it on entering the cave; the one saved in the scene led past the Lunolotl to the slush.
+- `moon_secret_cave.tscn`: the two nodes "Steam" are named `SteamActive` and `SteamFilled`, so the build can tell them apart.
+- `moon_party_area.tscn`, `moon_storage_tunnel.tscn`: two inspect texts are those of the English column of `translations.csv` ("making the Moon shake!", "secret entrance").
+- The D.J.'s music is not ported. When he is fixed and when the player comes into his cave afterwards, two bars of a drum and a hi-hat play (`BEATS` in `src/sfx/effects.sfx`), a sound effect, not a tune. The hums of teleporter and speakers are left out, a footstep would cut them off.
+- The steam that fills the caves is a dark grey background and a grid of dots over the picture, the player and the Lunolotl instead of a moving blur. The steam over the crater and the floating Lunolotl are sprites, the Lunolotl in one colour, moving up and down.
+- When the volume goes to 11, the picture moves four pixels to and fro instead of the camera's random shaking.
+- The doors of the caves make no sound, as in the original.
+- Toolbox crank, empty glass, frozen towel: the scenes keep them parked outside the room. Here they are items only.
+- Rock and fungus in the bar are drawn for the C64 (`art/icons/src/`).
+- Own wording: only the titles of the two code pages, "On the Moon" and "Back on the station".
 
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

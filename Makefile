@@ -13,6 +13,8 @@
 #   make sfx        the sound effects as build/cosmoblue_sfx.sid (sfx-mp3: record it)
 #   make fullinv    test build that starts with a full inventory bar (fullinv-game, fullinv-deploy)
 #   make flight     test build that starts right in the asteroid flight (flight-game, flight-deploy)
+#   make moon       test build that starts at the arrival on the Moon (moon-game, moon-deploy)
+#   make moontest   automated test of the Moon in VICE, about a minute (tools/moon_test.py)
 #   make aftermoon  test build that starts back from the Moon (aftermoon-game, aftermoon-deploy)
 #   make aftermoontest  automated test of that part in VICE, less than two minutes (tools/aftermoon_test.py)
 #   make music      the title theme as build/cosmoblue_theme.sid (music-mp3: record it, ~100 s)
@@ -89,6 +91,23 @@ flight-game: flight
 flight-deploy: flight
 	tools/c64u.sh crt $(FLIGHT_CRT)
 
+# Test build for the Moon (#58 to #62): starts at the arrival, as build/cosmoblue_moon.crt.
+MOON_CRT = build/cosmoblue_moon.crt
+moon: build/player.spr
+	MOON=1 CRT_OUT=$(MOON_CRT) ./build.sh
+	rm -f $(CRT) $(DEV_CRT)     # build/gen is the test build's now
+
+moon-game: moon
+	$(VICE) $(VICEFLAGS) -joydev1 $(JOY1) -joydev2 2 -cartcrt $(MOON_CRT) &
+
+moon-deploy: moon
+	tools/c64u.sh crt $(MOON_CRT)
+
+# The way through the Moon in several VICEs at once (tools/moon_test.py, about a minute),
+# screenshots build/mo_*.png. AM_PORT: the first monitor port.
+moontest: moon
+	$(PY) tools/moon_test.py all $(AM_PORT)
+
 # Test build for the end of the station (#64 to #67): starts in the teleporter room, back from the Moon,
 # as build/cosmoblue_aftermoon.crt.
 AFTERMOON_CRT = build/cosmoblue_aftermoon.crt
@@ -117,7 +136,8 @@ flighttest:
 
 gametest: $(CRT)
 	$(PY) tools/story_test.py
-	$(MAKE) aftermoontest       # the part after the Moon, on its own cartridge until the Moon is ported
+	$(MAKE) moontest            # the Moon and the part after it, each on its own cartridge
+	$(MAKE) aftermoontest
 	$(MAKE) $(CRT)
 
 # Script VM test of the game-state commands (#9): flags, variables, has/taken, all_/any_
@@ -158,7 +178,7 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest aftermoon aftermoon-game aftermoon-deploy aftermoontest
+.PHONY: all dev setup game gametest vmtest codetest deadends codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest moon moon-game moon-deploy moontest aftermoon aftermoon-game aftermoon-deploy aftermoontest
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune

@@ -737,6 +737,6 @@ v.poke(sym("SPACE_STATION_TELEPORTER_STATUS"), 2)
 click_obj(v, TP, "MainSwitchOff", use=0)
 click_obj(v, TP, "TeleporterOn", use=0, tag="moon_here_i_come")
 v.wait(5)
-shot(v, "back_to_menu")                                                  # until the Moon is ported
-# From the return to the ending: tools/aftermoon_test.py, with the cartridge of make aftermoon.
+shot(v, "moon_code")                                                     # the page of save point 5
+# The Moon: tools/moon_test.py (make moontest). From the return to the ending: tools/aftermoon_test.py.
 v.quit()

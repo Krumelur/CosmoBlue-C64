@@ -930,12 +930,9 @@ update_ui:
         jsr stat_addp
         jsr sel_name
         jmp stat_last
-@name:  asl
-        asl
-        asl
-        tax
-        lda item_table,x
-        ldy item_table+1,x
+@name:  tax
+        lda item_nl,x
+        ldy item_nh,x
 @show:  sta ptr0
         sty ptr0+1
         jmp show_status
@@ -1043,13 +1040,10 @@ stat_show:
 ; ptr0 = name of the selected item
 sel_name:
         lda sel_item
-        asl
-        asl
-        asl
         tax
-        lda item_table,x
+        lda item_nl,x
         sta ptr0
-        lda item_table+1,x
+        lda item_nh,x
         sta ptr0+1
         rts
 
@@ -2042,6 +2036,23 @@ occlude_at:
         dey
         bne @clr
         sty anym
+        lda bgcol               ; fog (moonsteam.inc): the dots of the background go out of the player too,
+        beq @clear              ; in lines 1, 5, 9 ... and 3, 7, 11 ... of the figure. No room with fog has
+        inc anym                ; a moving character, so oc_o is 0 and oc_h 42
+        ldx #41*3
+        lda #%11001100
+@fog:   sta MASKROWS,x
+        sta MASKROWS+1,x
+        sta MASKROWS+2,x
+        eor #$ff
+        tay
+        txa
+        sec
+        sbc #6
+        tax
+        tya
+        bcs @fog
+@clear:
         lda stop
         clc
         adc oc_h
@@ -2280,6 +2291,8 @@ load_room:
         jsr waitframe
         lda #0
         sta npc_on              ; ROOMBUF changes: no room code in the IRQ any more
+        sta bgcol
+        sta $d021
         lda player_ok           ; first room, or a mini-game ran: the player frames again
         beq @pl
         lda plr_set             ; the second set (player_look): back to the first one, which
@@ -2872,12 +2885,9 @@ draw_tiles:
         bcs @empty
         tax
         lda INV,x
-        asl
-        asl
-        asl
         tax
-        lda item_table+4,x
-        ldy item_table+5,x
+        lda item_tl,x
+        ldy item_th,x
         jmp @d
 @empty: lda #<tile_empty
         ldy #>tile_empty
@@ -3168,12 +3178,9 @@ say:
         bne @ex
         jmp @wrap
 @item:  lda say_item
-        asl
-        asl
-        asl
         tax
-        lda item_table,x
-        ldy item_table+1,x
+        lda item_nl,x
+        ldy item_nh,x
         jmp @name
 @obj:   ldx say_obj
         lda O_NAMEL,x
@@ -3515,6 +3522,8 @@ run_minigame:
         sei
         lda #0
         sta npc_on              ; the block goes to ROOMBUF
+        sta bgcol
+        sta $d021
         sta $d015
         lda #$0b                ; screen off while the block is copied
         sta $d011
@@ -3958,10 +3967,25 @@ vm_run:
 optab:  .word op_end, op_say, op_say, op_set, op_clr, op_jmpf, op_jmpnf, op_jmp
         .word op_goroom, op_give, op_take, op_default, op_active, op_let, op_add
         .word op_jmpv, op_halt, op_minigame, op_sfx, op_die, op_busy, op_clrinv, op_act, op_menu
-        .word op_put
+        .word op_put, op_shake
 
 op_end: sec
         rts
+.segment "HICODE"
+op_shake:                       ; SHAKE n: the bitmap moves to and fro for n frames (#59)
+        jsr fetch
+        sta t9
+@f:     jsr waitframe           ; the IRQ at line 251 has just set $d016
+        lda t9
+        and #2
+        asl
+        ora #$18                ; 0 or 4 pixels, multicolor, 40 columns
+        sta $d016
+        dec t9
+        bne @f
+        clc                     ; the next IRQ puts it back
+        rts
+.segment "CODE"
 op_sfx: jsr fetch               ; SFX n (#71): start sound effect n
         jsr sfx_start
         clc
@@ -4102,14 +4126,11 @@ op_clrinv:
 set_owner:
         sta t9
         lda itm
-        asl
-        asl
-        asl
         tax
-        lda item_table+7,x
+        lda item_oh,x
         pha
         tay
-        lda item_table+6,x
+        lda item_ol,x
         pha
         jsr ostate_ptr
         lda (cptr),y
@@ -4220,7 +4241,7 @@ op_halt:
         jsr ask_quit
         jmp op_end
 ; MENU: the player is gone; when the sound is over, back to the main menu (the end of what is
-; ported so far: the teleporter to the Moon, scripts/station3.py)
+; ported so far: the_end in scripts/station3.py)
 op_menu:
         lda #0
         sta spr_en
@@ -4414,13 +4435,10 @@ do_default:
         cmp #$fe
         bne @comb
         lda ev_a
-        asl
-        asl
-        asl
         tax
-        lda item_table+2,x
+        lda item_dl,x
         sta ptr0
-        lda item_table+3,x
+        lda item_dh,x
         sta ptr0+1
         jmp say
 @comb:  lda #PHR_COMBINE_N

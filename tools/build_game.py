@@ -86,6 +86,8 @@ FLIGHT_ITEMS = ["CoffeeMug", "ChuckThePlant1", "Badge", "Towel"]
 # Test build (make aftermoon, #64 to #67): starts in the teleporter room, just back from the Moon, with
 # what everybody has then (AFTER_MOON in scripts/station3.py).
 AFTERMOON = os.environ.get("AFTERMOON") == "1"
+# Test build (make moon, #58 to #62): starts at the arrival on the Moon, save point 5 with the empty glass.
+MOON = os.environ.get("MOON") == "1"
 MSG = {
     "goto": "go to {obj}",
     "nothing_here": "I don't see anything interesting here.",
@@ -196,6 +198,7 @@ def vis_lists(room, conds_set):
         (show if on else hide).append(obj)
     if room.asm:
         hide += room.asm[2]
+        show = [o for o in show if o not in room.asm[2]]    # it draws them itself
     if room.npc:
         hide.append(room.npc.name)          # drawn with sprites, not part of the picture
     return hide, show
@@ -259,13 +262,14 @@ def point_in_poly(x, y, poly):
     return inside
 
 
-def object_mask(path):
-    im = Image.open(path).convert("RGB")
-    px = im.load()
+def object_mask(*paths):
+    """x, y, width, height, bytes per line, mask, click area of the outline in these renders together."""
     on = [[False] * 160 for _ in range(ROOM_H)]
-    for y in range(ROOM_H):
-        for x in range(160):
-            on[y][x] = px[2 * x, y] != (255, 0, 255) or px[2 * x + 1, y] != (255, 0, 255)
+    for path in paths:
+        px = Image.open(path).convert("RGB").load()
+        for y in range(ROOM_H):
+            for x in range(160):
+                on[y][x] |= px[2 * x, y] != (255, 0, 255) or px[2 * x + 1, y] != (255, 0, 255)
     xs = [x for y in range(ROOM_H) for x in range(160) if on[y][x]]
     ys = [y for y in range(ROOM_H) for x in range(160) if on[y][x]]
     if not xs:
@@ -376,6 +380,10 @@ def cell_animations(room, base, patch_cells):
         # cells (the few it leaves out differ by a single dot of the second picture: not animated),
         # or it stays, and the first picture has to come back
         hit = [c for c in cells if c[0] in patch_cells.get(cond, ())]
+        if mode == "when" and hit and 5 * len(hit) < 4 * len(cells) and not any(
+                ("b", cbscript.OP_CLR) == a and ("b", cond.num) == b
+                for r in GAME.rooms for *_, s in r.events for a, b in zip(s.code, s.code[1:])):
+            hit = []                    # the flag is set for good: it never stops, so all cells move
         assert not hit or 5 * len(hit) >= 4 * len(cells), \
             f"{R}.animate({obj}): the patch of {cond_key(cond)} covers {len(hit)} of {len(cells)} cells"
         gone = bool(hit)
@@ -398,7 +406,8 @@ def cell_animations(room, base, patch_cells):
     return ([f".scope ca_{R}", f"CA_N = {n}", '.include "cellanim.inc"']
             + [f"ca_{k}: .byte {', '.join(map(str, v))}" for k, v in tab.items()]
             + ["ca_lo: .byte " + ", ".join(f"<ca_l{i}" for i in range(n)), "ca_hi: .byte " + ", ".join(f">ca_l{i}" for i in range(n))]
-            + lists + [".endscope", f"room_code_{R}_frame = ca_{R}::ca_frame", f"room_code_{R}_irq = ca_{R}::ca_irq"])
+            + lists + [".endscope"]
+            + ([] if room.asm else [f"room_code_{R}_frame = ca_{R}::ca_frame", f"room_code_{R}_irq = ca_{R}::ca_irq"]))
 
 
 def by(b):
@@ -519,23 +528,25 @@ def play_test_point():
                                  "UninterestingMagazine", "PunchCardTemplate", "PunchCardA38", "Icicle")])
 
 
-def after_moon_start():
-    """make aftermoon: the teleporter room's ENTER event sets the state of AFTER_MOON first, once."""
+def test_start(point):
+    """make moon, make aftermoon: the ENTER event of the save point's room sets its state first, once
+    (with all options off). Returns the room and the marker."""
     st, S = sys.modules["station3"], sys.modules["state"]
-    done = GAME.flag("AFTER_MOON_SET", "test build only")
-    enter = next(s for ev, _, _, s in st.TELEPORTER.events if ev == cbscript.EV_ENTER)
-    first = cbscript.Script(st.TELEPORTER, enter.label + "_test")
-    c = st.AFTER_MOON
+    done = GAME.flag("TEST_START_SET", "test build only")
+    enter = next(s for ev, _, _, s in point.room.events if ev == cbscript.EV_ENTER)
+    first = cbscript.Script(point.room, enter.label + "_test")
     with first.if_not(done):
-        for f in [done] + c.flags + [GAME.flags["SEEN_" + r.name] for r in (st.AISLE_F3, st.TELEPORTER)]:
+        for f in [done] + point.change.flags + [GAME.flags["SEEN_" + r.name] for r in (st.AISLE_F3, st.TELEPORTER)]:
             first.set(f)
-        for v, x in {**c.vars, S.SAVE_POINT: st.SCIENCE_OPEN.num}.items():
+        for v, x in {**point.change.vars, S.SAVE_POINT: point.num}.items():
             first.let(v, x)
-        for i in c.items:
+        changes = [point.change] + [o.otherwise for o in point.options]
+        for i in [i for c in changes for i in c.items]:
             first.give(i.name)
-        for i in c.gone:
+        for i in [i for c in changes for i in c.gone]:
             first.take(i.name)
     enter.code[:0] = first.code
+    return point.room.name, point.marker
 
 
 def write_save_points(gid, rd, marker_index):
@@ -634,8 +645,9 @@ def main():
     if FLIGHT:
         start_items = [next(i.id for i in GAME.items if i.name == n) for n in FLIGHT_ITEMS]
         GAME.vars["FLIGHT_STATUS"].start = GAME.vars["FLIGHT_STATUS"].val("START")
-    if AFTERMOON:
-        after_moon_start()
+    if AFTERMOON or MOON:
+        st = sys.modules["station3"]
+        test_at = test_start(st.BACK_FROM_MOON if AFTERMOON else st.ON_THE_MOON)
     if os.environ.get("FULLINV"):
         start_items = [cbscript.item(name, icon).id for name, icon in FULLINV_ITEMS]
 
@@ -656,7 +668,7 @@ def main():
         rd[room.name]["markers"] = {k: v for k, v in rd[room.name]["markers"].items() if k not in room.scenery}
         room.base = base
         room.variants = {}
-        assert bool(room.asm) + bool(room.npc) + bool(room.anims) <= 1, f"{room.name}: only one of room code, animate() and a character"
+        assert not (room.npc and (room.asm or room.anims)), f"{room.name}: no room code and animate() next to a character"
         # a condition that implies others comes after them: its patch goes over theirs
         for cond in sorted({c for _, c in room.vis.values()}, key=lambda c: (len(room.implied.get(c, ())), cond_key(c))):
             h, s = vis_lists(room, {cond_key(c) for c in (cond, *room.implied.get(cond, ()))})
@@ -825,7 +837,7 @@ def main():
         for i, o in enumerate(objs):
             name = o["name"]
             mpath = room.base + f"_o_{name}.png"
-            m = object_mask(mpath)
+            m = object_mask(mpath, *([room.base + f"_o_{room.above[name]}.png"] if name in room.above else []))
             ox, oy = o["origin"]
             if m is None or ox > 330 or oy > 200 + room.shift:
                 m = (0, 0, 0, 0, 0, b"", b"")
@@ -1000,14 +1012,14 @@ def main():
             out.append(f"  .byte {nx}, {ny}, {c.size[1]}, {len(c.frames)}, {c.ticks}, {c.mode.num if c.mode else 255}")
             out.append(f"  .byte {gx}, {gy}, {c.own}, {c.shared}")
             out.append(f"  .word npcfr_{R}, {len(data)}")
+        if room.anims:                  # before the room's own code, which calls ca_<room>::ca_frame
+            out += cell_animations(room, (bm, scr, col), {c: set(cells) for c, _, cells, *_ in plabels})
         # code of the room's own (#47)
         if room.asm:
             source, data, _ = room.asm
             if data:
                 run([PY, os.path.join(ROOT, data), os.path.join(GEN, source[:-4] + "_data.inc")])
             out.append(f'.include "{source}"')
-        if room.anims:
-            out += cell_animations(room, (bm, scr, col), {c: set(cells) for c, _, cells, *_ in plabels})
         # end of the resident part (copied to ROOMBUF), then pictures and texts,
         # which stay on the cartridge
         out.append(f"room_{R}_resend:")
@@ -1041,10 +1053,14 @@ def main():
             out.append("  .byte " + by(t[q:q + 30]))
     out.append('.segment "RODATA"')
     out.append(f"TILE_BYTES = {len(tiles['empty'])}")
-    out.append("item_table:")
-    for it, (nt, dt) in zip(GAME.items, item_texts):
-        key = f"{it.room.name}/{it.obj}" if it.room else f"test/{it.name}"
-        out.append(f"  .word {nt}, {dt}, tile_{it.name}, {gid[key]}")
+    # per item number, a table of bytes each (there are more than 32 items): name, description,
+    # tile, object ID
+    items = [(nt, dt, f"tile_{it.name}", gid[f"{it.room.name}/{it.obj}" if it.room else f"test/{it.name}"])
+             for it, (nt, dt) in zip(GAME.items, item_texts)]
+    out += ["; item " + ", ".join(map(str, row)) for row in items]      # (the tests read these lines)
+    for k, name in enumerate("ndto"):
+        out.append(f"item_{name}l: .byte " + ", ".join(f"<{row[k]}" for row in items))
+        out.append(f"item_{name}h: .byte " + ", ".join(f">{row[k]}" for row in items))
     start_flags = []
     if os.environ.get("SKIP_TUTORIAL") == "1":       # dev build: the tutorial is passed
         start_flags = [f.num for f in sys.modules["state"].TUTORIAL_DONE]
@@ -1053,7 +1069,7 @@ def main():
     out.append("  .byte " + ", ".join(str(i) for i in [len(start_flags)] + start_flags))
     out.append("start_items:")
     out.append("  .byte " + ", ".join(str(i) for i in start_items + [0xFF]))
-    out.append(f"quickstart: .byte {int(FLIGHT or AFTERMOON)}         ; 1: no intro and menu at boot (make flight, aftermoon)")
+    out.append(f"quickstart: .byte {int(FLIGHT or AFTERMOON or MOON)}         ; 1: no intro and menu at boot (make flight, moon, aftermoon)")
     out.append(f"NUM_ROOMS = {len(GAME.rooms)}")
     out.append(f"NUM_MINIGAMES = {max(1, len(GAME.minigames))}")
     for m in GAME.minigames:                       # e.g. MG_MENU, started at boot (#17)
@@ -1078,9 +1094,8 @@ def main():
     # A new game starts in the bedroom at its first marker (ingame_main.gd:150 loads
     # HomeOnPlanetEarth/Bedroom; room.gd:211 puts the player at the first Marker2D).
     start_room, start_marker = ("Garage", "MarkerDoorToLivingRoom") if FLIGHT else (START_ROOM_NAME, START_MARKER_NAME)
-    if AFTERMOON:                  # no marker in the original either (moon_teleporter.gd:98): the first one
-        start_room = "SpaceStationTeleporterRoom"
-        start_marker = next(iter(rd[start_room]["markers"]))
+    if AFTERMOON or MOON:
+        start_room, start_marker = test_at
     start = room_by_name[start_room]
     out.append(f"START_ROOM = {GAME.rooms.index(start)}")
     out.append(f"START_MARKER = {marker_index(start_room, start_marker)}")

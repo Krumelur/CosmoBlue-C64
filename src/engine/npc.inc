@@ -32,6 +32,7 @@ NPC_HUNT   = 2
 NPC_SPEED  = 96             ; 1/256 MC pixels per step, as the player (vacuumbot.gd: 40);
 NPC_HUNTSPEED = 120         ;    50 while hunting; GOTO makes two steps per frame (80)
 NPC_BAR    = 222            ; raster line where sprites 6/7 become the bar frame
+NPC_BGEND  = 225            ; last line with the background colour bgcol; the bar starts at 227
 NPC_MAXGY  = 42             ; lowest cell it may enter: its feet stay above NPC_BAR
 NPCSLOT    = 18             ; sprite slots 18-25 ($C480-$C67F): two sets of four
 NPCBUF     = $C000 + NPCSLOT*64
@@ -139,7 +140,9 @@ npc_seam:
         clc
         adc #2
         sta SCRBM+$3f9,y
-npc_hl: lda hl_en
+npc_hl: lda bgcol               ; background of the picture (steam on the Moon, #61); 0: black
+        sta $d021
+        ora hl_en
         beq npc_last
         lda #3
         ldx #NPC_BAR
@@ -154,6 +157,8 @@ npc_next:
 
 ; Below the character and the player: sprites 6/7 become the frame around the chosen tile
 npc_bar:
+        lda hl_en
+        beq @bg
         lda $d01c
         and #%00111111
         sta $d01c
@@ -165,7 +170,14 @@ npc_bar:
         and #%00111111
         ora hl_msb
         sta $d010
-        jmp npc_last
+@bg:    lda bgcol
+        beq npc_last
+        lda #NPC_BGEND          ; the bar and the text window stay black
+:       cmp $d012
+        bcs :-
+        lda #0                  ; at the start of the line after NPC_BGEND, which is not a badline
+        sta $d021
+        beq npc_last
 
 ; Code of the room's own (#47, Room.code in tools/cbscript.py): part of the room block, npc_on = $80
 room_frame: jmp (ROOMBUF+RDLEN+2)
@@ -184,6 +196,7 @@ npc_after:
         bne npc_next
 
 ; ---- tables and variables the IRQ reads: below $8000 ------------------------------------
+bgcol:    .byte 0                           ; set by room code; load_room and run_minigame set it to 0
 npc_hw:   .byte 6, 0, 2                     ; by npc_ord (0, 2): first sprite of the character
 npc_mc:   .byte %10110000, 0, %11001000     ; multicolor sprites
 npc_pmsb: .byte %00111100, 0, %11110000     ; the player's bits of $d010

@@ -2,7 +2,8 @@
 Complete: the reception (#53, #100), the security lock (#54, #98) with save point 4, the main aisle
 (#52, #101), the teleporter with its calibration (#55, #56, #103), and chapter 5, after the return from
 the Moon: the VR deck (#64), the two VR rooms behind its PixelBridge (#65, #66) and the crew galley (#67).
-Open ends: to_the_moon() and the_end(). `make aftermoon` starts at the return (AFTER_MOON).
+The way to the Moon (scripts/moon.py) and back, with the save points 5 and 6, is here too. Open end: the_end().
+`make moon` starts at the arrival on the Moon, `make aftermoon` at the return (AFTER_MOON).
 give() / pickup() come before anything else changes: a full bar ends the script there.
 """
 from cbscript import room, item, minigame, save_point, option, StateChange, has, taken, all_
@@ -18,13 +19,15 @@ from state import (VACUUMBOT_DISABLED, SECRETARY_DISTRACTED, HAS_PRESENTED_PORTR
                    BARREL_INSTALLED, SANDWICH_EJECTED, POWER_SUPPLY_BROKEN, HAS_CHECKED_RADIOACTIVE_WASTE,
                    INTAKE_EJECT_COUNTER, HAS_TRIED_SANDWICH_WITH_COFFEE_MACHINE, KNOWS_DIP_SWITCH_COMBO,
                    MOON_HAS_FIXED_TELEPORTER, MOON_DJ_STATUS, MOON_FOUND_CRATER_CRACK, MOON_SAUNA_BLUR_ENABLED,
-                   SAUNA_ROCKS, FUNGUS_IS_ON_CRATER, HAS_EXPLAINED_HIGH_LUNOLOTL)
+                   SAUNA_ROCKS, FUNGUS_IS_ON_CRATER, HAS_EXPLAINED_HIGH_LUNOLOTL, MOON_DJ_FIXED,
+                   MOON_PASSAGE_OPEN, MOON_CRATER_ACTIVE, MOON_CRATER_FILLED, MOON_CODE_SHOWN, RETURN_CODE_SHOWN)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
 from station1 import RUBBER_BALL, CLONE
 from station2 import (check_icicle, ICICLE, ZERO_GUMMIES, FULL_GLASS, EMPTY_GLASS, LEVER_ARM, MEDAL, RETRO_MAGAZINE,
                       MAGAZINE, ASTRAL_NOTE, PLUNGER, CLIP, UNIFORM, PORTRAIT, FINGERPRINT, GUMMIES_BAG)
+from moon import TELEPORTER as MOON_TELEPORTER, CRANK, FUNGUS, FROZEN_TOWEL
 
 SCENES = "res://scenes/rooms/SpaceStationFloor3/"
 
@@ -432,7 +435,8 @@ def _(s):
     with s.if_not(SCIENCE_CODE_SHOWN):              # the first time through the lock, as at POWER_CODE_SHOWN
         s.set(SCIENCE_CODE_SHOWN)
         s.chapter_code(SCIENCE_OPEN, "MarkerDoorToSecurityLock")
-    s.intro("The inner sanctum, the station's scientific research section! I'm getting closer. The teleporter is straight down the corridor.")
+    with s.if_not(MOON_HAS_FOUND_NOTE):             # (seen by then, but a chapter code does not know that)
+        s.intro("The inner sanctum, the station's scientific research section! I'm getting closer. The teleporter is straight down the corridor.")
 
 
 # ---- the doors (#101)
@@ -557,9 +561,44 @@ TELEPORTER.visible("TeleporterOn", when=TELEPORTER_ON)
 TELEPORTER.animate("TeleporterOn", ticks=10, when=TELEPORTER_ON)     # 5 pictures a second
 
 
+# ---- to the Moon and back (#58), with a code on each side (#10)
+_P4 = SCIENCE_OPEN.change
+# On the Moon. Nothing but the glass can differ here either: the way from save point 4 to here has no choice.
+ON_THE_MOON = save_point(5, "On the Moon", MOON_TELEPORTER, "MarkerInitialPosition",
+                         flags=_P4.flags + [TELEPORTER_ON, HAS_SAID_CALIBRATION_SUCCESS_MESSAGE, MOON_CODE_SHOWN],
+                         vars={**_P4.vars, STATUS: "SUCCESS"}, items=_P4.items, gone=_P4.gone,
+                         options=[option(has(FULL_GLASS), items=[FULL_GLASS], gone=[EMPTY_GLASS],
+                                         otherwise=dict(items=[EMPTY_GLASS], gone=[FULL_GLASS]))])
+# What everybody has at the return (make aftermoon starts from it, make deadends compares it with every way
+# through the Moon; docs/GAME_STATE.md). The Moon uses up the towel (it cools the teleporter), the uniform (the
+# D.J.'s antenna), the fungus and the glass (the steam). A spare rock or an icicle in the bar has no use any more.
+_P5 = ON_THE_MOON.change
+AFTER_MOON = StateChange(
+    flags=_P5.flags + [MOON_HAS_FOUND_NOTE, MOON_HAS_FIXED_TELEPORTER, MOON_DJ_FIXED, MOON_PASSAGE_OPEN,
+                       MOON_FOUND_CRATER_CRACK, MOON_CRATER_ACTIVE, MOON_CRATER_FILLED, FUNGUS_IS_ON_CRATER,
+                       MOON_SAUNA_BLUR_ENABLED, HAS_EXPLAINED_HIGH_LUNOLOTL, RETURN_CODE_SHOWN],
+    vars={**_P5.vars, MOON_DJ_STATUS: "ENABLED_MAX_VOLUME", SAUNA_ROCKS: 4},
+    items=[BADGE, CLIP, GUMMIES_BAG, CRANK],
+    gone=_P5.gone + [TOWEL, FROZEN_TOWEL, UNIFORM, FUNGUS, EMPTY_GLASS, FULL_GLASS])
+BACK_FROM_MOON = save_point(6, "Back on the station", TELEPORTER, "MarkerConsole", flags=AFTER_MOON.flags,
+                            vars=AFTER_MOON.vars, items=AFTER_MOON.items, gone=AFTER_MOON.gone)
+
+
+@MOON_TELEPORTER.on_enter
+def _(s):                                           # moon_teleporter.gd:5-8
+    with s.if_not(MOON_CODE_SHOWN):
+        s.set(MOON_CODE_SHOWN)
+        s.chapter_code(ON_THE_MOON, "MarkerInitialPosition")
+    s.intro("I made it to the Moon in one piece. Let's go and find my Cosmo-Blue sandwich.")
+
+
 @TELEPORTER.on_enter
 def _(s):                                           # space_station_teleporter.gd:7-18
-    s.intro("The teleporter! This will take me to the Moon.")
+    with s.if_(all_(MOON_HAS_FOUND_NOTE, ~RETURN_CODE_SHOWN)):      # back from the Moon, the first time
+        s.set(RETURN_CODE_SHOWN)
+        s.chapter_code(BACK_FROM_MOON, "MarkerConsole")
+    with s.if_not(MOON_HAS_FOUND_NOTE):             # (always seen by then, but a chapter code does not know that)
+        s.intro("The teleporter! This will take me to the Moon.")
     with s.if_(all_(STATUS == "SUCCESS", ~HAS_SAID_CALIBRATION_SUCCESS_MESSAGE)):
         s.set(HAS_SAID_CALIBRATION_SUCCESS_MESSAGE)
         s.say("With the calibration done I should now be able to use the teleporter.")
@@ -591,21 +630,14 @@ def _(s):
     s.say("I cannot use it. It's turned off.")
 
 
-def to_the_moon(s):
-    """THE MOON TAKES OVER HERE: go_to_room_in_other_level("Moon", "MoonTeleporter"), :46. Chapter 4 is not
-    ported yet, so the game goes back to the main menu. With the Moon this becomes s.goroom(...) or
-    its save point; nothing else in this file depends on it."""
-    s.main_menu()
-
-
 @TELEPORTER.on_interact("TeleporterOn")
 def _(s):                                           # :40-46
     with s.if_(MOON_HAS_FOUND_NOTE):
         s.say("Not now. My next stop is the crew galley to recover my sandwich.")
         s.end()
     s.say("Moon, here I come!")
-    s.sfx("TELEPORT")
-    to_the_moon(s)
+    s.sfx("TELEPORT")                               # the first marker there (room.gd:211)
+    s.goroom("MoonTeleporter", "MarkerInitialPosition")
 
 
 @TELEPORTER.on_interact("MainSwitchOff")
@@ -736,9 +768,6 @@ MANUAL = item("Manual", "icon_book", GALLEY)        # these three are parked out
 PHONE = item("FlipPhone", "icon_phone", GALLEY)
 BARREL = item("IconRadioactiveWaste", "icon_radioactive_waste", GALLEY)
 SANDWICH = item("Sandwich", "icon_sandwich", GALLEY)
-# From the toolbox of the room MoonTeleporter (moon_teleporter.gd:88-91, #58). With that room this becomes
-# item("Crank", "icon_crank", <MoonTeleporter>): name and description then come from the scene.
-CRANK = item("Crank", "icon_crank", texts=("crank", "A sturdy piece of bent metal."))
 
 # The five coffee machines of the original are one object here, with the pictures of the later states over
 # the first one; what it says depends on the flags.
@@ -1034,14 +1063,3 @@ def _(s):
     machine(s, funny_thought, funny_thought, install_barrel, None, DARK)
 
 
-# ---------------------------------------------------------------- back from the Moon ---
-# What everybody has at the return (make aftermoon and make deadends start from it; docs/GAME_STATE.md). The Moon
-# uses up the towel (it cools the teleporter), the uniform (the D.J.'s antenna) and the glass (the steam):
-# the Lunolotl lets nobody get to the slush for the towel before the steam. The crank comes from there.
-_P4 = SCIENCE_OPEN.change
-AFTER_MOON = StateChange(
-    flags=_P4.flags + [TELEPORTER_ON, HAS_SAID_CALIBRATION_SUCCESS_MESSAGE, MOON_HAS_FOUND_NOTE, MOON_HAS_FIXED_TELEPORTER,
-                       MOON_FOUND_CRATER_CRACK, MOON_SAUNA_BLUR_ENABLED, FUNGUS_IS_ON_CRATER, HAS_EXPLAINED_HIGH_LUNOLOTL],
-    vars={**_P4.vars, STATUS: "SUCCESS", MOON_DJ_STATUS: "ENABLED_MAX_VOLUME", SAUNA_ROCKS: 4},
-    items=[BADGE, CLIP, GUMMIES_BAG, CRANK],
-    gone=_P4.gone + [TOWEL, UNIFORM, EMPTY_GLASS, FULL_GLASS])

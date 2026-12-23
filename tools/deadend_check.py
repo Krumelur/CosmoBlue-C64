@@ -6,7 +6,7 @@ Translates the compiled room scripts (not a model of them) to C (search: tools/d
 it with cc and runs every order of actions (a few seconds). Exit code 0 = no dead end.
 
 Start: the four states of save point 3 ("Power restored"), a bottleneck: before it nobody gets off
-floor 1. End: the teleporter's trip to the Moon (OP_MENU, "Moon, here I come!"). A state is every flag and
+floor 1. End: the teleporter's trip to the Moon (OP_GOROOM MoonTeleporter, "Moon, here I come!"). A state is every flag and
 variable that a condition reads, the owner of every item and, while the icicle or the magazine from the
 shelf is in the bar, the room the player is in (they change when rooms are entered or left); otherwise
 all open rooms can be walked to freely. Mini-games (bot terminal, Space-Wrex, calibration) can be won at any
@@ -17,7 +17,7 @@ snacks before the gummies are already out.
 Checked: the Moon stays in reach from every state; a "My pockets are full." leaves no half change.
 Printed: what can differ once the security lock is open (save point 4) and at the teleport.
 
-From the return from the Moon to the ending: tools/deadend_moon.py.
+From the arrival on the Moon to the ending: tools/deadend_moon.py.
 
 New rooms or commands: add them to LOCS / F1, OPEN and the moves; an unknown command or flag stops with
 an assert.
@@ -34,7 +34,8 @@ F1 = ["Hangar", "Aisle1", "WasteProcessing", "UnfinishedRoom", "PersonalPod", "M
 LOCS = ["MainAisleFloor2", "MessHall", "MedicalBay", "RecreationRoom", "Dormitory", "CrewBathroom", "MasterCabin",
         "Reception", "SecurityLock", "MainAisleFloor3", "SpaceStationTeleporterRoom", "Floor1"]
 ROOMS = LOCS[:-1] + F1
-IGNORE = {n for n in C.GAME.flags if n.startswith("SEEN_")} | {"READ_ABOUT_KINAMO_CHEAT_CODE", "POWER_CODE_SHOWN", "SCIENCE_CODE_SHOWN"}
+IGNORE = {n for n in C.GAME.flags if n.startswith("SEEN_")} | {"READ_ABOUT_KINAMO_CHEAT_CODE", "POWER_CODE_SHOWN", "SCIENCE_CODE_SHOWN",
+                                                                       "RETURN_CODE_SHOWN"}
 IGNVAR = {"SNACK_INDEX", "KINAMO_MAINFRAME_STATUS", "VACUUMBOT_MODE", "VACUUMBOT_CODE_STATUS", "SAVE_POINT"}
 VCONST = {"SNACK_INDEX": 6, "SAVE_POINT": 3, "VACUUMBOT_CODE_STATUS": 0}
 VBITS = {"A38_STATUS": 3, "BOOKS_CHECKED": 3, "ICICLE_MELT_COUNT": 2, "SPACE_STATION_TELEPORTER_STATUS": 2}
@@ -47,7 +48,7 @@ NI, KEY, FB, VB = {}, {}, {}, {}
 used_f, used_i = set(), {"Badge", "Towel"}
 SIZE = {C.OP_END: 1, C.OP_SAY: 2, C.OP_SAYQ: 2, C.OP_SFX: 2, C.OP_ACTIVE: 2, C.OP_SET: 2, C.OP_CLR: 2, C.OP_LET: 3, C.OP_ADD: 3,
         C.OP_JMP: 2, C.OP_JMPF: 3, C.OP_JMPNF: 3, C.OP_JMPV: 5, C.OP_GIVE: 2, C.OP_TAKE: 2, C.OP_DEFAULT: 1, C.OP_ACT: 1,
-        C.OP_GOROOM: 3, C.OP_MINIGAME: 3, C.OP_DIE: 4, C.OP_BUSY: 5, C.OP_MENU: 1}
+        C.OP_GOROOM: 3, C.OP_MINIGAME: 3, C.OP_DIE: 4, C.OP_BUSY: 5, C.OP_MENU: 1, C.OP_SHAKE: 2}
 def ops(s):
     pc, c = 0, s.code
     while pc < len(c):
@@ -101,8 +102,8 @@ for n, (rn, ev, a, b, s) in enumerate(EVENTS):
     for k, x, p in ops(s):
         L = lambda q: lab.setdefault(q, f"L{len(lab)}")
         if k == "label": w(f"{L(x)}:;"); continue
-        if x == C.OP_END or x in (C.OP_GOROOM, C.OP_MINIGAME): w("goto done;")
-        elif x == C.OP_MENU: w(f"f|=1u<<{FB['TELEPORTED']};goto done;")
+        if x == C.OP_GOROOM and p[0] == "MoonTeleporter": w(f"f|=1u<<{FB['TELEPORTED']};goto done;")
+        elif x == C.OP_END or x in (C.OP_GOROOM, C.OP_MINIGAME): w("goto done;")
         elif x == C.OP_DIE: w("return;")               # Retry: as on entering the room (or earlier)
         elif x in (C.OP_SET, C.OP_CLR):
             m = FN[p[0]]

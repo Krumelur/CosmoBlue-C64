@@ -10,7 +10,7 @@ shade=False      no re-shading at all (walls, floor, object shadows): flat colou
 """
 MOON = {"wallshade": False}
 STYLE = {
-    "MoonPartyArea": MOON, "MoonSecretCave": MOON, "MoonSecretCave2": MOON,
+    "MoonPartyArea": MOON, "MoonSecretCave": MOON, "MoonSecretCave1": MOON, "MoonSecretCave2": MOON,
     "MoonStorageTunnel": MOON, "MoonTeleporter": MOON,
     "control_room": {"plainwalls": True},
     "ChompChampVR": {"thinlines": True},

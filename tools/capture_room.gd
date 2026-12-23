@@ -250,7 +250,10 @@ func capture() -> void:
 		var parts: PackedStringArray = spec.split(":")
 		var holder := scene.find_child(parts[0], true, false)
 		if holder:
-			for c in holder.find_children("*", "AnimatedSprite2D", true, false):
+			var sprites := holder.find_children("*", "AnimatedSprite2D", true, false)
+			for c in sprites:
+				if sprites.size() > 1 and c.autoplay == "":
+					continue            # stands still there too (the music player of the idle D.J.)
 				c.stop()
 				c.frame = int(parts[1])
 	var player := scene.find_child("Player", true, false) as CanvasItem

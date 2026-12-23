@@ -1,36 +1,47 @@
-"""Dead end check of the last part of the station (chapter 5): from the return from the Moon to the ending.
+"""Dead end check of the Moon (chapter 4) and the last part of the station (chapter 5): from the arrival on
+the Moon to the ending.
 
     make deadends        (or: .venv/bin/python tools/deadend_moon.py)
 
 The second half of the check, after tools/deadend_check.py. It has few states, so it interprets the
-compiled room scripts directly: every click and every item on every object, from AFTER_MOON
-(scripts/station3.py) in the teleporter room to the_end() in the crew galley (OP_MENU). A state is the
-room, all flags and variables (without SEEN_*, which only choose texts) and the owner of every item.
+compiled room scripts directly: every click and every item on every object, from the arrival on the Moon
+to the_end() in the crew galley (OP_MENU). The start is every state tools/deadend_check.py finds at the
+teleport: save point 5 with the full or the empty glass, each with and without the icicle in the bar. A state
+is the room, all flags and variables (without SEEN_*, which only choose texts) and the owner of every item.
 Handlers are looked up as the engine does it (find_event: exact ones first), hidden objects cannot be
-clicked, the death in the VR loop goes on with Retry.
+clicked, objects behind the Lunolotl only once it floats, the page with a code enters the room again.
 
-Checked: the ending stays in reach from every state, and how full the bar can get. A player can bring more
-than AFTER_MOON has (a spare rock from the crater, an icicle): the free tiles printed are for these.
+Deaths: with a room to go to (the VR loop) the search goes on there. "Retry as on entering the room" leads to
+a state that is in the search already; the one that matters is the fed Lunolotl, whose cave can only be left
+that way: such states (LUNOLOTL_FED) are counted on their own and must have that way out.
+
+The eight rocks are alike and, once the first one has a use, all their rooms are open to each other, so
+they are only picked up in one order (that of scripts/moon.py): fewer actions than a player has, never more.
+
+Checked: the ending stays in reach from every state; the bar never gets full; everybody comes back from
+the Moon with the state AFTER_MOON of scripts/station3.py (save point 6), but for a spare rock, the
+icicle and the rocks that still lie around.
 """
 import os, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path[:0] = [ROOT + "/tools", ROOT + "/scripts"]
 import cbscript as C
-import home, bedroom, bathroom, station1, station2, station3 as s3    # all rooms, for the object names
+import home, bedroom, bathroom, station1, station2, moon, station3 as s3    # all rooms, for the object names
 BAR = 12
-START = "SpaceStationTeleporterRoom"
+START, BACK = "MoonTeleporter", "SpaceStationTeleporterRoom"
 R = {r.name: r for r in (C.GAME.rooms.values() if isinstance(C.GAME.rooms, dict) else C.GAME.rooms)}
-ROOMS = [START, "MainAisleFloor3", "VRDeck", "ChompChampVR", "OrbitalInvadersVR", "CrewGalleyRoom"]
-DOORS = {START: ["MainAisleFloor3"], "VRDeck": ["MainAisleFloor3"], "CrewGalleyRoom": ["MainAisleFloor3"],
-         "MainAisleFloor3": [START, "VRDeck", "CrewGalleyRoom", "SecurityLock"]}
+MOON = [START, "MoonPartyArea", "MoonStorageTunnel", "MoonSecretCave1", "MoonSecretCave2"]
+ROOMS = MOON + [BACK, "MainAisleFloor3", "VRDeck", "ChompChampVR", "OrbitalInvadersVR", "CrewGalleyRoom"]
+DOORS = {BACK: ["MainAisleFloor3"], "VRDeck": ["MainAisleFloor3"], "CrewGalleyRoom": ["MainAisleFloor3"],
+         "MainAisleFloor3": [BACK, "VRDeck", "CrewGalleyRoom", "SecurityLock"]}
 FN = {f.num: n for n, f in C.GAME.flags.items()}
 VN = {v.num: n for n, v in C.GAME.vars.items()}
 ITEM = {i.name: i for i in C.GAME.items}
 OBJ = {(i.room.name if i.room else None, i.obj): i.name for i in C.GAME.items}
 SIZE = {C.OP_END: 1, C.OP_SAY: 2, C.OP_SAYQ: 2, C.OP_SFX: 2, C.OP_ACTIVE: 2, C.OP_SET: 2, C.OP_CLR: 2, C.OP_LET: 3,
         C.OP_ADD: 3, C.OP_JMP: 2, C.OP_JMPF: 3, C.OP_JMPNF: 3, C.OP_JMPV: 5, C.OP_GIVE: 2, C.OP_TAKE: 2, C.OP_PUT: 2,
-        C.OP_DEFAULT: 1, C.OP_ACT: 1, C.OP_GOROOM: 3, C.OP_MINIGAME: 3, C.OP_DIE: 4, C.OP_BUSY: 5, C.OP_MENU: 1}
-TEXT = {C.OP_SAY, C.OP_SAYQ, C.OP_SFX, C.OP_ACTIVE, C.OP_BUSY}
+        C.OP_DEFAULT: 1, C.OP_ACT: 1, C.OP_GOROOM: 3, C.OP_MINIGAME: 3, C.OP_DIE: 4, C.OP_BUSY: 5, C.OP_MENU: 1, C.OP_SHAKE: 2}
+TEXT = {C.OP_SAY, C.OP_SAYQ, C.OP_SFX, C.OP_ACTIVE, C.OP_BUSY, C.OP_SHAKE}
 
 
 def compile_(script):
@@ -56,7 +67,7 @@ class World:
     """One state while a script runs."""
     def __init__(self, st):
         self.room, f, v, o = st
-        self.f, self.v, self.o, self.full, self.end = set(f), dict(v), dict(o), False, False
+        self.f, self.v, self.o, self.full, self.end, self.dead = set(f), dict(v), dict(o), False, False, False
 
     def key(self):
         return self.room, frozenset(self.f), tuple(sorted(self.v.items())), tuple(sorted(self.o.items()))
@@ -68,6 +79,12 @@ class World:
         return own != 0 if isinstance(c, C.Taken) else own == 1
 
     def shown(self, obj):
+        if obj in R[self.room].far and "MOON_SAUNA_BLUR_ENABLED" not in self.f:
+            return False
+        if obj in ROCKS.get(self.room, ()) and any(self.o.get(i.name, 0) == 0 for i in moon.ROCKS[:ROCKS[self.room][obj]]):
+            return False                                    # its turn comes later
+        if obj == "CraterActive" and "MOON_CRATER_FILLED" in self.f:
+            return False                                    # below the filled one
         if obj not in R[self.room].vis:
             return True
         m, c = R[self.room].vis[obj]
@@ -114,8 +131,11 @@ class World:
             elif x == C.OP_PUT: self.o.pop(q[0], None)          # 0: in its room
             elif x == C.OP_GOROOM: return self.go(q[0])
             elif x == C.OP_DIE:
-                assert q[1] != 0xFF, "Retry as on entering the room: add it here"
+                if q[1] == 0xFF: self.dead = True; return
                 return self.go(q[1])
+            elif x == C.OP_MINIGAME:
+                assert q[0] == "ChapterCode", q
+                return self.run(C.EV_ENTER, C.ANY)
             elif x == C.OP_MENU: self.end = True; return
             elif x == C.OP_DEFAULT:
                 if self.default(ev, a): return
@@ -126,6 +146,7 @@ class World:
         return sum(k == 1 for k in self.o.values())
 
 
+ROCKS = {rn: {i.obj: k for k, i in enumerate(moon.ROCKS) if i.room.name == rn} for rn in MOON}
 SEEN = {n for n in C.GAME.flags if n.startswith("SEEN_")}
 
 
@@ -135,7 +156,7 @@ def actions(st):
     objs = {a for ev, a, _, _ in EVENTS[rn] if ev in (C.EV_INSPECT, C.EV_INTERACT, C.EV_ARRIVE)}
     objs |= {b for ev, _, b, _ in EVENTS[rn] if ev == C.EV_USE} | {"DoorTo" + d for d in DOORS.get(rn, ())}
     objs = {o for o in objs if o not in (C.ANY, None)}
-    if rn == START:
+    if rn == BACK:
         objs = {("DoorToMainAisleFloor3" if o.startswith("DoorTo") else o) for o in objs}
     w0 = World(st)
     for o in sorted(objs):
@@ -153,13 +174,34 @@ def actions(st):
                 yield f"{rn}: {i} on {o}", w
 
 
+def check_return(w):
+    """The state just after the way back against AFTER_MOON."""
+    c, rocks = s3.AFTER_MOON, {i.name for i in moon.ROCKS}
+    flags = {f.name for f in c.flags} | {"HAS_SAID_BACK_FROM_MOON_MESSAGE"}
+    assert w.f == flags, f"flags after the Moon: {sorted(w.f ^ flags)}"
+    v = {k.name: k.val(x) for k, x in c.vars.items()} | {"SAVE_POINT": s3.BACK_FROM_MOON.num}
+    assert {k: x for k, x in w.v.items() if x} == {k: x for k, x in v.items() if x}, (w.v, v)
+    o = {i.name: 1 for i in c.items} | {i.name: 2 for i in c.gone}
+    diff = {(i, w.o.get(i, 0)) for i in {*o, *w.o} if w.o.get(i, 0) != o.get(i, 0)}
+    assert all(i in rocks or i == "Icicle" for i, _ in diff), f"items after the Moon: {diff}"
+    assert sum(w.o.get(i) == 2 for i in rocks) == 4
+    return tuple(sorted("a rock" if i in rocks else i for i, own in diff if own == 1))
+
+
 def main():
-    c = s3.AFTER_MOON
-    v = {k.name: k.val(x) for k, x in c.vars.items()}
-    w = World((START, {f.name for f in c.flags}, v, {**{i.name: 1 for i in c.items}, **{i.name: 2 for i in c.gone}}))
-    w.run(C.EV_ENTER, C.ANY)
-    first = w.key()
-    succ, how, todo, ends, most = {}, {first: None}, [first], set(), (0, None)
+    p = s3.ON_THE_MOON
+    first = []
+    for glass in p.options[0].then, p.options[0].otherwise:
+        for icicle in 1, 2:
+            c = p.change
+            v = {k.name: k.val(x) for k, x in c.vars.items()} | {"SAVE_POINT": s3.SCIENCE_OPEN.num}
+            o = {i.name: 1 for i in c.items + glass.items} | {i.name: 2 for i in c.gone + glass.gone} | {"Icicle": icicle}
+            w = World((START, {f.name for f in c.flags} - {"MOON_CODE_SHOWN"}, v, o))
+            w.run(C.EV_ENTER, C.ANY)
+            assert "MOON_CODE_SHOWN" in w.f and w.v["SAVE_POINT"] == p.num
+            first.append(w.key())
+    succ, how, todo, ends, most = {}, dict.fromkeys(first), first[:], set(), (0, None)
+    retry, deaths, extra = set(), set(), set()
     while todo:
         k = todo.pop()
         held = [i for i, own in k[3] if own == 1]
@@ -167,24 +209,35 @@ def main():
         succ[k] = []
         for name, w in actions(k):
             assert not w.full, "My pockets are full: " + name
+            if w.dead:
+                deaths.add(name); retry.add(k); continue
             if w.end:
                 ends.add(k); continue
+            if k[0] == START and w.room == BACK:
+                extra.add(check_return(w))
             n = w.key()
             succ[k].append(n)
             if n not in how:
                 how[n] = (k, name); todo.append(n)
-    good, pred = set(ends), {}
+    pred = {}
     for k, ns in succ.items():
         for n in ns: pred.setdefault(n, []).append(k)
-    todo = list(ends)
-    while todo:
-        for p in pred.get(todo.pop(), ()):
-            if p not in good: good.add(p); todo.append(p)
-    print(f"after the Moon: {len(succ)} states, the ending can start from {len(ends)}")
+    def back(todo):
+        good = set(todo); todo = list(todo)
+        while todo:
+            for p in pred.get(todo.pop(), ()):
+                if p not in good: good.add(p); todo.append(p)
+        return good
+    good = back(ends)
+    fed = {k for k in succ if "LUNOLOTL_FED" in k[1]}
+    assert not fed & good and fed <= back(fed & retry), "a fed Lunolotl without the way out"
+    print(f"from the Moon on: {len(succ)} states, the ending can start from {len(ends)}")
     for rn in ROOMS:
         print(f"  {rn}: {sum(k[0] == rn for k in succ)} states")
-    print(f"  most items at once {most[0]} ({', '.join(most[1])}), {BAR - most[0]} tiles free for what else comes along")
-    bad = [k for k in succ if k not in good]
+    print(f"  most items at once {most[0]} of {BAR} ({', '.join(most[1])})")
+    print("  back from the Moon as in save point 6, also with: " + "; ".join(sorted(" and ".join(e) or "nothing else" for e in extra)))
+    print(f"  {len(fed)} states with a fed Lunolotl (the way out is Retry); deaths: " + ", ".join(sorted(deaths)))
+    bad = [k for k in succ if k not in good and k not in fed]
     print(f"the ending is out of reach from {len(bad)} states")
     for k in bad[:3]:
         way = []

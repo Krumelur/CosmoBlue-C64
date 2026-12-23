@@ -41,6 +41,9 @@ def host():
     check("the same with the rubber ball taken too: " + cc.show(cc.encode(3, 3)), cc.decode(cc.encode(3, 3), real) == (3, 3))
     check("the code of the open science section is still CT5Q CLTD", cc.decode("CT5Q CLTD", real) == (4, 0))
     check("the same with the glass of cola is still CT64 QFD5", cc.decode("CT64 QFD5", real) == (4, 1))
+    check("the code of the arrival on the Moon is still CT5R PML5", cc.decode("CT5R PML5", real) == (5, 0))
+    check("the same with the glass of cola: " + cc.show(cc.encode(5, 1)), cc.decode(cc.encode(5, 1), real) == (5, 1))
+    check("the code of the return to the station is still CT5T 2PDX", cc.decode("CT5T 2PDX", real) == (6, 0))
     check("a fixed code with options: 21, 4711 = " + cc.encode(21, 4711), cc.encode(21, 4711) == FIXED)
 
     codes = {cc.encode(n, o): (n, o) for n, k in real.items() for o in range(1 << k)}
@@ -441,7 +444,7 @@ def vice():
             ({"A38_STATUS": 4, "VR_VISIT_COUNTER": 2, "BOOKS_CHECKED": 6, "own:Bedroom/ChuckThePlant1": 2}, 0b1111111110010),
             ({"own:Bathroom/Towel": 2, "own:Bedroom/ChuckThePlant1": 1, "SNACK_INDEX": 3}, 0b0000000010000)]
     for pokes, o in sets:
-        for a in range(0, 0x80, 32):
+        for a in range(0, 0x100, 32):
             v.poke(0x6E00 + a, *base[a:a + 32])
         for k, x in pokes.items():
             v.poke(own[k[4:]] if k.startswith("own:") else S[k], x)
@@ -450,7 +453,7 @@ def vice():
         if syms() != cc.encode(31, o):
             print(f"      want {cc.encode(31, o)}, got {syms()} = {cc.decode(syms(), {31: 13})}, options {o}")
     check(f"options read from the state: {ok} of {len(sets)}", ok == len(sets))
-    for a in range(0, 0x80, 32):
+    for a in range(0, 0x100, 32):
         v.poke(0x6E00 + a, *base[a:a + 32])
 
     v.quit()

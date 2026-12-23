@@ -10,7 +10,7 @@ Example:
 
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
-goroom(room, marker), give(item), take(item), put_back(item), pickup(item), active(obj), default(), act(), end(),
+goroom(room, marker), shake(frames), give(item), take(item), put_back(item), pickup(item), active(obj), default(), act(), end(),
 die(title, message, retry=None), halt(text), main_menu(), minigame(game, marker),
 chapter_code(point, marker).
 
@@ -47,7 +47,7 @@ DLG_SEP = "\x1e"                   # between the fields of a dialog text; DLG_SE
 DLG_SEP_CODE = 0xFE
 DLG_WIDTH, DLG_LINES, DLG_BUTTON = 36, 14, 16    # src/minigames/dialog.s
 
-OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU, OP_PUT = range(13, 25)
+OP_LET, OP_ADD, OP_JMPV, OP_HALT, OP_MINIGAME, OP_SFX, OP_DIE, OP_BUSY, OP_CLRINV, OP_ACT, OP_MENU, OP_PUT, OP_SHAKE = range(13, 26)
 CMP_EQ, CMP_NE, CMP_LT, CMP_GE = range(4)      # JMPV jumps unless VARS[v] <cmp> value
 CMP_NOT = {CMP_EQ: CMP_NE, CMP_NE: CMP_EQ, CMP_LT: CMP_GE, CMP_GE: CMP_LT}
 
@@ -433,6 +433,11 @@ class Script:
         n = sfx_number(name)
         self.emit(("b", OP_SFX), ("b", n))
 
+    def shake(self, frames):
+        """The picture of the room trembles for some frames (50 per second, at most 255) and
+        nothing else happens meanwhile. For the moonquake (moon_party_area.gd:76)."""
+        self.emit(("b", OP_SHAKE), ("b", frames))
+
     def busy(self, text, frames, x, y):
         """Show a text of one page for some frames (50 per second, at most 255) without
         taking input. The player is not drawn meanwhile: his four sprites show the label
@@ -579,6 +584,7 @@ class Room:
         self.npc = None         # Character
         self.asm = None         # (source, data, names to hide): room code
         self.implied = {}       # condition -> conditions that always hold with it
+        self.above = {}         # object -> the one below it whose outline it also gets
         self.anims = []         # (object, ticks, "when"/"unless"/None, flag)
         self.far = set()        # objects that can only be reached once a barrier has gone
 
@@ -625,6 +631,11 @@ class Room:
         of that, name all below it: implies(C, A, B) next to implies(B, A)."""
         self.implied[cond] = others
 
+    def covers(self, obj, below):
+        """obj lies on top of the object `below`, which stays in the room (implies()): it is also there
+        where only the other one's outline is, so no click goes to the one below."""
+        self.above[obj] = below
+
     def behind(self, *objs):
         """These objects lie behind a barrier (visible(..., barrier=True)): the player can only
         get to them once it has gone, and a click before that does nothing. Without this the
@@ -635,7 +646,8 @@ class Room:
         """obj has an AnimatedSprite2D in the scene: show its frames 0 and 1 in turns, each
         for `ticks` screen frames (50 per second), while the flag is set (when) or not set
         (unless). Changes cells of the bitmap, so nothing is lost behind or in front of it; the
-        code is src/rooms/cellanim.inc. Not in a room with a character or with code()."""
+        code is src/rooms/cellanim.inc. Not in a room with a character; in one with code() that
+        code has to call ca_<room>::ca_frame once per frame."""
         c = when if when is not None else unless
         if c is not None:
             _flag(c)

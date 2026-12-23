@@ -135,3 +135,12 @@ MOON_SAUNA_BLUR_ENABLED = flag("MOON_SAUNA_BLUR_ENABLED", "global moon_secret_ca
 SAUNA_ROCKS = var("SAUNA_ROCKS", note="room Moon/MoonSecretCave/moon_secret_cave.gd:44,47 (counter, 4 needed)")
 FUNGUS_IS_ON_CRATER = flag("FUNGUS_IS_ON_CRATER", "room moon_secret_cave.gd:93,118")
 HAS_EXPLAINED_HIGH_LUNOLOTL = flag("HAS_EXPLAINED_HIGH_LUNOLOTL", "room Moon/MoonSecretCave2/moon_secret_cave2.gd:11")
+# the versions of the objects the original swaps with set_is_in_scene
+MOON_TELEPORTER_BROKEN = flag("MOON_TELEPORTER_BROKEN", "Moon/MoonTeleporter/moon_teleporter.gd:86-89, 17-18: TeleporterBroken in the scene (and the crank in the toolbox) until the cold towel")
+MOON_DJ_FIXED = flag("MOON_DJ_FIXED", "Moon/MoonPartyArea/moon_party_area.gd:35-37: DjBotFixed in the scene; the speakers ask for it too")
+MOON_PASSAGE_OPEN = flag("MOON_PASSAGE_OPEN", "Moon/MoonStorageTunnel/moon_storage_tunnel.gd:19-24: the skeleton is gone, DoorToMoonSecretCave1 in the scene")
+MOON_CRATER_ACTIVE = flag("MOON_CRATER_ACTIVE", "Moon/MoonSecretCave/moon_secret_cave.gd:19-22: CraterActive in the scene, with MOON_DJ_STATUS ENABLED_MAX_VOLUME")
+MOON_CRATER_FILLED = flag("MOON_CRATER_FILLED", "moon_secret_cave.gd:58-63: CraterFilled in the scene, with the fourth rock")
+LUNOLOTL_FED = flag("LUNOLOTL_FED", "Moon/MoonSecretCave2/moon_secret_cave2.gd:5,34,48 player_fed_lunolotl: it ate something, leaving the cave is the end")
+MOON_CODE_SHOWN = flag("MOON_CODE_SHOWN", "C64 only: the page with the code of save point 5 was shown (scripts/station3.py)")
+RETURN_CODE_SHOWN = flag("RETURN_CODE_SHOWN", "C64 only: the page with the code of save point 6 was shown (scripts/station3.py)")
