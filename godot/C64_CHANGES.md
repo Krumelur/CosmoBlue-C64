@@ -73,7 +73,7 @@ The main aisle and the teleporter (`scenes/rooms/SpaceStationFloor3/`, #52, #55,
 - The aisle's doors to galley and VR deck are answered when the player has walked there, as every click in the C64 version.
 - "Moon, here I come!" leads to the main menu until the Moon is ported.
 - The calibration (`Moon/TeleporterMiniGame/`) is played with the joystick instead of dragging the knob with the mouse, so there are eight directions, always with full force. The physics runs 50 times a second with the original's numbers. The Moon has two colours, the lines are white and light blue, green on the Moon.
-- The original's Quit button is there; fire twice within two seconds or RUN/STOP presses it.
-- Own wording there: "The joystick allows me to move the crosshair.", "Press fire to start." for "Tap to start.", "Quit: fire twice or RUN/STOP", "Fire again: Quit".
+- The original's Quit button is there; RUN/STOP presses it, so the key stands below it.
+- Own wording there: "The joystick allows me to move the crosshair.", "Press fire to start." for "Tap to start.", "RUN/STOP" below "Quit".
 
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

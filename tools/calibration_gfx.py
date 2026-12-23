@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 from PIL import Image                                         # noqa: E402
 from c64lib import PAL, to_index                              # noqa: E402
 from cbscript import to_screen                                # noqa: E402
-from spacewrex_gfx import cells, rows                         # noqa: E402
+from spacewrex_gfx import button, cells, rows                       # noqa: E402
 
 ART = os.path.join(ROOT, "godot", "assets", "teleporterminigame", "teleporter_%s.png")
 TUNE = os.path.join(ROOT, "src", "minigames", "calibration.tune")
@@ -39,8 +39,7 @@ INTRO = ["The calibration system sends a high powered laser beam into space for 
          "Ready? Scott me up, Beamy! Press fire to start."]     # * "Tap to start."
 MESSAGES = {
     "NONE": "",
-    "PLAY": "Quit: fire twice or RUN/STOP",                     # * (a button in the original)
-    "SURE": "Fire again: Quit",                                 # *
+    "PLAY": "",                                                 # no text while the beam is on
     "LOST": "Dang. That did not go as planned. I need to try harder.",
     "WON": "Success! Coordinates calibration done!",
 }
@@ -269,8 +268,7 @@ def main():
     out += rows("ca_sprites", b"".join(lines()), 24)
     # the picture
     out += rows("ca_field", bits(field(), 0, 0, FIELD, FIELD), 32)
-    b, s = cells([[0 if y >= 22 or c is None else c for c in (image("button_quit") + [[None] * 24] * 2)[y]]
-                  for y in range(24)], 3, 3)
+    b, s = button("quit")                       # the same picture as in Space-Wrex
     out += rows("ca_quit_bm", b, 24) + rows("ca_quit_scr", s, 3)
     places, path = moon_path()
     out += rows("ca_path", [v for p in path for v in p] + [0], 24)
@@ -289,7 +287,7 @@ def main():
         out += rows(f"ca_msg{i}", sum((to_screen(x.center(40)) for x in (ln + ["", ""])[:3]), []), 40)
     for part, op in (("lo", "<"), ("hi", ">")):
         out.append(f"ca_msg_{part}: .byte " + ", ".join(f"{op}ca_msg{i}" for i in range(len(page))))
-    for k, v in (("time", "Time"), ("lock", "Target Lock"), ("quit", "Quit")):
+    for k, v in (("time", "Time"), ("lock", "Target Lock"), ("quit", "Quit"), ("key", "RUN/STOP")):
         out += rows(f"ca_t_{k}", to_screen(v)) + [f"CA_L_{k.upper()} = {len(v)}"]
     index = [JOY.index((v & 3 if v & 3 != 3 else 0) | (v & 12 if v & 12 != 12 else 0)) for v in range(16)]
     out += rows("ca_knob_of", index)            # joystick bits -> picture

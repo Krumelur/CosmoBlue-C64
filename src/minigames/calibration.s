@@ -7,7 +7,8 @@
 ; event of the teleporter room does the rest, and the console starts a new attempt
 ; (scripts/station3.py).
 ;
-; Joystick (both ports): pushes the crosshair in 8 directions. Fire twice or RUN/STOP = Quit.
+; Joystick (both ports): pushes the crosshair in 8 directions. RUN/STOP = Quit; fire does nothing
+; while the beam is on.
 ;
 ; Hires bitmap: the star field in columns 12-31, rows 1-20; values and control pad left of it, the
 ; Quit button right, the message in rows 22-24. The Moon wobbles in the bitmap: 6 x 6 cells, one picture
@@ -31,17 +32,14 @@ M_END   = 2
 ST_FAILED  = 1              ; values of SPACE_STATION_TELEPORTER_STATUS (scripts/state.py)
 ST_SUCCESS = 2
 END_WAIT  = 25              ; frames in which fire does not count: at the start and after the end
-SURE_WAIT = 100             ; frames in which a second fire leaves
 COL_TITLE = $10
 COL_TEXT  = $f0
-COL_DIM   = $b0
-COL_SEL   = $1b
 FIELD_COL = 12
 FIELD_ROW = 1
 PAD_COL   = 3
 PAD_ROW   = 14
 BTN_COL   = 34
-BTN_ROW   = 16
+BTN_ROW   = 15
 CENTRE_X  = 24 + FIELD_COL*8 + 80       ; the field's centre in sprite registers
 CENTRE_Y  = 50 + FIELD_ROW*8 + 80
 SPRITE0   = 48
@@ -66,7 +64,6 @@ fire    = $43               ; 1: new press
 stop    = $44               ; 1: RUN/STOP was pressed just now
 stopold = $45
 wait    = $46
-sure    = $47               ; frames left for the second fire
 seed    = $48
 rnd     = $49               ; word
 vx      = $4b               ; speed, 1/32768 pixel per frame, word
@@ -295,23 +292,7 @@ m_end:  lda #0
         jmp leave1
 :       rts
 
-m_play: lda sure                ; the Quit button: a second fire while it is lit
-        beq @no
-        lda fire
-        beq :+
-        jmp leave1
-:       dec sure
-        bne @go
-        lda #MSG_PLAY
-        bne @btn
-@no:    lda fire
-        beq @go
-        lda #SURE_WAIT
-        sta sure
-        lda #MSG_SURE
-@btn:   jsr message
-        jsr button
-@go:
+m_play:
 .ifdef CALIB_DEBUG
         lda #<ca_way
         clc
@@ -369,9 +350,7 @@ the_end:
         lda #END_WAIT
         sta wait
         lda #0
-        sta sure
         sta joy
-        jsr button
         jmp tone_off
 
 ; ------------------------------------------------------------------ one frame ----------
@@ -999,12 +978,7 @@ message:
         lda ca_msg_hi,x
         sta tp+1
         ldx #22
-@r:     ldy #COL_DIM            ; what the buttons do: dark, it is there all the time
-        lda i
-        cmp #MSG_PLAY
-        beq :+
-        ldy #COL_TITLE
-:       tya
+@r:     lda #COL_TITLE
         ldy #0
         jsr at
         lda #40
@@ -1036,21 +1010,27 @@ message:
         jmp bm_print
 @e:     rts
 
-; The label of the Quit button: lit while the second fire leaves
-button: ldx #COL_TEXT
-        lda sure
-        beq :+
-        ldx #COL_SEL
-:       stx colour
-        lda #<ca_t_quit
+; The name of the Quit button and the key that presses it
+button: lda #<ca_t_quit
         sta tp
         lda #>ca_t_quit
         sta tp+1
         lda #CA_L_QUIT
         sta len
-        lda colour
-        ldx #BTN_ROW + 3
+        lda #COL_TEXT
+        ldx #BTN_ROW + 4
         ldy #BTN_COL
+        jsr at
+        jsr bm_print
+        lda #<ca_t_key
+        sta tp
+        lda #>ca_t_key
+        sta tp+1
+        lda #CA_L_KEY
+        sta len
+        lda #COL_TITLE
+        ldx #BTN_ROW + 5
+        ldy #40 - CA_L_KEY
         jsr at
         jmp bm_print
 
@@ -1108,8 +1088,6 @@ draw_screen:
         sta SCRBM + (BTN_ROW+2)*40 + BTN_COL,y
         dey
         bpl @c
-        lda #0
-        sta sure
         jsr button
         lda #<ca_t_time         ; the names of the values, right-aligned
         sta tp

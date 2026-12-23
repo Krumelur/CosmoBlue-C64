@@ -119,11 +119,13 @@ def picture():
 
 
 def button(name):
+    """The sign on grey, the full 24 x 24 pixels. The original has 22 rows, round corners and a black edge,
+    but black would be a third colour in the cells the sign touches, and cut off its ends."""
     im = image("button_" + name)
-    px = [[0 if y >= len(im) or im[y][x] is None else im[y][x] for x in range(24)] for y in range(24)]
-    for y, x in itertools.product(range(22), range(24)):    # no black edge: it would be a third colour next to the sign
-        if im[y][x] == 0:
-            px[y][x] = 15
+    px = [[15] * 24 for _ in range(24)]
+    for y, x in itertools.product(range(22), range(24)):
+        if im[y][x]:
+            px[y + 1][x] = im[y][x]
     return cells(px, 3, 3)
 
 

@@ -706,7 +706,11 @@ def calibration():
 
 calibration()
 shot(v, "calibration")
-v.fire(); v.fire()                                                       # Quit: fire twice
+v.fire(); v.wait(0.3)                                                    # fire does nothing here
+assert v.peek(0x40)[0] == 1
+code = bytes(v.peek(0x4000, 0x400))                                      # Quit: RUN/STOP, by patching its lda $dc01
+key = 0x4000 + code.index(b"\xad\x01\xdc")
+v.poke(key, 0xa9, 0x7f, 0xea)
 v.wait(3)
 flags("SPACE_STATION_TELEPORTER_STATUS")                                 # 0
 calibration()
