@@ -2,7 +2,7 @@
 
 **Cosmo Blue – A Space Odor Mystery**, ported back to the machine that inspired it: a real Commodore 64.
 
-It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. The whole game is ported, from the load screen to the ending. Chapter 1 is tested on real hardware; nobody has played the rest from start to end on a real C64 yet. You can download the chapter 1 cartridge or play the original in the browser on [itch.io](https://krumelursoft.itch.io/cosmo-blue).
+It runs on a stock C64 (1 MHz, no RAM or CPU extensions) and on the C64 Ultimate in original C64 mode. The whole game is ported, from the load screen to the ending. Chapter 1 is tested on real hardware; nobody has played the rest from start to end on a real C64 yet. You can download the cartridge from the [releases](../../releases/latest) or from [itch.io](https://krumelursoft.itch.io/cosmo-blue-64), and play the original [in the browser](https://krumelursoft.itch.io/cosmo-blue).
 
 ![The living room in Godot (left) and on the C64 (right)](media/godot-vs-c64.png)
 
@@ -50,7 +50,7 @@ Happy retro gaming! – René
 
 ## Play
 
-The game is an **EasyFlash cartridge image**, `cosmoblue.crt`. Download it from the [releases](../../releases), or [build it yourself](#build-it-yourself).
+The game is an **EasyFlash cartridge image**, `cosmoblue.crt`. Download it from the [latest release](../../releases/latest), or [build it yourself](#build-it-yourself).
 
 - **On a C64 Ultimate or Ultimate II+:** open `cosmoblue.crt` in the Ultimate menu and choose *Run cartridge*, or [send it over the network](#send-it-to-a-c64-ultimate-over-the-network).
 - **On a real C64:** write it to an EasyFlash cartridge (for example with EasyProg).
