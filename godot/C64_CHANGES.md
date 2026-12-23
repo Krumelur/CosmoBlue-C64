@@ -38,6 +38,7 @@ The cleaning bot (`scenes/rooms/SpaceStationFloor1/waste_processing/`, #34) chan
 The third puzzle chain of the station (medical bay, mess hall, dormitory and crew bathroom, #45 to #49, #96) changes one thing in the scenes: the dormitory has a second object `JerrickCabinetSleeping`, a copy of `JerrickCabinet` with the animation `sleeping`, which replaces it once Jerrick is asleep. What differs from the original:
 
 - The water jets are cyan sprites without black outline and three pixels shorter. They are always in front of the picture; where they start, the part behind the sink is left out.
+- The jets are more forgiving: a hit needs the middle of the jet and the middle of the player (`tools/waterjets.py`). With the original's collision shapes René found the way too hard; the speeds are the original's.
 - The drip of a jet that starts again only plays when no other sound does (one voice for all effects).
 - Jerrick does not move. The open source version already draws him with one single pose for all four animations (`THIRD_PARTY_NOTICES.md`); his hissing and playing are the sounds and texts. Asleep he has a picture of his own, drawn by Claude for the C64 (`art/objects/src/cat_sleeping.txt`). His other picture is drawn again with a black outline for the wide C64 pixels (`art/objects/src/cat.txt`, after `assets/cat.png`; credits in `THIRD_PARTY_NOTICES.md`).
 - The "Pümpel 3000" can be built as soon as the player has the lever arm and the ball halves. In the original the crew bathroom has to be seen first ("Why would I want to do this?"); René dropped that.

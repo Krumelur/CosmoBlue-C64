@@ -3307,13 +3307,12 @@ skip_spaces:
 @r:     cmp #0
         rts
 
-; Wait for a click that turns the page. On the last page (lastpg) a click outside the text
-; window also counts as a click in the room or the bar: it is kept for the main loop, which
-; runs it next, and further texts of the running event are skipped (#86). While more pages
-; follow, every click only turns the page, so a long text is not skipped by accident.
-; Two exceptions: a 2nd click on the same object within DBLCLICK frames is always the
-; double click (kept, on any page); on the last page a click on the object the text
-; belongs to only closes it.
+; Wait for a click that turns the page. A click in the room only turns the page or, on the last
+; one, closes the text: the player must not walk off by it, in the crew bathroom right into a
+; water jet (René's test; before, it was carried out as well, #86). Two clicks are kept for
+; the main loop, which runs them next, and further texts of the running event are skipped:
+; the 2nd click on the same object within DBLCLICK frames, always the double click, on any
+; page; and on the last page (lastpg) a click on the bar, which moves nobody.
 wait_fire:
 :       jsr frame
         lda npc_hit             ; the moving character has touched the player (#13): no more
@@ -3355,18 +3354,7 @@ wait_fire:
         lda t0                  ; the look text is dropped
         cmp dbl_obj
         beq @keep
-@nodbl: lda lastpg
-        beq @r
-        ldx ev_a                ; last page: a click on the object the text belongs to
-        lda ev                  ; (b for USE, else a) only closes it
-        cmp #EV_USE
-        bne :+
-        ldx ev_b
-:       cmp #EV_ENTER
-        beq @keep
-        cpx t0
-        beq @r
-        bne @keep
+@nodbl: rts                     ; else it closes the text, and nobody walks off
 @bar:   lda lastpg
         beq @r
 @keep:  lda #1

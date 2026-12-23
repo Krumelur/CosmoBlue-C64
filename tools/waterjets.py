@@ -6,7 +6,8 @@
                            build, for every moment to start: how often is the way free?
 
 Everything comes from the original scene: crew_bathroom.gd:21-37 (speeds 30 and 40, direction
-(2, 1), 130 pixels), the collision capsules of water_jet.tscn and player.tscn.
+(2, 1), 130 pixels), the collision capsules of water_jet.tscn and player.tscn. These are smaller
+here: René found the jets too hard on the C64, so only the middle of both counts.
 """
 import json
 import math
@@ -22,9 +23,11 @@ SCENE = os.path.join(ROOT, "godot/scenes/rooms/SpaceStationFloor2/CrewBathroom/c
 SPEEDS = (30, 40)
 WAY = 130
 SPRITE = (0, -16)               # top left corner of the picture from the jet's position
-JET_CENTER, JET_R, JET_HALF, JET_ROT = (10.82, -9.53), 1.785, 22.27 / 2 - 1.785, 2.049
-PLR_CENTER, PLR_R, PLR_HALF = (0.5, -7.97), 6.35, 17.72 / 2 - 6.35
-REACH = JET_R + PLR_R
+# original: jet (radius 1.785, half length 22.27 / 2 - 1.785), player (6.35, 17.72 / 2 - 6.35); REACH
+# is the sum of both radii, 8.1 there
+JET_CENTER, JET_HALF, JET_ROT = (10.82, -9.53), 4, 2.049
+PLR_CENTER, PLR_HALF = (0.5, -7.97), 1.5
+REACH = 2
 
 
 def starts():
