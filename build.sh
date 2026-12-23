@@ -5,7 +5,7 @@
 # mini-games, e.g. -D FLIGHT_DEBUG (make flighttest).
 set -e
 cd "$(dirname "$0")"
-.venv/bin/python tools/build_game.py scripts/home.py scripts/bedroom.py scripts/bathroom.py scripts/office.py scripts/station1.py scripts/garage.py scripts/frame.py scripts/intro.py
+.venv/bin/python tools/build_game.py scripts/home.py scripts/bedroom.py scripts/bathroom.py scripts/office.py scripts/station1.py scripts/station2.py scripts/station3.py scripts/garage.py scripts/frame.py scripts/intro.py
 rm -f build/gen/room_*.bin build/gen/mg_*.bin
 # sound effects (#71): the player and its effects, one block linked at $7A00 (src/sfx/sfx.cfg)
 .venv/bin/python tools/sfxc.py src/sfx/effects.sfx build/gen

@@ -19,7 +19,9 @@
 [ext_resource type="Texture2D" uid="uid://dwxrjvn7uglk4" path="res://assets/objects/object_plant_in_pot_broken.png" id="15_gs4o2"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
-outlines = Array[PackedVector2Array]([PackedVector2Array(-9.39861, 68.172, 127.606, 134.918, 239.016, 134.667, 309.777, 99.0356, 118.322, 3.9354)])
+vertices = PackedVector2Array(121.0469, 9.7578, 115.7812, 9.6875, 118.3281, 8.3984, 145.5234, 21.9062, 178.5234, 38.2969, 163.7188, 38.1016, 146.9766, 27.6484, 68.8594, 37.25, 61.1875, 37.1406, 89.4297, 22.9375, 88.3281, 26.8438, 77.1406, 39.5938, 90.5781, 35.7109, 155.3828, 40.2109, 144.4922, 36.4531, 204.9766, 56.1797, 203.6094, 50.7734, 217.1328, 57.4766, 215.8281, 65.4922, 83.5, 46.1406, 96.9531, 42.2578, 148.8203, 46.5781, 137.9297, 42.8125, 238.0625, 130.6562, 227.6875, 130.7109, 227.7422, 130.5312, 82.1406, 107.7891, 82.0469, 108.2734, -0.3828, 68.1094, 128.5312, 130.9062, 111.7109, 122.7109, 112.6484, 121.5781, 27.1094, 54.2734, 29.3516, 63.0625, 202.5078, 64.9922, 219.0703, 74.0469, 85.75, 55.0078, 105.2188, 44.5938, 129.6016, 44.9297, 146.3438, 55.3828, 107.9062, 108.2422, 300.8281, 99.0625, 182.0078, 109.5312, 180.8438, 105.7422, 264.9766, 87.6562, 268.7031, 83.1016, 113.5234, 116.2969, 197.3906, 127.9766, 196.7578, 130.75, 85.5234, 103.6562, 35.7188, 69.6094, 44, 71.9531, 181.1562, 113.3984, 223.6328, 124.0625, 220.2891, 123.3203, 226.5391, 126.75, 177.9219, 103.0469, 195.9375, 71.3594, 225.7109, 79.4922, 68.3828, 72.2891, 76.7109, 70.1719, 90.5312, 101.7578, 83.2734, 63.8125, 95.2734, 102.5469, 200.0938, 125.0391, 111.6406, 111.2969, 156.2031, 118.1406, 148.5938, 64.25, 154.9609, 70.7969, 163.2266, 73.1406, 155.5625, 103.1172, 152.2969, 104.1328, 256.4375, 90.8984, 247.9531, 89.5234, 203.3516, 124.0469, 178.4766, 116.2969, 175.2188, 117.3281, 187.6094, 73.4766, 174.5781, 102.2969, 149.6016, 107.0469, 148.75, 110.9297, 149.9219, 114.7109, 152.8594, 117.4062)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5, 6), PackedInt32Array(7, 8, 9, 10), PackedInt32Array(11, 7, 10, 12), PackedInt32Array(6, 5, 13, 14), PackedInt32Array(15, 16, 17, 18), PackedInt32Array(19, 11, 12, 20), PackedInt32Array(14, 13, 21, 22), PackedInt32Array(23, 24, 25), PackedInt32Array(26, 27, 28), PackedInt32Array(29, 30, 31), PackedInt32Array(28, 32, 33), PackedInt32Array(34, 15, 18, 35), PackedInt32Array(36, 19, 20, 37), PackedInt32Array(38, 22, 21, 39, 40), PackedInt32Array(41, 42, 43), PackedInt32Array(44, 45, 41), PackedInt32Array(46, 47, 48, 29, 31), PackedInt32Array(49, 26, 28, 50, 51), PackedInt32Array(52, 42, 41, 53, 54), PackedInt32Array(23, 25, 55, 41), PackedInt32Array(56, 57, 34, 35, 58), PackedInt32Array(28, 33, 50), PackedInt32Array(49, 51, 59), PackedInt32Array(49, 59, 60, 61), PackedInt32Array(61, 60, 62, 63), PackedInt32Array(40, 63, 62, 36, 37, 38), PackedInt32Array(64, 47, 46, 65, 66), PackedInt32Array(40, 39, 67, 65), PackedInt32Array(65, 67, 68), PackedInt32Array(65, 68, 69, 70, 71), PackedInt32Array(72, 41, 43, 56, 73), PackedInt32Array(41, 55, 53), PackedInt32Array(52, 54, 74), PackedInt32Array(52, 74, 64, 75), PackedInt32Array(76, 75, 64), PackedInt32Array(72, 44, 41), PackedInt32Array(58, 73, 56), PackedInt32Array(77, 57, 56), PackedInt32Array(69, 77, 56, 78), PackedInt32Array(69, 78, 70), PackedInt32Array(65, 71, 79), PackedInt32Array(65, 79, 80), PackedInt32Array(65, 80, 81), PackedInt32Array(65, 81, 82), PackedInt32Array(66, 76, 64), PackedInt32Array(65, 82, 66)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-9.3986, 68.172, 127.606, 134.918, 239.016, 134.667, 309.777, 99.0356, 118.322, 3.9354)])
 parsed_geometry_type = 1
 parsed_collision_mask = 4294967294
 agent_radius = 4.0
@@ -150,7 +152,7 @@ collision_layer = 2
 collision_mask = 2
 script = ExtResource("5_svgfr")
 display_name = "bio reactor"
-inspect_message = "I refueled this reactor and it's producing enegery."
+inspect_message = "I refueled this reactor and it's producing energy."
 is_in_scene = false
 
 [node name="PlaceholderSpriteForTouchInput" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/BioReactorActive1"]
@@ -294,7 +296,7 @@ collision_layer = 2
 collision_mask = 2
 script = ExtResource("5_svgfr")
 display_name = "reactor control panel"
-inspect_message = "The screen is showing no errors. Everyhing is under control. Chuck and his friends are doing a great job."
+inspect_message = "The screen is showing no errors. Everything is under control. Chuck and his friends are doing a great job."
 is_in_scene = false
 
 [node name="Sprite2D" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ControlPanelOk"]

@@ -12,9 +12,9 @@
 [ext_resource type="PackedScene" uid="uid://dftvjhrvor3d7" path="res://scenes/room_objects/elevator_button_up.tscn" id="10_0h6ji"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_wgca3"]
-vertices = PackedVector2Array(258.711, 126.109, 277.961, 135.844, 241.148, 155.828, 256.367, 126.891, 251.703, 125.891, 13.0469, 40.9766, 12.9688, 41.3281, 7, 38.3438, 241.688, 120.812, 42.7969, 56.2969, 43.9375, 51.2188, 221.656, 112.68, 16.6875, 37.0312, 48.0625, 19.7578, 21.7812, 35.4219, 26.4688, 36.4688, 38.7734, 42.8594, 90.5078, 41.1875, 42.3203, 46.1094, 90.8281, 42.1797, 175.68, 84.2031, 186.969, 89.8906, 186.859, 91.1016, 175.422, 84.2891, 202.672, 97.8203, 215.422, 104.258, 215.359, 104.977, 200.508, 98.8125, 94.3828, 45.4219, 229, 112.68, 230.633, 111.938, 237.43, 115.367, 238.156, 117.609, 111.367, 52.8594, 112.727, 52.4219, 155.109, 73.8125, 158.43, 76.8516, 217.461, 109.672, 197.719, 99.25, 226.227, 113.141, 188.961, 95.7812, 170.727, 83.2422, 193.156, 98.7891, 106.672, 51.8125)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 3, 2), PackedInt32Array(5, 6, 7), PackedInt32Array(8, 4, 2, 9, 10, 11), PackedInt32Array(12, 5, 7), PackedInt32Array(12, 7, 13, 14), PackedInt32Array(15, 14, 13), PackedInt32Array(16, 15, 13, 17), PackedInt32Array(18, 16, 17), PackedInt32Array(10, 18, 17, 19), PackedInt32Array(20, 21, 22, 23), PackedInt32Array(24, 25, 26, 27), PackedInt32Array(10, 19, 28), PackedInt32Array(29, 30, 31, 32), PackedInt32Array(33, 34, 35, 36), PackedInt32Array(27, 26, 37, 38), PackedInt32Array(39, 29, 32, 8), PackedInt32Array(23, 22, 40, 41), PackedInt32Array(42, 10, 28, 43, 40), PackedInt32Array(42, 38, 37), PackedInt32Array(11, 39, 8), PackedInt32Array(37, 11, 10, 42), PackedInt32Array(36, 41, 40, 43, 33)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(-2.28589, 38.1593, 241.227, 160.35, 286.583, 135.721, 48.1584, 15.3333)])
+vertices = PackedVector2Array(257.1797, 125.3438, 277.9609, 135.8438, 241.1484, 155.8281, 256.75, 125.4922, 252.0938, 124.4922, 13.0469, 40.9766, 12.9688, 41.3281, 7, 38.3438, 242.0938, 119.3984, 42.7969, 56.2969, 43.9375, 51.2188, 214.0703, 109.0234, 198.5703, 95.7422, 210.2109, 101.6328, 210.1562, 101.8125, 16.6875, 37.0312, 48.0625, 19.7578, 21.7812, 35.4219, 26.4688, 36.4688, 38.7734, 42.8594, 90.5078, 41.1875, 42.3203, 46.1094, 90.8281, 42.1797, 94.3828, 45.4219, 211.1406, 105.9375, 196.4688, 95.5469, 175.4219, 84.2891, 175.6797, 84.2031, 192.4297, 92.6484, 111.3672, 52.8594, 112.7266, 52.4219, 155.1094, 73.8125, 158.4297, 76.8516, 226.4688, 109.8438, 238.4375, 115.8828, 238.5625, 116.2266, 224.7031, 110.2812, 106.6719, 51.8125, 217.5781, 110.0703, 170.7266, 83.2422)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 3, 2), PackedInt32Array(5, 6, 7), PackedInt32Array(8, 4, 2, 9, 10, 11), PackedInt32Array(12, 13, 14), PackedInt32Array(15, 5, 7), PackedInt32Array(15, 7, 16, 17), PackedInt32Array(18, 17, 16), PackedInt32Array(19, 18, 16, 20), PackedInt32Array(21, 19, 20), PackedInt32Array(10, 21, 20, 22), PackedInt32Array(10, 22, 23), PackedInt32Array(12, 14, 24, 25), PackedInt32Array(26, 27, 28), PackedInt32Array(29, 30, 31, 32), PackedInt32Array(33, 34, 35, 36), PackedInt32Array(10, 23, 37), PackedInt32Array(38, 36, 35, 8), PackedInt32Array(10, 37, 29, 32, 39), PackedInt32Array(39, 26, 28, 25), PackedInt32Array(10, 39, 25, 24, 11), PackedInt32Array(8, 11, 38)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-2.2859, 38.1593, 241.227, 160.35, 286.583, 135.721, 48.1584, 15.3333)])
 parsed_geometry_type = 1
 parsed_collision_mask = 4294967294
 agent_radius = 4.0
@@ -178,7 +178,7 @@ collision_layer = 2
 collision_mask = 2
 script = ExtResource("5_1wy1q")
 display_name = "stuck elevator"
-inspect_message = "The elevator is stuck and non functional. Looks like it's out of power."
+inspect_message = "The elevator is stuck and non-functional. Looks like it's out of power."
 
 [node name="Sprite" type="Sprite2D" parent="PositioningNode/NavigationRegion2D/RoomElements/ElevatorStuck"]
 position = Vector2(-23.2258, -11.7218)
@@ -207,7 +207,8 @@ rotation = 1.40848
 shape = SubResource("CapsuleShape2D_8ygjt")
 
 [node name="ElevatorButtonUp" parent="PositioningNode/NavigationRegion2D/RoomElements" instance=ExtResource("10_0h6ji")]
+display_name = "'UP' button"
 position = Vector2(223.365, 83.1278)
-inspect_message = "This make the elevator go one floor up."
+inspect_message = "This makes the elevator go one floor up."
 
 [connection signal="mouse_clicked" from="." to="." method="_on_mouse_clicked"]

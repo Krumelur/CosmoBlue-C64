@@ -179,6 +179,8 @@ def vis_lists(room, conds_set):
     for obj, (mode, cond) in room.vis.items():
         on = (cond_key(cond) in conds_set) == (mode == "when")
         (show if on else hide).append(obj)
+    for obj, on in room.force.items():
+        (show if on else hide).append(obj)
     return hide, show
 
 
@@ -461,6 +463,14 @@ def main():
         base = capture(room, "base", hide, show, objects=True)
         check_window(room, base)
         rd[room.name] = shift_json(json.load(open(base + "_room.json")), room.shift)
+        objs = rd[room.name]["objects"]
+        unknown = (set(room.force) | room.scenery) - {o["name"] for o in objs} - set(rd[room.name]["markers"])
+        if unknown:
+            raise SystemExit(f"{room.name}: no such object: {', '.join(sorted(unknown))}")
+        for o in objs:
+            o["is_in_scene"] = room.force.get(o["name"], o["is_in_scene"])
+        rd[room.name]["objects"] = [o for o in objs if o["name"] not in room.scenery]
+        rd[room.name]["markers"] = {k: v for k, v in rd[room.name]["markers"].items() if k not in room.scenery}
         room.base = base
         room.variants = {}
         for cond in sorted({c for _, c in room.vis.values()}, key=cond_key):
@@ -546,6 +556,7 @@ def main():
                 if any(point_in_poly(cx, cy, p) for p in j["nav"]):
                     grid[gy * 5 + gx // 8] |= 0x80 >> (gx % 8)
         out.append(f"room_{R}_grid:")
+        grid_at = len(out)
         for k in range(0, len(grid), 20):
             out.append("  .byte " + by(grid[k:k + 20]))
         room.grid = grid
@@ -577,8 +588,20 @@ def main():
                         if best is None or d < best[0]:
                             best = (d, gx, gy)
             return best[1], best[2]
+        # parts of the walk area no marker leads to (gaps inside the waste room's trash
+        # pile) go: nobody gets there, and an object next to one would be out of reach
+        used = set()
+        for mx, my in j["markers"].values():
+            gx, gy = int(mx) // CELL_W, int(my) // CELL_H
+            near = [(gx, gy)] if walk(gx, gy) else [(gx + dx, gy + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+            used |= {area[c] for c in near if c in area}
+        for (x, y), a0 in area.items():
+            if a0 not in used:
+                grid[y * 5 + x // 8] &= ~(0x80 >> (x % 8))
+        out[grid_at:] = ["  .byte " + by(grid[k:k + 20]) for k in range(0, len(grid), 20)]
         # objects
         recs = []
+        seen_masks = {}            # mask bytes -> label
         zeros = 0                  # size of the zero mask of objects with hidden sprites
         for i, o in enumerate(objs):
             name = o["name"]
@@ -596,15 +619,15 @@ def main():
                 for k in range(0, len(hdata), 32):
                     out.append("  .byte " + by(hdata[k:k + 32]))
             elif mdata:
-                out.append(f"mask_{R}_{name}:")
-                for k in range(0, len(mdata), 32):
-                    out.append("  .byte " + by(mdata[k:k + 32]))
-                if hdata != mdata:
-                    out.append(f"hit_{R}_{name}:")
-                    for k in range(0, len(hdata), 32):
-                        out.append("  .byte " + by(hdata[k:k + 32]))
-                else:
-                    out.append(f"hit_{R}_{name} = mask_{R}_{name}")
+                # the same bytes only once: the versions of one machine look alike in shape
+                for lab, data in ((f"mask_{R}_{name}", mdata), (f"hit_{R}_{name}", hdata)):
+                    if data in seen_masks:
+                        out.append(f"{lab} = {seen_masks[data]}")
+                        continue
+                    seen_masks[data] = lab
+                    out.append(f"{lab}:")
+                    for k in range(0, len(data), 32):
+                        out.append("  .byte " + by(data[k:k + 32]))
             tx, ty = o.get("shape_center", o["origin"])
             if name in room.vis:
                 mode, cond = room.vis[name]
@@ -627,7 +650,9 @@ def main():
                 else:
                     door_room = 0xFE
             ntext = T(GAME.text(o["display_name"] or name))
-            itext = T(GAME.text(o["inspect_message"].strip())) if (o["inspect_message"] or "").strip() else None
+            # with a handler of its own the scene's text is never shown (and may be too long)
+            own = any(e[0] == cbscript.EV_INSPECT and e[1] == name for e in room.events)
+            itext = None if own or not (o["inspect_message"] or "").strip() else T(GAME.text(o["inspect_message"].strip()))
             recs.append((ntext, itext, vmode, vflag, int(oy), x0, y0, w, h,
                          *near_cell(tx, ty),
                          f"mask_{R}_{name}" if mdata else None, door_room, door_marker, rb,

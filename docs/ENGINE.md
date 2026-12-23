@@ -92,6 +92,8 @@ So yes: with your own Godot scenes and scripts you can build a new room, or a di
 
 The engine has limits, though. A room has at most 32 objects; the part of its block that stays in RAM (objects, masks, walk grid, scripts) must fit into 6 KB, its packed pictures into 8.5 KB. The room picture is 160×176 multicolor pixels. The script language only has the commands above. Mini-games are separate programs (see below).
 
+Two things help while a room is not finished, or has more in its scene than fits: `ROOM.shown("X")` and `ROOM.hidden("X")` override the scene's `is_in_scene` without a condition, and `ROOM.decoration("X", ...)` keeps an object in the picture only (it cannot be clicked, hides nothing and does not count among the 32 objects). Identical masks in a room are stored once. The floors of the station are [scripts/station1.py](../scripts/station1.py), [station2.py](../scripts/station2.py) and [station3.py](../scripts/station3.py); places where logic is still missing are marked `# LOGIC:` there.
+
 ## What stays on the cartridge
 
 RAM is scarce, flash is not: the cartridge has 1 MB and reads as fast as RAM. So a room block is in three parts. The **resident part** (objects, masks, walk grid, markers, patches, events, scripts) is copied to RAM when you enter the room; in the prototype that is 2.4 KB for the living room. The **packed pictures** are copied to a scratch buffer only while the room is being set up and unpacked from there. The **texts** stay on the cartridge: when the player says something or you point at an object, the engine copies just that text to a small buffer. A room in RAM shrank from 8 KB to 2.4 KB this way, and together with the smaller walk buffers 20 KB of RAM are free for the rest of the game.

@@ -359,5 +359,6 @@ inv(v)                                                     # empty again
 finish_text(v)
 click_obj(v, "Hangar", "TransBam", double=True)
 inv(v)
-click_obj(v, "Hangar", "DoorToAisle1", tag="end_of_version")   # the aisle is not ported yet
+room_change(v, "Hangar", "DoorToAisle1")                    # on to the rest of the station (#106)
+shot(v, "aisle")
 v.quit()

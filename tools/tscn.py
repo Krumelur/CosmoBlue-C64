@@ -117,13 +117,18 @@ class Scene:
             print(f"y{y:4d}  " + " ".join(f"{r:>7}" for r in row))
 
     # ---------------------------------------------------------------- walk area
-    def bake_nav(self, outline=None):
+    def bake_nav(self, outline=None, hide=(), show=()):
         """Save, rebake the NavigationPolygon in Godot (outline: list of (x, y) in
-        PositioningNode coordinates, or None for the scene's own outline), write it back."""
+        PositioningNode coordinates, or None for the scene's own outline), write it back.
+        hide, show: objects to treat as not in / in the room, whatever the scene says."""
         self.save()
         cmd = [GODOT, "--headless", "--path", GODOT_PROJECT, "-s", os.path.join(HERE, "bake_nav.gd"), "--", self.res]
         if outline:
             cmd.append(";".join(f"{x},{y}" for x, y in outline))
+        if hide:
+            cmd.append("hide=" + ",".join(hide))
+        if show:
+            cmd.append("show=" + ",".join(show))
         out = subprocess.run(cmd, capture_output=True, text=True).stdout
         line = next((l for l in out.splitlines() if l.startswith("NAV ")), None)
         if not line:

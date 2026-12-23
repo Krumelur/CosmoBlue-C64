@@ -551,6 +551,8 @@ class Room:
         GAME.rooms.append(self)
         self.events = []        # (type, a, b, Script)
         self.vis = {}           # object -> ("when"/"unless", cond)
+        self.force = {}         # object -> True/False: in the room, whatever the scene says
+        self.scenery = set()    # objects that are only part of the picture
 
     def visible(self, obj, when=None, unless=None):
         c = when if when is not None else unless
@@ -559,6 +561,23 @@ class Room:
                             f"taken(item), not {c!r}")
         self.vis[obj] = ("when", when) if when is not None else ("unless", unless)
 
+
+    def shown(self, *objs):
+        """These objects are in the room although the scene hides them (no condition, no
+        patch): e.g. the open variant of a door until its puzzle is ported."""
+        for o in objs:
+            self.force[o] = True
+
+    def hidden(self, *objs):
+        """The opposite of shown()."""
+        for o in objs:
+            self.force[o] = False
+
+    def decoration(self, *objs):
+        """Scene objects that only belong to the picture: drawn, but they cannot be looked
+        at, have no mask (the player is never behind them) and do not count among the
+        32 objects of a room. Also takes markers that are no place to walk to."""
+        self.scenery.update(objs)
 
     def _handler(self, ev, a=ANY, b=ANY):
         def deco(fn):
