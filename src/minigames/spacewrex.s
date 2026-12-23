@@ -6,8 +6,9 @@
 ; landing; SW_MEDAL points win the medal: the program sets WON_NASA_MEDAL and the ENTER event of
 ; the recreation room hands it out (scripts/station2.py). The hiscore is in WREX_HISCORE_LO/HI.
 ;
-; Joystick (both ports): up or fire = main engine, left/right = steer. Down or RUN/STOP = pause with
-; the buttons Retry and Quit; up from there goes back to the flight.
+; Joystick (both ports): up or fire = main engine, left/right = steer. RUN/STOP = pause with the
+; buttons Retry and Quit; up from there goes back to the flight. Down does nothing in flight: pulled
+; by accident while steering, the pause looked like the end of the game (René's test).
 ;
 ; Hires bitmap: the original's picture in columns 10-29, rows 0-21; values left and right; the
 ; message in rows 22-24. Hires sprites on top of each other: 0-2 the catch-arm (its lights, grey,
@@ -61,7 +62,7 @@ joy     = $44
 jold    = $45
 jnew    = $46               ; directions that were not held in the last frame
 fire    = $47               ; 1: new press
-stop    = $48               ; 1: RUN/STOP was pressed just now
+stop    = $48               ; not 0: RUN/STOP was pressed just now
 stopold = $49
 deaf    = $4a               ; 1: the stick does not steer until it was centred
 wait    = $4b
@@ -299,19 +300,10 @@ pause:  lda mode
         jsr message
         jmp buttons
 
-; C = 1: the stick is pulled straight down, or RUN/STOP
+; C = 1: RUN/STOP
 want_pause:
         lda stop
-        bne @y
-        lda jnew
-        and #2
-        beq @n
-        lda joy
-        cmp #2
-        beq @y
-@n:     clc
-        rts
-@y:     sec
+        cmp #1
         rts
 
 m_pause:
@@ -989,7 +981,7 @@ draw_screen:
         inx
         cpx #6
         bne @pic
-        ldx #0                  ; the four names of the values
+        ldx #0                  ; the four names of the values, RUN/STOP below Quit
 @t:     stx i
         lda lab_lo,x
         sta tp
@@ -1006,7 +998,7 @@ draw_screen:
         jsr bm_print
         ldx i
         inx
-        cpx #4
+        cpx #5
         bne @t
         jmp show_hiscore
 
@@ -1074,11 +1066,11 @@ blk_src:  .word sw_pic_bm, sw_retry_bm, sw_quit_bm
 blk_scr:  .word sw_pic_scr, sw_retry_scr, sw_quit_scr
 blk_pos:  .byte PIC_COL, 0, BTN_COL, 12, BTN_COL, 16
 blk_size: .byte SW_COLS, SW_ROWS, 3, 3, 3, 3
-lab_lo:   .byte <sw_t_fuel, <sw_t_status, <sw_t_score, <sw_t_hiscore
-lab_hi:   .byte >sw_t_fuel, >sw_t_status, >sw_t_score, >sw_t_hiscore
-lab_len:  .byte 4, 6, 5, 7
-lab_col:  .byte 5, 3, BTN_COL, BTN_COL
-lab_row:  .byte 1, 5, 1, 5
+lab_lo:   .byte <sw_t_fuel, <sw_t_status, <sw_t_score, <sw_t_hiscore, <sw_t_stop
+lab_hi:   .byte >sw_t_fuel, >sw_t_status, >sw_t_score, >sw_t_hiscore, >sw_t_stop
+lab_len:  .byte 4, 6, 5, 7, 8
+lab_col:  .byte 5, 3, BTN_COL, BTN_COL, BTN_COL
+lab_row:  .byte 1, 5, 1, 5, 19
 .include "SpaceWrex.inc"
 .popseg
 

@@ -36,7 +36,7 @@ SPRITE0 = 48                # first sprite slot ($CC00)
 PAGE = ["Welcome to 'Space WreX Mars Lander'!", "",
         "- Use joystick to steer rocket.",                    # * "Use thrust buttons to steer rocket."
         "  Up/fire: engine. Left/right: steer.",          # *
-        "  Down or RUN/STOP: Retry or Quit.",                 # *
+        "  RUN/STOP: Retry or Quit.",                 # *
         "- Land it gently on the catch tower's arm.",
         "- Bonus points for minimum fuel consumption and smooth landings.",
         "- Score at least %d points to receive a N.A.S.A. platinum medal replica!"]
@@ -275,7 +275,7 @@ def main():
     for part, op in (("lo", "<"), ("hi", ">")):
         out.append(f"sw_status_{part}: .byte " + ", ".join(f"{op}(sw_status+{9 * i})" for i in range(len(STATUS))))
     for k, v in (("fuel", "Fuel"), ("status", "Status"), ("score", "Score"), ("hiscore", "Hiscore"),
-                 ("zero", "0000 "), ("retry", "Retry"), ("quit", "Quit ")):
+                 ("zero", "0000 "), ("retry", "Retry"), ("quit", "Quit "), ("stop", "RUN/STOP")):
         out += rows(f"sw_t_{k}", to_screen(v))
     out += rows("sw_status_col", [c << 4 for _, c in STATUS.values()])
     # the page before the first game: row, column, length, text; $ff at the end
