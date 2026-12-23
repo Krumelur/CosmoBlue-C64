@@ -248,6 +248,15 @@ A mini-game cannot call `die` itself: it returns with a flag or variable, and th
 - **No** loads the room again from the current state with the marker number `KEEP_POS`: the player keeps his position and direction, ENTER does not run, the state saved for Retry stays as it was. The hand or item chosen in the bar is no longer chosen.
 - **Yes** (and Give up) goes to `to_menu`, which runs the engine's start code again, only without load screen and intro and with the music started. So a new game always begins with a cleared state, in the dev build with the tutorial passed.
 
+## Chapter codes
+
+[src/minigames/chaptercode.s](../src/minigames/chaptercode.s) ([#10](https://github.com/Krumelur/CosmoBlue-C64/issues/10)) is one more program in the mini-game frame, in the look of the dialog (both draw with [src/minigames/bmtext.inc](../src/minigames/bmtext.inc)). It has two screens; the variable `SAVE_POINT` decides which. Format, save points and the script commands: [GAME_STATE.md](GAME_STATE.md#chapter-codes-10).
+
+- **The page** with the code, started by `s.chapter_code(...)` between two chapters. It stays until fire is pressed; fire counts only after 1.5 seconds, so a quick click on the last text does not skip it. Between the garage and the flight, the garage sets `FLIGHT_STATUS` to `START`, the page follows, the garage is entered again without being shown, and its ENTER event starts the flight.
+- **The input screen** behind "Enter Code". All digits and letters are buttons for the cursor, 1–9, 0 and A–Z in the usual order, although codes use only 23 of them (none that look alike); a code with another character is simply not valid. The keyboard works as well (the program scans it itself; DEL deletes, RUN/STOP or the left arrow key goes back). The eighth character checks the code. Joystick and keyboard share their lines, so no key is read while a joystick is moved. The menu's music plays on through `MUS_IRQ_ON`.
+
+For a right code the program copies the clean state to `SNAP` (`$BC00`), applies the save point there and returns 1. The engine loads that state with `load_snap`, the routine behind "Retry". The real state is not touched before, so "Start New Game" stays clean after a wrong code, and after "Give up" `start` clears everything as always.
+
 ## Start flow and music
 
 The frame of the game is made of programs of the same kind, declared in [scripts/intro.py](../scripts/intro.py) and [scripts/frame.py](../scripts/frame.py). At boot the engine runs them in the order of the original, then loads the first room:
@@ -257,12 +266,15 @@ flowchart LR
     load["Load screen<br/>(cold start)"] --> intro["Intro<br/>music starts"]
     intro --> menu["Main menu<br/>music plays on"]
     menu -- "About" --> menu
+    menu -- "Enter Code" --> code["Input screen"]
+    code -- "Back" --> menu
+    code -- "right code" --> point["Game: save point"]
     menu -- "Start New Game" --> game["Game: bedroom<br/>music stops"]
     game -- "RUN/STOP: Yes,<br/>death: Give up" --> menu
 ```
 
 - **Load screen and intro** ([#20](https://github.com/Krumelur/CosmoBlue-C64/issues/20), [src/minigames/intro.s](../src/minigames/intro.s), `MG_INTRO`): one program. It first shows the original's fake C64 load screen (`godot/scenes/LoadScreen/`: its header, `LOAD "COSMO BLUE",8,1` typed, searching, loading, `RUN`), then the intro: the title picture over a star field, the shuttle, the scroll text in its own font and the raster bar ([tools/intro_gfx.py](../tools/intro_gfx.py)). Fire skips each of them, as in the original; the intro ends by itself after 118 s.
-- **Main menu** ([#17](https://github.com/Krumelur/CosmoBlue-C64/issues/17), [src/minigames/menu.s](../src/minigames/menu.s), `MG_MENU`): the original menu, rendered by Godot without buttons and texts ([tools/capture_menu.gd](../tools/capture_menu.gd), converted by [tools/menu_gfx.py](../tools/menu_gfx.py)): a hires bitmap with the buttons and the stars, the C64 font drawn into it at any x position, the moon as 12 multicolor sprites that a raster IRQ moves from band to band (sprites 2-4 and 5-7 take turns), the shuttle as 3 hires sprites and below it the intro's animated exhaust (sprite 5, once the moon is drawn). The bitmap, its colours and the About pages stay on the cartridge until they are shown. "Enter Code" shows a hint (codes come with [#10](https://github.com/Krumelur/CosmoBlue-C64/issues/10)), "About" pages through the original's text, "Start New Game" returns to the engine, which stops the music and starts the game in the bedroom.
+- **Main menu** ([#17](https://github.com/Krumelur/CosmoBlue-C64/issues/17), [src/minigames/menu.s](../src/minigames/menu.s), `MG_MENU`): the original menu, rendered by Godot without buttons and texts ([tools/capture_menu.gd](../tools/capture_menu.gd), converted by [tools/menu_gfx.py](../tools/menu_gfx.py)): a hires bitmap with the buttons and the stars, the C64 font drawn into it at any x position, the moon as 12 multicolor sprites that a raster IRQ moves from band to band (sprites 2-4 and 5-7 take turns), the shuttle as 3 hires sprites and below it the intro's animated exhaust (sprite 5, once the moon is drawn). The bitmap, its colours and the About pages stay on the cartridge until they are shown. "About" pages through the original's text. "Enter Code" and "Start New Game" return to the engine with different results: it starts the [input screen](#chapter-codes), or stops the music and starts the game in the bedroom.
 
 **Music** ([#72](https://github.com/Krumelur/CosmoBlue-C64/issues/72), [src/music/](../src/music/)) is one shared service, not part of any program: the player, the tune and four entry points, linked to run at `$7200` ([src/music/service.s](../src/music/service.s), [src/music/music.cfg](../src/music/music.cfg)). The boot code copies it there from the cartridge together with the engine. `$7200`–`$79FF` is overwritten by no room and no mini-game, and it lies below `$8000`, so the player also runs while `flash_read` has the cartridge in.
 

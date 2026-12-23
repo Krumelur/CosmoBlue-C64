@@ -12,7 +12,7 @@ C64 simplifications:
   to a room: the garage's ENTER event starts it again after "Retry", shows the death dialog
   and ends chapter 2. The garage itself is not shown then (docs/ENGINE.md, "Mini-games").
 """
-from cbscript import room, item, minigame, has, any_, all_
+from cbscript import room, item, minigame, has, any_, all_, save_point
 from state import (FUSEBOX_FIXED, GARAGE_ELECTRICITY_BACK, HAS_ANNOUNCED_ELECTRICITY_BACK,
                    NAVIGATION_MEMORY_CARD_STATUS as CARD, MEMORY_CARD_IS_UPDATED as UPDATED,
                    CAN_DISCOVER_GARAGE_PIN_ON_WHITEBOARD as CAN_PIN, HAS_USED_TOILET,
@@ -31,6 +31,11 @@ FLIGHT = minigame("SpaceFlight", "spaceflight.s", data="tools/spaceflight_gfx.py
 # The navigation disk: not in the scene (is_in_scene = false); interacting with the shuttle
 # puts it into the inventory (garage.gd:62-66).
 CARD_ITEM = item("MemoryCard", "icon_floppy_old", GARAGE)
+
+# Chapter 2 (#10): the garage's ENTER event starts the flight. Chapter 1 leaves nothing but
+# the four things can_leave() asks for.
+CHAPTER2 = save_point(1, "Chapter 2", GARAGE, "MarkerDoorToLivingRoom",
+                      vars={FLIGHT_STATUS: "START"}, items=[MUG, CHUCK, BADGE, TOWEL])
 
 
 # ---------------------------------------------------------------- dark garage ----------
@@ -99,7 +104,8 @@ def _(s):
 # ---------------------------------------------------------------- garage ---------------
 @GARAGE.on_enter
 def _(s):
-    with s.if_(FLIGHT_STATUS == "START"):           # "Retry" (or the test build, make flight)
+    with s.if_(FLIGHT_STATUS == "START"):           # after the code page, a chapter code,
+        # "Retry", or the test build (make flight)
         s.minigame(FLIGHT, "MarkerDoorToLivingRoom")
         s.end()
     with s.if_(FLIGHT_STATUS == "DEAD"):            # spaceflight.gd:151-157
@@ -145,8 +151,10 @@ def _(s):
             s.end()
     s.sfx("EXPAND")                                 # garage.gd:56
     s.say("I think I have everything I need and should get on my way to Orbital Station E-17!")
-    # go_to_room_in_other_level("FlightToSpaceStation", "SpaceFlight"): chapter 2 (#30)
-    s.minigame(FLIGHT, "MarkerDoorToLivingRoom")
+    # go_to_room_in_other_level("FlightToSpaceStation", "SpaceFlight"): chapter 2 (#30),
+    # after the page with its code (#10): then ENTER starts the flight
+    s.let(FLIGHT_STATUS, "START")
+    s.chapter_code(CHAPTER2, "MarkerDoorToLivingRoom")
 
 
 @GARAGE.on_interact("LightSwitch")

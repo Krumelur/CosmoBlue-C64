@@ -11,7 +11,10 @@ Example:
 Builder ops: say(*texts), sayq(text), set(flag), clr(flag), let(var, value), inc(var),
 dec(var), add(var, n), intro(*texts), if_(cond) / if_not(cond) (context managers, with .else_()),
 goroom(room, marker), give(item), take(item), pickup(item), active(obj), default(), end(),
-die(title, message, retry=None), halt(text), minigame(game, marker).
+die(title, message, retry=None), halt(text), minigame(game, marker),
+chapter_code(point, marker).
+
+Save points of the chapter codes (#10) are declared with save_point() and option().
 
 Game state (#9) is global, like in SCUMM; nothing is stored per room. It is declared once,
 in scripts/state.py, and every room imports the names from there:
@@ -178,6 +181,7 @@ class Game:
         self.rooms = []
         self.items = []
         self.minigames = []
+        self.save_points = {}   # number -> SavePoint
         self.flags = {}         # name -> Flag
         self.vars = {}          # name -> Var
         self.texts = {}
@@ -464,6 +468,20 @@ class Script:
             raise TypeError(f"{game!r} is not a mini-game (declare it with minigame())")
         self.emit(("b", OP_MINIGAME), ("b", game.id), ("marker", (self.room.name, marker)))
 
+    def chapter_code(self, point, marker):
+        """Show the page with the code of a save point (#10), once: then the script ends,
+        the room is entered again with the player at marker, and the next time this
+        command does nothing. The state must be the save point's by now, because the page
+        reads the options from it. In ENTER, before anything is shown, the room stays dark
+        until the page is over."""
+        if not isinstance(point, SavePoint):
+            raise TypeError(f"{point!r} is not a save point (declare it with save_point())")
+        shown = GAME.vars["SAVE_POINT"]
+        with self.if_(shown != point.num):
+            self.let(shown, point.num)
+            self.emit(("b", OP_MINIGAME), ("mg", "ChapterCode"), ("marker", (self.room.name, marker)))
+            self.end()
+
     def active(self, obj):
         """Make obj the object the player is standing at (like setting active_room_object)."""
         self.emit(("b", OP_ACTIVE), ("obj", obj))
@@ -588,6 +606,68 @@ def minigame(name, source, data=None):
     """Declare a mini-game: name, its assembler source under src/minigames/, and
     optionally a Python script (tools/...) that writes build/gen/<name>.inc for it."""
     return Minigame(name, source, data)
+
+
+class StateChange:
+    """What a save point (or one of its options) sets, starting from a new game's state."""
+    def __init__(self, flags=(), vars=None, items=(), gone=()):
+        self.flags = list(flags)            # set to 1
+        self.vars = dict(vars or {})        # Var -> value (a name or a number)
+        self.items = list(items)            # Items the player has, in the order of the bar
+        self.gone = list(gone)              # Items used up: not in their room any more
+        for f in self.flags:
+            _flag(f)
+        for v, x in self.vars.items():
+            _var(v)
+            v.val(x)
+        for i in self.items + self.gone:
+            if not isinstance(i, Item):
+                raise TypeError(f"{i!r} is not an item")
+
+
+class Option:
+    """One bit of a chapter code, see option()."""
+    def __init__(self, cond, then, otherwise):
+        if not isinstance(cond, (Flag, VarCond, Has, Taken)):
+            raise TypeError("an option tests one flag, one variable, has(item) or taken(item)")
+        self.cond, self.then, self.otherwise = cond, then, otherwise
+
+
+def option(cond, otherwise=None, **then):
+    """Something a save point must remember: the bit is 1 if cond holds when the code is
+    shown. Entering the code then applies `then` (flags=, vars=, items=, gone=, as in
+    save_point), or `otherwise` (a dict of the same) if the bit is 0, e.g.
+        option(has(FULL_GLASS), items=[FULL_GLASS], otherwise=dict(items=[EMPTY_GLASS]))"""
+    return Option(cond, StateChange(**then), StateChange(**(otherwise or {})))
+
+
+class SavePoint:
+    def __init__(self, num, title, room, marker, change, options):
+        self.num, self.title, self.room, self.marker = num, title, room, marker
+        self.change, self.options = change, options
+
+
+def save_point(num, title, room, marker, flags=(), vars=None, items=(), gone=(), options=()):
+    """Declare a save point (#10): a place in the game a chapter code leads to.
+      num     1-31, fixed for good and never used again for another one (tools/chaptercode.py)
+      title   first line of the page with the code, e.g. "Chapter 2"
+      room, marker  where the game goes on; the room's ENTER event runs, so a chapter that is
+              a mini-game starts there (scripts/garage.py)
+      flags, vars, items, gone  the state, starting from that of a new game: flags to set,
+              {variable: value}, items in the bar, items used up
+      options list of option(): what differs from player to player. Only append to it.
+    Not here: first-visit flags (SEEN_...) and hiscores (ROOMS.md, answers 10 and 11).
+    The code is shown by the script command chapter_code()."""
+    import chaptercode
+    chaptercode.payload(num)                # checks the number
+    if num in GAME.save_points:
+        raise ValueError(f"save point {num} declared twice")
+    options = list(options)
+    assert len(options) <= chaptercode.OPTION_BITS, f"save point {num}: too many options"
+    assert len(to_screen(title)) <= 40, title
+    p = SavePoint(num, title, room, marker, StateChange(flags, vars, items, gone), options)
+    GAME.save_points[num] = p
+    return p
 
 
 def room(name, scene, shift="auto"):

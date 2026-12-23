@@ -78,6 +78,13 @@ MG_SFX       = $0821        ; A = sound effect (SFX_<NAME>, build/gen/sfx_ids.in
 DLG_TEXT     = $6680        ; the engine puts the text here (512 bytes, TEXTBUF)
 DLG_SEP      = $fe          ; between title, message, first and second answer
 
+; ---- chapter codes (#10, src/minigames/chaptercode.s) --------------------------------
+MG_STATE     = $6E00        ; the game state: flags, variables, owners (build/gen/state.txt)
+MG_SNAP      = $BC00        ; a copy of it with inventory, room and marker at the end (SNAP
+                            ;    in main.s); the program builds the state of a code here
+MG_INV       = $6560        ; the engine's inventory bar begins here: a program that comes
+                            ;    back to the game with items in the bar stays below it
+
 ; Flag and variable numbers: build/gen/state.inc (FLAG_<NAME>, VAR_<NAME>).
 
 ; ---- zero page of the helpers -------------------------------------------------------

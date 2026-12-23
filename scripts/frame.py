@@ -11,3 +11,7 @@ MENU = minigame("Menu", "menu.s", data="tools/menu_gfx.py")
 # Full-screen question with two answers: death (s.die, #11) and RUN/STOP (#87). The engine
 # starts it (run_dialog in src/engine/main.s).
 DIALOG = minigame("Dialog", "dialog.s")
+
+# Chapter codes (#10): the page that shows a code (s.chapter_code) and the screen behind
+# "Enter Code" in the main menu. One program: SAVE_POINT is 0 only in the menu.
+CHAPTER_CODE = minigame("ChapterCode", "chaptercode.s")

@@ -22,6 +22,9 @@ themselves (Script.intro in cbscript.py).
 """
 from cbscript import flag, var
 
+# ---------------------------------------------------------------- chapter codes (#10) --
+SAVE_POINT = var("SAVE_POINT", note="C64 only: number of the save point whose code was shown or entered last, 0 none (Script.chapter_code)")
+
 # ---------------------------------------------------------------- chapter 1: Earth ----
 HAS_CHECKED_PHONE = flag("HAS_CHECKED_PHONE", "room HomeOnPlanetEarth/living_room/livingroom.gd:12,152")
 HAS_COMPLETED_TUTORIAL = flag("HAS_COMPLETED_TUTORIAL", "global HomeOnPlanetEarth/kitchen/kitchen.gd:61; read by living room, kitchen, bedroom")
@@ -47,7 +50,7 @@ GARAGE_ELECTRICITY_BACK = flag("GARAGE_ELECTRICITY_BACK", "global garage_dark.gd
 # The flight is a mini-game (src/minigames/spaceflight.s, #30) started by the garage. It sets both.
 SEEN_SPACEFLIGHT = flag("SEEN_SpaceFlight", "room SpaceFlight/spaceflight.gd:42,151 SKIP_INTRO: after a death without the introduction")
 FLIGHT_STATUS = var("FLIGHT_STATUS", "NONE", "START", "DEAD", "ARRIVED",
-                    note="flight_state of spaceflight.gd:15, as far as the garage needs it; not in chapter codes")
+                    note="flight_state of spaceflight.gd:15, as far as the garage needs it; save point 1 sets START")
 
 # ---------------------------------------------------------------- chapters 3 and 5: E-17
 # floor 1

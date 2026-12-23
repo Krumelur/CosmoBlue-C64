@@ -311,7 +311,11 @@ room_change(v, "Office", "DoorToLivingRoom")
 room_change(v, "LivingRoom", "DoorToGarage")
 shot(v, "garage")
 click_obj(v, "Garage", "Teslol", double=True, tag="departure")
-v.wait(3)
+v.wait(4)
+shot(v, "chapter2_code")                                   # the page with the code (#10): tools/code_test.py
+print("SAVE_POINT", v.peek(sym("SAVE_POINT"))[0], "(1 = chapter 2)")
+v.fire()
+v.wait(4)
 shot(v, "flight")                                          # chapter 2 (#30): tools/flight_test.py
 print("flight state", v.peek(0x49)[0], "asteroids passed", v.peek(0x47)[0], "(0 0: the introduction)")
 v.quit()

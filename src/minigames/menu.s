@@ -8,8 +8,8 @@
 ;
 ; Buttons as in the original, "Enter Code" in the place of "Continue Game", no
 ; "Language" (English only):
-;   Enter Code      no codes yet (#10): shows a hint below the buttons
-;   Start New Game  returns to the engine, which starts the game
+;   Enter Code      returns 1: the engine starts the input screen (#10, chaptercode.s)
+;   Start New Game  returns 0: the engine starts the game
 ;   About           the original's About text, page by page in text mode
 ;
 ; Screen: hires bitmap (buttons, stars, the shuttle's exhaust; the texts are drawn into
@@ -50,7 +50,6 @@ tmp     = MG_ZP_FREE+17
 page    = MG_ZP_FREE+18
 hp      = MG_ZP_FREE+19     ; word
 cnt     = MG_ZP_FREE+21
-ntext   = MG_ZP_FREE+22     ; texts drawn: MN_NTEXT, or MN_ALLTEXT with the hint
 ex_c    = MG_ZP_FREE+23     ; exhaust: frames left of this picture
 ex_f    = MG_ZP_FREE+24     ; exhaust: picture 0..MN_EXH_N-1
 
@@ -87,8 +86,6 @@ ex_f    = MG_ZP_FREE+24     ; exhaust: picture 0..MN_EXH_N-1
         bne @sp
         lda #$35
         sta $01
-        lda #MN_NTEXT
-        sta ntext
         lda #<START_CX
         sta MG_ZP_CX
         lda #>START_CX
@@ -110,25 +107,18 @@ loop:   jsr MG_WAITFRAME
         beq @start
         cmp #BTN_ABOUT
         beq @about
-        lda ntext               ; Enter Code: the hint
-        cmp #MN_NTEXT
-        bne loop
-@h:     ldx ntext
-        jsr draw_text
-        inc ntext
-        lda ntext
-        cmp #MN_ALLTEXT
-        bne @h
-        beq loop
+        lda #1                  ; Enter Code: the engine starts chaptercode.s
+        bne @out
 @about: jsr about
         jsr menu_screen
         jmp loop
-@start: sei                     ; back to the engine: it starts the game
-        lda #0
-        sta $d01a
-        sta $d015
-        lda #$ff
-        sta $d019
+@start: lda #0                  ; back to the engine: it starts the game
+@out:   sei
+        ldx #0
+        stx $d01a
+        stx $d015
+        dex
+        stx $d019
         rts
 
 ; The menu: bitmap and colours from the cartridge, the texts, VIC and IRQ.
@@ -155,7 +145,7 @@ menu_screen:
         jsr draw_text
         ldx cnt
         inx
-        cpx ntext
+        cpx #MN_NTEXT
         bne @t
         lda #$ff
         sta hov

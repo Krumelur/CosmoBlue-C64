@@ -16,10 +16,6 @@
 ; =====================================================================================
 .include "mgapi.inc"
 
-SCRBM   = $C000             ; colours of the bitmap; sprite pointers at $C3F8
-CHARS   = $C800             ; the engine's copy of the C64 font
-BITMAP  = $E000
-
 COL_TITLE = $10             ; white on black
 COL_TEXT  = $f0             ; light grey on black
 COL_BTN   = $fb             ; the menu's colours (tools/menu_gfx.py): light grey on grey,
@@ -60,7 +56,7 @@ cnt     = MG_ZP_FREE+17
         sta $d021
         lda #$0b                ; screen off while it is drawn
         sta $d011
-        jsr clear
+        jsr bm_clear
         jsr split
         jsr wrap
         ; centred vertically: title, blank, message, 2 blanks, buttons (3 rows)
@@ -99,7 +95,7 @@ cnt     = MG_ZP_FREE+17
         sta len
         lda #LEFT
         sta col
-        jsr print
+        jsr bm_print
         inc row
         inc i
         lda i
@@ -160,33 +156,6 @@ loop:   jsr MG_WAITFRAME
         lda #0
         sta $d015
         pla
-        rts
-
-; Bitmap and colour cells cleared
-clear:  lda #<BITMAP
-        sta bp
-        lda #>BITMAP
-        sta bp+1
-        ldx #31                 ; $E000-$FEFF, then up to $FF3F: not the vectors
-        ldy #0
-        tya
-@b:     sta (bp),y
-        iny
-        bne @b
-        inc bp+1
-        dex
-        bne @b
-@b2:    sta BITMAP+$1f00,y
-        iny
-        cpy #$40
-        bne @b2
-        ldx #0
-@c:     sta SCRBM,x
-        sta SCRBM+$100,x
-        sta SCRBM+$200,x
-        sta SCRBM+$2e8,x        ; up to $C3E7
-        inx
-        bne @c
         rts
 
 ; DLG_TEXT -> fld_lo/fld_hi: start of the 4 fields; every separator becomes a 0
@@ -272,77 +241,8 @@ centred:
         sta tp
         lda fld_hi,x
         sta tp+1
-        ldy #0
-@l:     lda (tp),y
-        beq @e
-        iny
-        bne @l
-@e:     sty len
-        lda cnt
-        sec
-        sbc len
-        lsr
-        clc
-        adc col
-        sta col
-        ; fall through
-
-; tp, len = text -> bitmap and colour cells at col, row
-print:  ldx row
-        lda col
-        clc
-        adc scr_lo,x
-        sta sp_
-        lda scr_hi,x
-        adc #0
-        sta sp_+1
-        lda #0                  ; bitmap = row start + col * 8
-        sta bp+1
-        lda col
-        asl
-        asl
-        asl
-        rol bp+1                ; col < 40: only the last shift can carry
-        clc
-        adc row_lo,x
-        sta bp
-        lda bp+1
-        adc row_hi,x
-        sta bp+1
-        lda #0
-        sta cnt
-@ch:    ldy cnt
-        cpy len
-        beq @r
-        lda colour
-        sta (sp_),y
-        lda #0
-        sta gl+1
-        lda (tp),y              ; glyph = CHARS + code * 8
-        asl
-        rol gl+1
-        asl
-        rol gl+1
-        asl
-        rol gl+1
-        sta gl
-        lda gl+1
-        adc #>CHARS             ; C = 0: codes are below 128
-        sta gl+1
-        ldy #7
-@g:     lda (gl),y
-        sta (bp),y
-        dey
-        bpl @g
-        lda bp
-        clc
-        adc #8
-        sta bp
-        bcc :+
-        inc bp+1
-:       inc cnt
-        bne @ch
-@r:     rts
+        ; falls through into bm_centre
+.include "bmtext.inc"
 
 ; The button under the cursor gets the hover colour, the one before the normal one
 hover:  ldx #$ff
@@ -413,18 +313,6 @@ btn_col:
 
 .segment "RODATA"
 btn_x:  .byte BTN_X0, BTN_X1
-row_lo: .repeat 25, r
-        .byte <(BITMAP + r*320)
-        .endrepeat
-row_hi: .repeat 25, r
-        .byte >(BITMAP + r*320)
-        .endrepeat
-scr_lo: .repeat 25, r
-        .byte <(SCRBM + r*40)
-        .endrepeat
-scr_hi: .repeat 25, r
-        .byte >(SCRBM + r*40)
-        .endrepeat
 mg_end:
 
 .segment "BSS"

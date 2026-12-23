@@ -2,7 +2,7 @@
 
 All state of Cosmo Blue 64 is global, as in SCUMM ([#9](https://github.com/Krumelur/CosmoBlue-C64/issues/9)). Nothing is stored per room, so a room script can test anything any other room has done. This page lists what the original game remembers, how each part maps to the C64, and which part a chapter code ([#10](https://github.com/Krumelur/CosmoBlue-C64/issues/10)) has to carry.
 
-The asteroid flight adds `FLIGHT_STATUS` (`NONE`, `START`, `DEAD`, `ARRIVED`: what the garage does when the flight returns; not in chapter codes) and `SEEN_SpaceFlight` (the original's room memory `SKIP_INTRO`, set by a death). On arrival `s.clear_inventory()` empties the bar: the owner of each item becomes "gone".
+The asteroid flight adds `FLIGHT_STATUS` (`NONE`, `START`, `DEAD`, `ARRIVED`: what the garage does when it is entered; save point 1 sets `START`) and `SEEN_SpaceFlight` (the original's room memory `SKIP_INTRO`, set by a death). On arrival `s.clear_inventory()` empties the bar: the owner of each item becomes "gone".
 
 ## What the original remembers
 
@@ -98,14 +98,58 @@ A plain string is no longer a flag: `s.set("FOO")` is an error, so a typo cannot
 
 ## Chapter codes (#10)
 
-A code of 6–8 characters holds about 30–40 bits, not the 600 bytes of the block. It does not need to: at the start of a chapter most of the state follows from the fact that the player got there. So a code carries:
+There is no saving yet. At the start of a chapter or section the game shows a code of 8 characters, and "Enter Code" in the main menu goes back there. A code does not hold the whole state: at a save point most of it follows from the fact that the player got there. It holds only:
 
-1. **The save point** (5 bits): chapter or section, as listed in #10. The build knows the state of each save point (a declaration in the scripts: flags set, variables, owners), and the engine restores it: room, flags, variables, inventory.
-2. **Optional state that matters later** (the remaining bits): things the player may or may not have done before the save point that a later room still tests. From the survey:
-   - Items a player can carry over a boundary or not: in chapter 3 → 4, for example the glass of Space Cola (`EmptyGlass` or `GlassOfSpaceCola`), the uniform, the zero-gummies bag, the clip; in 4 → 5 the crank, the frozen towel. The inventory analysis in #9 gives the full list.
-   - Flags of chapter 3 that chapter 5 reads in the same rooms (for example `PLAYER_WEARS_TIN_FOIL_HAT`, `VR_VISIT_COUNTER`, `KNOWS_DIP_SWITCH_COMBO`) and the `SEEN_` intro flags. Intro flags can be set to "seen" for every room the walkthrough has visited, and counters reset, without changing the puzzles.
-3. **A checksum.**
+1. **The number of the save point** (5 bits, 1–31).
+2. **Option bits** (up to 13): yes/no questions about what the player may or may not have done before, as far as a later room still asks. Each save point has its own list. Four questions give up to 16 different codes for the same place.
+3. **Check characters.** Two codes always differ in at least 5 characters, so up to 4 wrong characters are always noticed. A random code is accepted with a chance of less than 1 in 279,841 even if every number and option were in use; with one save point without options it is about 1 in 78 billion.
 
-Not in the code: anything only one chapter uses (all of chapter 1 is gone after the flight, `clear_inventory()` at `SpaceFlight/spaceflight.gd:107`), and the order of the items in the bar.
+### The format
 
-Codes must stay valid across releases (a code from the chapter 1 release should work in the full game), so a code never stores flag numbers or object IDs. It stores the save point number and its own list of optional bits, defined per save point. The numbers in the `STATE` block can therefore change between builds.
+The rules are in one place, [tools/chaptercode.py](../tools/chaptercode.py), and are **fixed for good** from the first release with codes: alphabet, field sizes, check characters and mask must not change, because a code from an old release has to work in every later one. The characters are `2345679CDFHJKLMPQRTVWXY`: the pairs that look most alike in the C64 font are avoided, and there are no vowels, so no code is a word. `make codetest` checks the rules on the computer (with two fixed codes that must stay valid), `make codevicetest` checks the C64 program against them.
+
+What may grow:
+
+- New save points. A number is never used for something else, not even when its save point is given up.
+- New options, only at the end of a save point's list. Old codes have 0 there, so 0 must mean "as before".
+- What a save point restores. The code holds no flag numbers, object IDs or rooms; the release that reads the code looks them up.
+
+### Declaring a save point
+
+In the script of the room where the game goes on:
+
+```python
+CHAPTER2 = save_point(1, "Chapter 2", GARAGE, "MarkerDoorToLivingRoom",
+                      vars={FLIGHT_STATUS: "START"}, items=[MUG, CHUCK, BADGE, TOWEL])
+```
+
+`flags`, `vars`, `items` (in the bar, in this order) and `gone` (used up) describe the state, starting from the clean state of a new game. The room's ENTER event runs, so a chapter that is a mini-game starts from there. Options are questions, each with what to set for yes and, if needed, for no:
+
+```python
+options=[option(has(FULL_GLASS), items=[FULL_GLASS], otherwise=dict(items=[EMPTY_GLASS])),
+         option(VR_VISIT_COUNTER >= 1, vars={VR_VISIT_COUNTER: 1})]
+```
+
+An option tests one flag, one variable, `has(item)` or `taken(item)`. A variable with several values takes several options in rising order (`>= 1`, `>= 2`, ...); later ones win.
+
+`s.chapter_code(CHAPTER2, marker)` in a script shows the page with the code. It does so once: then it ends the script and enters the room again, and the next time it does nothing (the variable `SAVE_POINT` remembers the last code shown or entered). So it can stand at the start of an ENTER event. The state must be the save point's by then, because the options are read from it.
+
+Not stored: first-visit texts (`SEEN_` flags; they may show again) and hiscores ([ROOMS.md](../ROOMS.md), answers 10 and 11), the order of the items in the bar, and anything only an earlier chapter uses.
+
+### The save points
+
+Only number 1 exists. The others are planned; each is declared when its rooms are ported, and its number is fixed then. Before that, go through every flag, variable and item a later room reads (`scripts/state.py`, the item table in [ROOMS.md](../ROOMS.md)): what every player has at that point goes into the save point, what can differ becomes an option, and no combination may leave out something the player still needs.
+
+| | Save point | State and conditions |
+|---|---|---|
+| 1 | Chapter 2: the asteroid flight | `FLIGHT_STATUS` = `START`; mug, Chuck, badge, towel. No options: the garage lets nobody leave without these four. |
+| – | Power restored (the elevator works) | `POWER_CORE_FIXED`, the plants in the reactors (`REACTOR1`–`REACTOR3`), Chuck cloned. What else can differ by then is to be checked. |
+| – | Science section open | The door of the security lock is open and stays open. The **uniform** is in the bar (the console needs it and leaves it). To be checked as options: the **glass** (empty or full), the **paperclip**, the drain grate, the commander's door. |
+| – | The Moon ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | Always in the bar: the **glass** (option: empty or full), the **uniform** and the **paperclip**. Without them the player gets stuck later. |
+| – | Back on the station ([#104](https://github.com/Krumelur/CosmoBlue-C64/issues/104)) | The found note (`MOON_HAS_FOUND_NOTE`) always; the **paperclip** until the sandwich is recovered. |
+
+The conditions of #104 come from Godot 1.2.0 ([#90](https://github.com/Krumelur/CosmoBlue-C64/issues/90)), which closed these dead ends.
+
+### How it runs
+
+[src/minigames/chaptercode.s](../src/minigames/chaptercode.s) is one program for both screens. The build writes the tables of the format and the save points for it (`build/gen/ChapterCodes.inc`, `write_save_points` in `tools/build_game.py`). For a right code it builds a complete state in `SNAP` (state, inventory, room, marker), and the engine starts it with `load_snap`, the way "Retry" does. Anything else that has a complete state, such as an autosave later, can use the same way.

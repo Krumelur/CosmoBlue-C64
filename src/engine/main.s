@@ -279,7 +279,8 @@ pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_mark
 ; SFX_BASE (mgapi.inc) at boot and after every mini-game (which may have used that RAM).
         .assert MG_ZP_DST = ptr0 && MG_ZP_CX = cx_lo && MG_ZP_CY = cy && MG_ZP_JOY = joy, error, "mgapi.inc"
         .assert MG_ZP_FLSRC = fl_src && MG_ZP_FLDST = fl_dst && MG_ZP_FLLEN = fl_len, error, "mgapi.inc"
-        .assert DLG_TEXT = TEXTBUF, error, "mgapi.inc"
+        .assert DLG_TEXT = TEXTBUF && MG_SNAP = SNAP && MG_INV = ICONCOL, error, "mgapi.inc"
+        .assert MG_STATE = __STATE_RUN__, lderror, "mgapi.inc"
         .assert __STATE_SIZE__ <= SNAP_INV - SNAP, lderror, "state does not fit into SNAP"
         .assert MG_BASE = ROOMBUF && MG_ZPSAVE >= COLBUF && MG_ZPSAVE + $100 <= __STATE_RUN__, error, "mgapi.inc"
 
@@ -397,6 +398,15 @@ start:
         jsr MUS_START
 @menu:  lda #MG_MENU
         jsr run_minigame
+        lda mg_result
+        beq @game
+        lda #MG_CHAPTERCODE     ; "Enter Code" (#10)
+        jsr run_minigame
+        lda mg_result
+        beq @menu               ; back
+        jsr MUS_STOP
+        jsr load_snap           ; a right code: its state is in SNAP
+        jmp mainloop
 @game:  jsr MUS_STOP            ; the music ends when the game starts
         lda #START_ROOM
         ldx #START_MARKER
@@ -1179,15 +1189,20 @@ run_dialog:
         ldx retry_mark
         lda retry_room
         cpx #KEEP_POS
-        bne @load
-        jsr state_restore       ; as ingame_main.gd load_savegame(): the state on entering
-        lda SNAP_INV+17         ; the room, the player at the same marker, ENTER runs
-        ldx SNAP_INV+18
+        beq load_snap
 @load:  jmp load_room
 @quit:  tax                     ; Yes / No
         beq to_menu
         lda cur_room
         ldx #KEEP_POS
+        jmp load_room
+
+; As ingame_main.gd load_savegame(): the state in SNAP (on entering the room, or of a
+; chapter code), the player at the marker stored there, ENTER runs
+load_snap:
+        jsr state_restore
+        lda SNAP_INV+17
+        ldx SNAP_INV+18
         jmp load_room
 
 ; To the main menu, without load screen and intro. Everything else as at boot, so

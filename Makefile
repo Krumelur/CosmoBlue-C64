@@ -6,6 +6,7 @@
 #   make game       build and start VICE with the cartridge (for now the dev build)
 #   make gametest   automated play-through in VICE (screenshots build/st_*.png)
 #   make vmtest     script VM test of the game state commands in VICE
+#   make codetest   the chapter code format (codevicetest: the C64 side, in VICE)
 #   make deploy     send the game to a C64 Ultimate over the network and run it (dev build)
 #                   make game/deploy TUTORIAL=1: the release build, with the tutorial
 #   make sfx        the sound effects as build/cosmoblue_sfx.sid (sfx-mp3: record it)
@@ -46,7 +47,7 @@ build/player.spr: tools/playerspr.py tools/c64lib.py
 	mkdir -p build
 	$(PY) tools/playerspr.py godot/assets/player/player.png build
 
-GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) $(wildcard src/sfx/*) tools/sfxc.py tools/craptcha_gfx.py tools/spaceflight_gfx.py $(wildcard godot/assets/asteroids/*.png) tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
+GAME_DEPS = build.sh src/engine/main.s $(wildcard src/minigames/*) $(wildcard src/sfx/*) tools/sfxc.py tools/craptcha_gfx.py tools/spaceflight_gfx.py $(wildcard godot/assets/asteroids/*.png) tools/menu_gfx.py tools/capture_menu.gd tools/intro_gfx.py tools/introfont.py $(wildcard src/music/*) tools/sidtune.py $(wildcard art/font/*.txt art/text/*.txt) src/engine/game.cfg src/engine/boot.s src/engine/boot.cfg $(wildcard scripts/*.py) tools/build_game.py tools/make_crt.py tools/cbscript.py tools/chaptercode.py tools/lz.py tools/mcstyle.py tools/capture_room.gd build/player.spr $(wildcard art/icons/fixed/*.png art/icons/auto/*.png)
 
 $(CRT): $(GAME_DEPS)
 	./build.sh
@@ -98,6 +99,16 @@ gametest: $(CRT)
 vmtest: $(CRT)
 	$(PY) tools/vm_test.py
 
+# Chapter codes (#10): the format, on this computer; then the C64 side in VICE, with a test
+# save point that has options of every kind (screenshots build/cc_*.png)
+codetest: $(CRT)
+	$(PY) tools/code_test.py
+
+codevicetest:
+	CODETEST=1 CRT_OUT=build/cosmoblue_codetest.crt ./build.sh
+	rm -f $(CRT) $(DEV_CRT)     # build/gen is the test build's now
+	$(PY) tools/code_test.py vice
+
 deploy: $(PLAY_CRT)
 	tools/c64u.sh crt $(PLAY_CRT)
 
@@ -118,7 +129,7 @@ hello: build/hello.prg
 clean:
 	rm -rf build
 
-.PHONY: all dev setup game gametest vmtest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest
+.PHONY: all dev setup game gametest vmtest codetest codevicetest deploy review hello clean fullinv fullinv-game fullinv-deploy flight flight-game flight-deploy flighttest
 
 # Title theme (#72): standalone PSID of src/music/player.s with src/music/cosmo.tune.
 MUSIC_TUNE = src/music/cosmo.tune
