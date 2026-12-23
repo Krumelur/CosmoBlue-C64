@@ -25,6 +25,8 @@ import room_style  # noqa: E402
 from c64lib import load_indexed, reduce_cells, to_index, PAL  # noqa: E402
 import lz                                                     # noqa: E402
 import chaptercode                                            # noqa: E402
+import npcspr                                                 # noqa: E402
+import tscn                                                   # noqa: E402
 
 GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
 # The C64 working copy of the Godot project (godot/, see godot/SOURCE.md). The rooms are rendered from it.
@@ -37,6 +39,8 @@ GEN = os.path.join(ROOT, "build", "gen")
 # cartridge; the pictures are unpacked through SCRATCH on a room change.
 ROOMBUF, ROOMEND = 0x4000, 0x5800
 SCRATCH, SCRATCH_END = 0x4000, 0x6200
+WALKMAP, MAPW = 0x5800, 41     # walk map in RAM (src/engine/main.s): blocked parts per condition
+NPC_FRAMES = 28                # frames of a character that fit into $a000-$bbff (NPCFR)
 BLOCK_MAX = 0x8000             # a whole room block, as linked from ROOMBUF
 ROOM_H = 176
 # The text window at the top has at most TEXT_ROWS rows (TEXTROWS in main.s, #76). The room
@@ -182,7 +186,53 @@ def vis_lists(room, conds_set):
         (show if on else hide).append(obj)
     for obj, on in room.force.items():
         (show if on else hide).append(obj)
+    if room.npc:
+        hide.append(room.npc.name)          # drawn with sprites, not part of the picture
     return hide, show
+
+
+def scene_file(room):
+    return os.path.join(GODOT_PROJECT, room.scene.replace("res://", ""))
+
+
+def nav_grid(nav):
+    """Walkable cells {(gx, gy)} of a list of polygons."""
+    return {(gx, gy) for gy in range(GRID_H) for gx in range(GRID_W)
+            if any(point_in_poly(gx * CELL_W + CELL_W / 2, gy * CELL_H + CELL_H / 2, p) for p in nav)}
+
+
+def baked_grid(room, tag, hide, show):
+    """Walkable cells of the room with these objects out of / in it (tools/bake_nav.gd),
+    cached next to the renders."""
+    path = os.path.join(GEN, room.name, f"s{room.shift}", f"nav_{tag}.json")
+    if not os.path.exists(path):
+        out = run([GODOT, "--headless", "--path", GODOT_PROJECT, "-s", os.path.join(HERE, "bake_nav.gd"), "--",
+                   room.scene, "hide=" + ",".join(hide), "show=" + ",".join(show)])
+        line = next((ln for ln in out.splitlines() if ln.startswith("NAV ")), None)
+        if not line:
+            raise SystemExit(f"{room.name}: baking the walk area failed\n{out}")
+        with open(path, "w") as f:
+            f.write(line[4:])
+    nav = json.load(open(path))
+    ox, oy = tscn.Scene(scene_file(room)).position("PositioningNode")
+    pts = [(x + ox, y + oy + room.shift) for x, y in nav["vertices"]]
+    return nav_grid([[pts[i] for i in p] for p in nav["polygons"]])
+
+
+def connected(cells):
+    """{cell: representative of its connected part} (8 neighbours, as the engine walks)"""
+    area = {}
+    for c in sorted(cells, key=lambda c: (c[1], c[0])):
+        if c not in area:
+            area[c] = c
+            todo = [c]
+            while todo:
+                x, y = todo.pop()
+                for n in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                    if n in cells and n not in area:
+                        area[n] = c
+                        todo.append(n)
+    return area
 
 
 # ------------------------------------------------------------------ helpers --------------
@@ -539,6 +589,7 @@ def main():
         out.append(f"  .byte {len(j['markers'])}")
         out.append(f"  .word room_{R}_markers, room_{R}_events, room_{R}_patches, {rname}")
         out.append(f"  .word room_{R}_resend - ROOMBUF, room_{R}_picend - room_{R}_bm")
+        out.append("  .word " + (f"npc_{R}" if room.npc else "0"))
         objs = j["objects"]
         room.objidx = {o["name"]: i for i, o in enumerate(objs)}
         bm, scr, col = kla_parts(room.base + ".kla")
@@ -580,15 +631,6 @@ def main():
                             area[n] = c
                             todo.append(n)
 
-        def near_cell(x, y):
-            best = None
-            for gy in range(GRID_H):
-                for gx in range(GRID_W):
-                    if walk(gx, gy):
-                        d = (gx * CELL_W + 4 - x) ** 2 + ((gy * CELL_H + 2 - y) * 2) ** 2
-                        if best is None or d < best[0]:
-                            best = (d, gx, gy)
-            return best[1], best[2]
         # parts of the walk area no marker leads to (gaps inside the waste room's trash
         # pile) go: nobody gets there, and an object next to one would be out of reach
         used = set()
@@ -600,6 +642,35 @@ def main():
             if a0 not in used:
                 grid[y * 5 + x // 8] &= ~(0x80 >> (x % 8))
         out[grid_at:] = ["  .byte " + by(grid[k:k + 20]) for k in range(0, len(grid), 20)]
+        # objects with a collider that come and go (visible(..., barrier=True)): the cells each
+        # condition blocks or opens. A target must be walkable in every case.
+        def marker_cells(cells):
+            for mx, my in j["markers"].values():
+                gx, gy = int(mx) // CELL_W, int(my) // CELL_H
+                yield {c for c in ([(gx, gy)] if (gx, gy) in cells else
+                                   [(gx + dx, gy + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]) if c in cells}
+        base_cells = {(x, y) for y in range(GRID_H) for x in range(GRID_W) if walk(x, y)}
+        always = set(base_cells)
+        room.walk_changes = {}
+        for cond in room.variants:
+            if not any(room.vis[o][1] is cond or cond_key(room.vis[o][1]) == cond_key(cond) for o in room.barriers):
+                continue
+            before = baked_grid(room, "base", *vis_lists(room, set()))
+            after = baked_grid(room, "var_" + cond_key(cond), *vis_lists(room, {cond_key(cond)}))
+            cells = (base_cells - (before - after)) | (after - before)
+            part = connected(cells)
+            used = {part[c] for cs in marker_cells(cells) for c in cs}
+            cells = {c for c in cells if part[c] in used}
+            for other, (b0, f0) in room.walk_changes.items():
+                assert not (b0 | f0) & ((base_cells - cells) | (cells - base_cells)), f"{R}: two conditions change the same cells"
+            room.walk_changes[cond] = (base_cells - cells, cells - base_cells)
+            always &= cells
+            if bfs_queue_max(lambda gx, gy: (gx, gy) in cells) > 250:
+                raise SystemExit(f"{R}: the walk area with {cond} needs too long a BFS queue")
+            print(f"  {R}: {cond_key(cond)} blocks {len(base_cells - cells)} and opens {len(cells - base_cells)} walk cells")
+
+        def near_cell(x, y):
+            return min(((gx * CELL_W + 4 - x) ** 2 + ((gy * CELL_H + 2 - y) * 2) ** 2, gy, gx) for gx, gy in always)[:0:-1]
         # objects
         recs = []
         seen_masks = {}            # mask bytes -> label
@@ -650,7 +721,7 @@ def main():
                     door_marker = marker_index(dest, "MarkerDoorTo" + R)
                 else:
                     door_room = 0xFE
-            ntext = T(GAME.text(o["display_name"] or name))
+            ntext = T(GAME.text(o["display_name"].strip() or name))
             # with a handler of its own the scene's text is never shown (and may be too long),
             # unless the handler falls back to it with s.default()
             own = any(e[0] == cbscript.EV_INSPECT and e[1] == name and
@@ -684,6 +755,10 @@ def main():
             starts.append({area[c] for c in near if c in area})
         for o, rec in zip(objs, recs):
             missed = [m for m, st in zip(j["markers"], starts) if area[rec[9], rec[10]] not in st]
+            for _, free in room.walk_changes.items():
+                part = connected((base_cells - free[0]) | free[1])
+                missed += [m for m, st in zip(j["markers"], marker_cells(set(part)))
+                           if part[rec[9], rec[10]] not in {part[c] for c in st} and m not in missed]
             if missed:
                 print(f"  {R}: {o['name']} cannot be reached from {', '.join(missed)}")
         # patches (one per visibility condition)
@@ -702,6 +777,10 @@ def main():
             for i in cells:
                 out.append(f"  .byte {i // 40}, {i % 40}")
                 out.append("  .byte " + by(cell_blocks(vbm, vscr, vcol, i)) + ", " + by(cell_blocks(bm, scr, col, i)))
+            for change in room.walk_changes.get(cond, ((), ())):     # walk map cells: blocked, opened
+                out.append(f"  .byte {len(change)}")
+                for x, y in sorted(change, key=lambda c: (c[1], c[0])):
+                    out.append(f"  .word ${WALKMAP + 1 + (y + 1) * MAPW + x:04x}")
         # events (specific handlers first, wildcards last)
         evs = sorted(room.events, key=lambda e: (e[1] == ANY) + (e[2] == ANY))
         out.append(f"room_{R}_events:")
@@ -746,6 +825,23 @@ def main():
                     out.append(f"  .byte {next(m.id for m in GAME.minigames if m.name == v)}")
                 elif kind == "cond":
                     out.append(f"  .word {cond_value(v)}")
+        # the moving character (#13): record (N_* in main.s), its frames stay on the cartridge
+        if room.npc:
+            c = room.npc
+            sc = tscn.Scene(scene_file(room))
+            (px0, py0), (nx, ny) = sc.position("PositioningNode"), sc.position(c.name)
+            nx, ny = int(nx + px0) // 2, int(ny + py0 + room.shift)
+            data = npcspr.frames(os.path.join(GODOT_PROJECT, c.sheet.replace("res://", "")), c.size, c.frames,
+                                 c.own, c.shared, c.blink, os.path.join(GEN, f"npc_{c.name}.png"))
+            assert len(c.frames) <= NPC_FRAMES, c.name
+            assert min(gy for _, gy in base_cells) >= 12, f"{R}: the walk area is too near to the text window for a character"
+            assert (nx // 4, ny // 4) in base_cells or c.mode is None, f"{R}: {c.name} starts outside the walk area"
+            gx, gy = near_cell(*j["markers"][c.goto]) if c.goto else (0, 0)
+            out.append(f"npc_{R}:")
+            out.append(f"  .byte {c.vmode}\n  .word {cond_value(c.cond) if c.cond is not None else 0}")
+            out.append(f"  .byte {nx}, {ny}, {c.size[1]}, {len(c.frames)}, {c.ticks}, {c.mode.num if c.mode else 255}")
+            out.append(f"  .byte {gx}, {gy}, {c.own}, {c.shared}")
+            out.append(f"  .word npcfr_{R}, {len(data)}")
         # end of the resident part (copied to ROOMBUF), then pictures and texts,
         # which stay on the cartridge
         out.append(f"room_{R}_resend:")
@@ -755,6 +851,9 @@ def main():
         out.append(f"room_{R}_picend:")
         out.append(f'.assert room_{R}_picend - room_{R}_bm <= SCRATCH_END - SCRATCH, error, '
                    f'"room {R}: packed pictures do not fit into SCRATCH"')
+        if room.npc:
+            out.append(f"npcfr_{R}:")
+            out += ["  .byte " + by(data[k:k + 32]) for k in range(0, len(data), 32)]
         # texts of this room
         out.append("; texts (copied from the cartridge when shown)")
         for t, lab in GAME.texts.items():

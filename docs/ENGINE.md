@@ -102,21 +102,23 @@ The engine and its global data have to end below `$4000`; the build prints how m
 
 | Address | What |
 |---|---|
-| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 3.5 KB free |
+| `$0800`–`$3FFF` | engine code and global data (texts, icons, tables); about 3.3 KB free |
 | `$4000`–`$57FF` | resident part of the current room |
 | `$5800`–`$61FF` | walk map and search queue (`$4000`–`$61FF`: packed pictures during a room change) |
-| `$6200`–`$6DFF` | masks, object table, inventory, text and colour buffers |
+| `$6200`–`$6DFF` | record of the room's character, object table, inventory, text and colour buffers |
 | `$6E00`–`$71FF` | game state |
 | `$7200`–`$79FF` | music service |
 | `$7A00`–`$7FFF` | sound effects: player, and from `$7C80` the buffer for the effects in use |
 | `$8000`–`$93FF` | player sprite frames |
-| `$9400`–`$BBFF` | free (10 KB), meant for NPC sprite frames |
+| `$9400`–`$96FF` | mask rows of player and character, tables for the occlusion |
+| `$9700`–`$9FFF` | engine code that only the main loop calls (`HICODE`), about 450 bytes free |
+| `$A000`–`$BBFF` | sprite frames of the room's character: 28 frames of 256 bytes |
 | `$BC00`–`$BFFF` | the game state on entering the room, for "Retry" after a death |
 | `$C000`–`$FFFF` | screens, charset, sprites, bitmap |
 
 RAM from `$8000` to `$BFFF` is hidden while the cartridge is on. Only the main loop may use it: the main loop also calls `flash_read`, so the two never overlap, but an interrupt can come at any time.
 
-**NPC sprites** ([#13](https://github.com/Krumelur/CosmoBlue-C64/issues/13), planned, not built): their frames become one more part of the room block, which the room change copies to `$9400`. 10 KB hold 40 frames of the player's size, or 160 single sprites. A room is always loaded again after a mini-game, so they need no extra restoring. The number of sprites on the screen is the tighter limit: cursor and player use six of the eight, and the frame around the chosen bar tile the other two.
+A room with a moving character fills the area at `$9400` with that character's data, see [Moving characters](#moving-characters). The part of the engine that only the main loop needs for drawing (occlusion, movement of the character) lives there too, as its own block on the cartridge (`$9700`, segment `HICODE`); it is copied together with the player's sprite frames and lost with them when a mini-game starts.
 
 The left-facing frames are exact mirror images of the right-facing ones, shifted by 4 pixels. Mirroring them while drawing ([#82](https://github.com/Krumelur/CosmoBlue-C64/issues/82)) would save another 1.25 KB, but at `$8000`, at the price of tables and time per drawn frame. It is not done as long as there is room.
 
@@ -130,7 +132,7 @@ The window has at most two rows of 40 characters, like the one-line window of Ma
 
 Every room is centred vertically between the two text rows and the bar. The build does that on its own: it renders the room once, measures its height and computes the shift (`room(..., shift="auto")` in the script, the default). The living room moves down 16 pixels, the kitchen 7. The space between window and bar is 160 lines (lines 16 to 175), so a taller room loses the same number of lines at the top and at the bottom: the top lines are hidden only while a text is shown, the bottom lines lie behind the bar. The build prints both numbers for each room. For a single room the position can be set by hand with `shift=N` (in pixels).
 
-Two raster interrupts do the split. The first one, at line 251 below the picture, positions the sprites and, if a window is open, switches to text mode for the next frame. The second one switches back to the bitmap at the end of the window.
+Two raster interrupts do the split (a room with a moving character has two more, see [Moving characters](#moving-characters)). The first one, at line 251 below the picture, positions the sprites and, if a window is open, switches to text mode for the next frame. The second one switches back to the bitmap at the end of the window.
 
 That second switch has to be exact. The first line below the window is a *badline*: the VIC chip reads the colours of the next character row and stops the processor from cycle 12 of that line on. Three registers have to change (`$D011` bitmap mode, `$D018` memory, `$D016` multicolor), and all three writes have to land in the short invisible stretch between the right edge of the last window line and cycle 12 of the badline. Too early, and the end of the last text line shows the bitmap; too late, and the processor is stopped until the right edge, so part of the first room line is drawn in the wrong mode. Before #83 the switch landed at a different place in every frame, and one line flickered.
 
@@ -314,6 +316,36 @@ The engine itself plays the door sound when a door changes the room by default, 
 Every frame the engine copies the player's four sprites (256 bytes) and cuts out what furniture in front of him hides. Building that mask from the object masks is the expensive part: up to about 15,000 cycles when a chair or table covers him, of the roughly 17,000 a frame leaves for the main loop. Before #75 the player moved one step per pass of the main loop, so when a pass took two frames he walked at half speed behind furniture.
 
 Now walking, the cursor and the double-click timer advance once for every frame that has passed (`fctr`), up to four at a time; only the sprites are then redrawn less often, which is hard to see. The mask is kept until the player's pixel position or the visible objects change (it does not depend on the walking animation or on fractions of a pixel), and the copy and the mask are done in one pass with an inverted mask. Measured in VICE behind the living-room chairs: about 5,700 cycles for a frame that reuses the mask and 15,000 to 17,700 for one that rebuilds it, instead of 19,000 to 20,000 before; behind the couch 4,300 and 8,400 instead of 20,000 to 21,700.
+
+The mask routine (`occlude_at`) has been rewritten for the moving characters since then: it masks the player or a character, works byte by byte with two tables for the double-wide pixels, and first throws out objects that are too far away. A whole pass of the main loop in the living room now ends after at most 279 of 312 raster lines.
+
+## Moving characters
+
+A room can have one character that moves on its own ([#13](https://github.com/Krumelur/CosmoBlue-C64/issues/13)). The first one is the cleaning bot of the waste processing. The script declares it:
+
+```python
+WASTE.character("Vacuumbot", "res://assets/vacuumbot/vacuumbot.png", (18, 27), [(1 + 19 * i, 1) for i in range(8)],
+                ticks=6, own=2, shared=10, blink=10, unless=VACUUMBOT_DISABLED,
+                mode=VACUUMBOT_MODE, goto="BotClosingInOnPlayerMarker")
+
+@WASTE.on_touch
+def _(s):
+    s.die("Game Over: Dust to Dust.", "...")
+```
+
+The name is the node in the scene; it gives the start position. [tools/npcspr.py](../tools/npcspr.py) cuts the frames out of the original's sprite sheet and turns each into 256 bytes: a black outline and a multicolor body, at most 24 pixels wide and 22 to 41 high. They are part of the room block and go to `$A000`. Look at `build/gen/npc_<name>.png` for the result.
+
+**Movement.** The variable given as `mode` says what the character does, and a script changes it like any other variable: 0 wander about, 1 go to the marker `goto` and wait there, 2 hunt the player. As soon as the player moves, 1 becomes 2. The engine sets it back to 0 when the player enters the room. Without `mode` the character stands still and only plays its animation. It walks from cell to cell on the player's grid. There is only one map of arrows, and it belongs to the player while he walks. So only the way to the marker uses a search of its own, while the player stands; a hunting character runs straight at him, slides along walls, and when it is stuck it follows the player's own arrows for some cells. When character and player touch, both stop, an open text is closed and `on_touch` runs.
+
+**Sprites.** All eight hardware sprites are taken: two for the cursor, four for the player, two for the frame around the chosen bar tile. The character uses the last two a second and a third time: they show its upper half, on the line below it (`npc_seam`, an extra raster interrupt) its lower half, and at line 222, below everything that walks (`npc_bar`), they become the frame of the bar tile again. The interrupt at the seam changes the two sprite pointers on exactly that line; when the line would be a badline, the picture is stored one line higher in the sprites. Whoever stands further down is in front: the sprite numbers of player and character are exchanged (`npc_ord`).
+
+The two shared sprite colours are the same for all multicolor sprites. With `shared=10` the second one is light red instead of orange in that room. The engine swaps the two bit pairs in the player's upper half, so that his hair stays orange; only his hands turn light red.
+
+**Things in the way.** `ROOM.visible(obj, when=..., barrier=True)` says that an object also changes the walk area: the build bakes it for both cases, and the cells that differ are part of the patch. The disabled bot stands in the way like this. It works while the player is in the room, too.
+
+**Time.** The main loop draws the player and the character in turns, one per pass, and the new sprite positions are never stored right before the interrupt at line 251, which must find all of them or none. Measured in VICE with `CA65FLAGS="-D FRAMETIME" ./build.sh` (the counters are at `$9F00`, see `frametime` in `main.s`), in raster lines of 312 per frame, music off: bot alone at most 199; bot and player walking 160 to 190, at most 271 in 1,278 passes. The only passes that miss a frame are the path searches after a click, as in every other room.
+
+**Limits:** one character per room, 28 frames, feet not below cell row 42 (it has to end above line 222), no mirrored frames yet.
 
 ## Path finding
 

@@ -206,7 +206,7 @@ HIT = {("Bedroom", "DoorToBathroom"): (153, 140), ("Bedroom", "DoorToLivingRoom"
        ("MainAisleFloor1", "ElevatorButtonUp"): (238, 116), ("MainAisleFloor1", "Elevator"): (264, 137),
        ("PowerCore", "Reactor1"): (60, 75), ("PowerCore", "Reactor2"): (122, 50),
        ("PowerCore", "Reactor3"): (180, 75), ("PowerCore", "Panel"): (250, 107),
-       ("PowerCore", "DoorToMainAisleFloor1"): (106, 137)}
+       ("PowerCore", "DoorToMainAisleFloor1"): (106, 137), ("WasteProcessing", "BotEmergencyOffSwitch"): (162, 38)}
 
 
 def at(room, obj):
@@ -461,6 +461,21 @@ room_change(v, "Aisle1", "DoorToPersonalPod")
 click_obj(v, "PersonalPod", "Chair", use=4, tag="read_magazine")
 print("READ_ABOUT_KINAMO_CHEAT_CODE", v.peek(sym("READ_ABOUT_KINAMO_CHEAT_CODE"))[0], "(1)")
 room_change(v, "PersonalPod", "DoorToAisle1")
+# the bot at work: the trash wakes it up, it kills, Retry
+room_change(v, "Aisle1", "DoorToWasteProcessing")
+click_obj(v, "WasteProcessing", "BotEmergencyOffSwitch", double=True, tag="bot_switch")
+click_obj(v, "WasteProcessing", "TrashWithRubberBall", double=True, tag="bot_interested")
+print("VACUUMBOT_MODE", v.peek(sym("VACUUMBOT_MODE"))[0], "(1)")
+v.wait(2.5)
+click_obj(v, "WasteProcessing", "TrashWithRubberBall", double=True, tag="bot_waits")
+v.poke(sym("VACUUMBOT_MODE"), 2)                                         # it hunts, he stands
+v.wait(5)
+shot(v, "bot_kills")
+v.click(84, 139)                                                         # Retry
+v.wait(3)
+finish_text(v)
+print("VACUUMBOT_MODE", v.peek(sym("VACUUMBOT_MODE"))[0], "(0)")
+room_change(v, "WasteProcessing", "DoorToAisle1")
 room_change(v, "Aisle1", "DoorToMainAisleFloor1")
 room_change(v, "MainAisleFloor1", "DoorToControlRoom")
 click_obj(v, "ControlRoom", "WasteProcessingMainframe", tag="bot_running")
@@ -477,4 +492,13 @@ for code, bot in (("DOWNDOWN", 0), ("UPUPDOWN", 1)):
     print("VACUUMBOT_DISABLED", v.peek(sym("VACUUMBOT_DISABLED"))[0], f"({bot})")
 click_obj(v, "ControlRoom", "WasteProcessingMainframeOff", tag="bot_disabled")
 click_obj(v, "ControlRoom", "ControlTerminal", double=True, tag="terminal_done")
+room_change(v, "ControlRoom", "DoorToMainAisleFloor1")
+room_change(v, "MainAisleFloor1", "DoorToAisle1")
+room_change(v, "Aisle1", "DoorToWasteProcessing")
+shot(v, "bot_off")
+click_obj(v, "WasteProcessing", "BotEmergencyOffSwitch", double=True, tag="bot_switch_off")
+click_obj(v, "WasteProcessing", "TrashWithRubberBall", double=True, tag="ball")
+print("FOUND_RUBBER_BALL", v.peek(sym("FOUND_RUBBER_BALL"))[0], "(1)")
+inv(v)
+click_obj(v, "WasteProcessing", "TrashWithRubberBall", double=True, tag="no_more")
 v.quit()

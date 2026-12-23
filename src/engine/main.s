@@ -13,7 +13,7 @@
 ;          $4000 ROOMBUF: resident part of the current room (up to ROOMEND, $5800)
 ;          $5800 walk map (46 rows x 41)        VIC bank 3:
 ;          $6000 BFS queue (256-entry ring)     $C000 bitmap colour screen
-;          $6200 mask rows                      $C400 text screen (bar rows 22-24)
+;          $6200 record of the character        $C400 text screen (bar rows 22-24)
 ;          $6280 object table (current room)    $C800 charset (copy of ROM set 2)
 ;          $6560 icon bar colours, $6600 inv.   $CC00 sprites (slots 48..63)
 ;          $6680 text buffer, $6880 text source $E000 bitmap
@@ -23,7 +23,9 @@
 ;          $7A00 sound effect player and the effects played last (#71, src/sfx/), copied there at
 ;          boot and after every mini-game (a mini-game without MG_SFX may use it)
 ;          $8000 PLRSPR: player sprite frames (5 KB, #7), loaded with the next room
-;          after a mini-game; $9400-$BBFF free (10 KB); $BC00 SNAP: the state on
+;          after a mini-game; $9400 masks and tables, $9700 engine code for the main loop
+;          only (HICODE, loaded with the player frames), $A000-$BBFF frames of the room's
+;          moving character (#13, npc.inc); $BC00 SNAP: the state on
 ;          entering the room, for Retry after a death (#11). While flash_read runs,
 ;          $8000-$BFFF is the cartridge, so nothing the IRQ uses may live there.
 ;          $4000-$61FF is the scratch buffer for the packed pictures on a room change.
@@ -50,7 +52,7 @@ WALKMAP  = $5800
 MAPW     = 41
 QLO      = $6000            ; BFS queue: ring of 256 cell addresses (lo, hi)
 QHI      = $6100
-MASKROWS = $6200            ; 126 bytes
+NREC     = $6200            ; record of the room's moving character (#13, npc.inc)
 OBJTAB   = $6280            ; 23 fields x 32 objects
 ICONCOL  = $6560            ; 3 x 40 colour RAM bytes of the icon bar
 INV      = $6600
@@ -60,6 +62,14 @@ NAMEBUF  = $6980            ; 128: object name copied from the cartridge
 COLBUF   = $6A00            ; 1000
 SCRATCH  = $4000            ; packed pictures during a room change (up to $6200)
 SCRATCH_END = $6200
+; $9400-$BBFF: only the main loop may use it (see flash_read). Filled on every room change
+MASKROWS = $9400            ; player's mask (126 bytes), then the character's (NMASK)
+NMASK    = MASKROWS+126
+EXPHI    = $9500            ; mask byte -> its 4 left / 4 right pixels as pixel pairs, inverted
+EXPLO    = $9600
+HICODE_AT = $9700           ; engine code that only the main loop runs (segment HICODE), its own
+                            ; block, copied there together with PLRSPR
+NPCFR    = $A000            ; frames of the room's character, 256 bytes each, up to $BBFF
 PLRSPR   = $8000            ; player sprite frames, 256 bytes each (page aligned). Only the
                             ; main loop reads them, never the IRQ (see flash_read)
 SNAP     = $BC00            ; 1 KB: game state on entering the room (state_save, #11). Only the
@@ -109,6 +119,7 @@ EV_ARRIVE   = 2
 EV_INSPECT  = 3
 EV_INTERACT = 4
 EV_USE      = 5
+EV_TOUCH    = 6              ; the character has touched the player (#13)
 
 TEXTCOL   = 1
 TEXTROWS  = 2               ; text window rows of a message (#76); the status line has 1;
@@ -269,6 +280,37 @@ stopprev = $dc              ; ... is held down
 DLG_DEATH = 1
 DLG_QUIT = 2
 KEEP_POS = $ff              ; load_room: marker number for "same room, player stays"
+;   moving character (#13, npc.inc): in the zero page what outlives a dialog in the room
+npc_on = $dd                ; 1: there is one
+npc_x  = $de                ; feet: multicolor x, y, with fractions
+npc_xf = $df
+npc_y  = $e0
+npc_yf = $e1
+npc_wx = $e2                ; middle of the cell it walks to
+npc_wy = $e3
+npc_gx = $e4                ; that cell
+npc_gy = $e5
+npc_tx = $e6                ; wandering: target cell
+npc_ty = $e7
+npc_vy = $e8                ; y step (1/256 lines)
+npc_mov = $e9               ; on the way to npc_wx, npc_wy
+npc_md = $ea                ; mode it is in (follows the variable N_MODE)
+npc_det = $eb               ; hunting: cells left to follow the arrows, next number of them
+npc_dl = $ec
+npc_fr = $ed                ; animation frame, screen frames left
+npc_ft = $ee
+npc_dirty = $ef
+npc_hit = $f0               ; 1: has touched the player, 2: and on_touch has run
+npc_wait = $f1
+npc_px = $f2                ; GOTO: where the player stood
+npc_py = $f3
+fq0 = $f4
+fq1 = $f6
+oc_x = $f8                  ; occlude_at: whom to mask (x, sort y), lines, place in MASKROWS
+oc_y = $f9
+oc_h = $fa
+oc_o = mc_lo
+oc_b = mc_hi
 MORECHR = $1f               ; screen code of the "more follows" triangle (never in a text)
 pend_mg = $d5               ; mini-game to start next (#28), $ff none; pend_marker: where after it
 
@@ -432,7 +474,15 @@ irq_body:
         lda $d019
         sta $d019
         lda irqstate
-        bne @bottom
+        beq @wend
+        cmp #2
+        bcc @bottom
+        bne @bar
+        jsr npc_seam            ; #13
+        jmp @done
+@bar:   jsr npc_bar
+        jmp @done
+@wend:
         ; End of the text window (#83). The first line below it (wend+1) is a
         ; badline: from cycle 12 the VIC stops the CPU at its next read. So the
         ; three writes must all land in the horizontal border between line wend
@@ -457,15 +507,16 @@ irq_body:
         sta $d011
         stx $d018
         sty $d016
-        lda #1
-        sta irqstate
-        lda #251
-        sta $d012
+        jsr npc_after           ; next: line 251, or the character's seam
         jmp @done
 @bottom:
         jsr MUS_TICK            ; the music (#72), if it plays
         jsr SFX_TICK            ; the sound effect (#71), if one plays
-        ldx #0
+        lda npc_on
+        beq @plain
+        jsr npc_irq             ; a room with a moving character (#13)
+        jmp @count
+@plain: ldx #0
         ldy #0
 @sl:    lda sx_lo,x
         sta $d000,y
@@ -485,7 +536,7 @@ irq_body:
         lda spr_en
         ora hl_en
         sta $d015
-        inc fctr
+@count: inc fctr
         lda topwin
         beq @bm
         asl
@@ -514,8 +565,7 @@ irq_body:
         sta $d018
         lda #$18
         sta $d016
-        lda #251
-        sta $d012
+        jsr npc_after
 @done:
         pla
         tay
@@ -527,6 +577,13 @@ nmi:    rti
 mainloop:                       ; one event per pass, so a kept click comes next
         jsr frame
         jsr update_ui
+        lda npc_hit             ; the character has touched the player (#13)
+        cmp #1
+        bne :+
+        jsr npc_touch
+        jsr check_pending
+        jmp mainloop
+:
         lda fire_edge
         ora click_pend
         beq @nofire
@@ -582,6 +639,9 @@ waitframe:
 ; (#75). Only the sprites are then redrawn less often.
 MAXCATCH = 4
 frame:
+.ifdef FRAMETIME
+        jsr frametime
+.endif
 @w:     lda fctr
         cmp lastf
         beq @w
@@ -600,10 +660,57 @@ frame:
         dec dbl_timer
 :       jsr move_cursor
         jsr walk_update
-        dec nfr
+        lda npc_on
+        beq :+
+        jsr npc_update
+:       dec nfr
         bne @f
-        jsr compose_player
+        lda npc_on              ; two to draw: one per pass, in turns, so that no pass
+        beq @pl                 ; takes longer than a frame
+        lda npc_dirty
+        beq @pl
+        lda spr_dirty
+        beq @npc
+        lda npc_turn
+        eor #1
+        sta npc_turn
+        bne @pl
+@npc:   jsr npc_compose
         jmp cursor_sprite
+@pl:    jsr compose_player
+        jmp cursor_sprite
+
+.ifdef FRAMETIME                ; CA65FLAGS="-D FRAMETIME" (docs/ENGINE.md): at $9f00 passes
+FT = $9f00                      ; that were done in time and too late (16 bits each), at
+frametime:                      ; $9f10 how many ended n*4 lines after line 251 (up to 255)
+        lda fctr
+        cmp lastf
+        beq @ok
+        inc FT+2
+        bne :+
+        inc FT+3
+:       rts
+@ok:    inc FT
+        bne :+
+        inc FT+1
+:       lda $d012
+        ldx $d011
+        bmi @hi
+        cmp #251
+        bcs @hi
+        lsr
+        lsr
+        adc #15
+        bne @c
+@hi:    sbc #250                ; lines 251-311 ($fb-$ff, $00-$37)
+        lsr
+        lsr
+@c:     tax
+        inc FT+16,x
+        bne :+
+        dec FT+16,x
+:       rts
+.endif
 
 read_joy:
         lda #$ff                ; no keyboard column selected -> both ports read clean
@@ -946,13 +1053,24 @@ highlight:
         bne @f
 @fi:    iny
 @pos:   lda hl_x,y
-        sta $d00c
-        sta $d00e
+        sta hl_sx
         lda #0
         cpy #10
         bcc :+
         lda #%11000000
 :       sta hl_msb
+        ldx #%11000000
+        lda npc_on              ; with a character in the room npc_bar sets the sprites
+        bne @set
+        jsr hl_regs
+@set:   stx hl_en
+        rts
+
+; Sprites 6/7 to the place in hl_sx (changes A only)
+hl_regs:
+        lda hl_sx
+        sta $d00c
+        sta $d00e
         lda #50+176
         sta $d00d
         lda #50+176+3
@@ -963,9 +1081,9 @@ highlight:
         lda #HLSPR+1
         sta SCRBM+$3ff
         sta SCRTX+$3ff
-        ldx #%11000000
-@set:   stx hl_en
         rts
+hl_sx:  .byte 0
+npc_turn: .byte 0               ; frame: whose turn it is
 
 ; A = rows of the top text window (0 = none), X = text colour
 set_topwin:
@@ -1367,8 +1485,6 @@ object_at:
         ldx #0
 @l:     cpx nobj
         beq @done
-        jsr obj_visible
-        beq @n
         lda O_MASKH,x
         beq @n
         lda hx
@@ -1385,6 +1501,8 @@ object_at:
         cmp O_MH,x
         bcs @n
         sta t1
+        jsr obj_visible         ; (after the cheap tests)
+        beq @n
         lda O_HITL,x
         sta ptr2
         lda O_HITH,x
@@ -1507,7 +1625,11 @@ walk_to:
         ldx t0
         ldy t1
         jsr cell_addr
-        jsr bfs
+        lda npc_md              ; a character that uses the way map has to search again (#13)
+        cmp #NPC_GOTO
+        bne :+
+        sta npc_det
+:       jsr bfs
         bcs @fail
         lda px
         lsr
@@ -1791,52 +1913,56 @@ compose_player:
         dey
         cpy #191
         bne @m3
-@done:  ldx backset
-        lda set_slot,x
-        sta sptr+4
-        clc
-        adc #1
-        sta sptr+5
-        adc #1
-        sta sptr+2
-        adc #1
-        sta sptr+3
-        txa
-        eor #1
-        sta backset
-        ; X = 2*px + 12
+@done:  ; X = 2*px + 12
         lda px
         asl
         sta u0
         lda #0
         rol
-        sta u1
+        tay
         lda u0
         clc
         adc #12
         sta u0
-        lda u1
-        adc #0
-        sta u1
+        bcc :+
+        iny
+:       sty u1
+        lda py
+        clc
+        adc #12
+        sta u2
+        ldx backset
+        ldy set_slot,x
+        txa
+        eor #1
+        sta backset
+        jsr npc_order           ; X = 0/2, only used with a character
+        stx npc_ord
+        sty sptr+4
+        iny
+        sty sptr+5
+        iny
+        sty sptr+2
+        iny
+        sty sptr+3
         lda u0
         sta sx_lo+2
         sta sx_lo+3
         sta sx_lo+4
         sta sx_lo+5
+        lda u2
+        sta sy+2
+        sta sy+4
+        clc
+        adc #21
+        sta sy+3
+        sta sy+5
         lda sx_msb
         and #%000011
         ldx u1
         beq :+
         ora #%111100
 :       sta sx_msb
-        lda py
-        clc
-        adc #12
-        sta sy+2
-        sta sy+4
-        adc #21
-        sta sy+3
-        sta sy+5
         rts
 
 ; mask the sprite set at fp1 with all objects in front of the player
@@ -1855,38 +1981,62 @@ occlude:
         rts
 @new:   lda px
         sta mkey_x
+        sta oc_x
         lda py
         sta mkey_y
-        lda #1
-        sta mkey_ok
-        ldx #125
-        lda #$ff
-@clr:   sta MASKROWS,x
-        dex
-        bpl @clr
-        lda #0
-        sta anym
-        lda py
+        sta oc_y
         sec
         sbc #39
         sta stop
-        ldx #0
-@obj:   cpx nobj
-        bne @o1
-        jmp @apply
-@o1:    stx oi
-        jsr obj_visible
-        bne @o2
-        jmp @next
-@o2:    lda O_MASKH,x
-        bne @o3
-        jmp @next
-@o3:    lda O_SORTY,x
-        cmp py
-        beq @nx1
-        bcs @o4
-@nx1:   jmp @next
-@o4:    ; vertical overlap: ys0 = max(stop, oy), ye1 = min(stop+42, oy+h)
+        lda #42
+        sta oc_h
+        lda #0
+        sta oc_o
+        lda #1
+        sta mkey_ok
+        jmp occlude_at
+
+.segment "HICODE"
+; Mask of a sprite pair 24 pixels wide: oc_x = its middle (MC), stop = its first line, oc_h =
+; lines, cut by the objects whose sort y is greater than oc_y -> MASKROWS+oc_o, 3 bytes
+; per line, inverted (0 = hidden); anym = 1 if anything is hidden.
+occlude_at:
+        lda oc_h
+        asl
+        adc oc_h
+        tay
+        ldx oc_o
+        lda #$ff
+@clr:   sta MASKROWS,x
+        inx
+        dey
+        bne @clr
+        sty anym
+        lda stop
+        clc
+        adc oc_h
+        sta oc_b
+        ldx nobj
+oc_obj:   dex                     ; the cheap tests first, most objects fail one of them
+        bpl @o1
+        rts
+@o1:    lda oc_y
+        cmp O_SORTY,x
+        bcs oc_obj
+        lda O_MASKH,x
+        beq oc_obj
+        lda oc_x                ; left edge of the object >= right edge of the sprite?
+        clc
+        adc #5
+        cmp O_MX,x
+        bcc oc_obj
+        lda O_MX,x              ; right edge of the object <= left edge?
+        clc
+        adc O_MW,x
+        adc #6
+        sbc oc_x                ; (C = 0: one less) ox + w + 6 - oc_x - 1 >= 0?
+        bcc oc_obj
+        ; vertical overlap: ys0 = max(stop, oy), ye1 = min(stop+h, oy+h)
         lda O_MY,x
         cmp stop
         bcs :+
@@ -1895,157 +2045,187 @@ occlude:
         lda O_MY,x
         clc
         adc O_MH,x
-        sta u0
-        lda stop
-        clc
-        adc #42
-        cmp u0
+        cmp oc_b
         bcc :+
-        lda u0
+        lda oc_b
 :       sta ye1
         lda ys0
         cmp ye1
-        bcc @o5
-        jmp @next
-@o5:    ; c = (px - 6) - ox
-        lda px
+        bcs oc_obj
+        jsr obj_visible
+        beq oc_obj
+        stx oi
+        lda #1
+        sta anym
+        ; first column of the sprite in the object: (oc_x - 6) - ox = 8 * mk + msh
+        lda oc_x
+        clc
+        adc #10                 ; + 16, so that it is positive
         sec
         sbc O_MX,x
-        sta mc_lo
-        lda #0
-        sbc #0
-        sta mc_hi
-        lda mc_lo
-        sec
-        sbc #6
-        sta mc_lo
-        lda mc_hi
-        sbc #0
-        sta mc_hi
-        bpl @cpos
-        cmp #$ff
-        bne @nx2
-        lda mc_lo
-        cmp #$f5
-        bcs @hok
-@nx2:   jmp @next
-@cpos:  bne @nx2
-        lda mc_lo
-        cmp O_MW,x
-        bcs @nx2
-@hok:   lda #1
-        sta anym
-        lda mc_lo
+        tay
         and #7
         sta msh
-        lda mc_lo
-        sta u0
-        lda mc_hi
-        sta u1
-        ldy #3
-@sh:    lda u1
-        cmp #$80
-        ror u1
-        ror u0
-        dey
-        bne @sh
-        lda u0
-        sta mk
+        tya
+        lsr
+        lsr
+        lsr
+        sec
+        sbc #2
+        sta oc_col+1            ; the code below is set for this object: a column outside
+        tay                     ; its mask is read as LDA #0
         lda O_RB,x
         sta orb
+.macro  oc_read at
+        .local @no, @s
+        cpy orb
+        bcs @no
+        lda #$b1                ; LDA (mrow),Y
+        sta at
+        lda #mrow
+        bcc @s
+@no:    lda #$a9                ; LDA #0
+        sta at
+        lda #0
+@s:     sta at+1
+        iny
+.endmacro
+        oc_read oc_rd0
+        oc_read oc_rd1
+        oc_read oc_rd2
+        ldy msh
+        lda oc_shlo,y
+        sta oc_jmp+1
+        lda oc_shhi,y
+        sta oc_jmp+2
+        lda oc_shlo+8,y         ; (5-7: how far to the right)
+        sta oc_jmr+1
+        lda oc_shhi+8,y
+        sta oc_jmr+2
         ; mrow = mask + (ys0 - oy) * rb
-        lda O_MASKL,x
-        sta mrow
-        lda O_MASKH,x
-        sta mrow+1
         lda ys0
         sec
         sbc O_MY,x
-        tay
-        beq @m0
-@mul:   lda mrow
+        sta u0
+        lda #0
+        sta mrow+1
+        ldy #8
+@mul:   asl
+        rol mrow+1
+        asl u0
+        bcc :+
         clc
         adc orb
-        sta mrow
         bcc :+
         inc mrow+1
 :       dey
         bne @mul
-@m0:    ; mri = (ys0 - stop) * 3
+        clc
+        adc O_MASKL,x
+        sta mrow
+        lda mrow+1
+        adc O_MASKH,x
+        sta mrow+1
+        ; mri = first byte in MASKROWS, ye1 = number of lines
         lda ys0
         sec
         sbc stop
         sta u0
         asl
         adc u0
+        adc oc_o
         sta mri
-@row:   lda mk
-        sta u2
-        ldx #0
-@fb:    lda u2
-        bmi @zero
-        cmp orb
-        bcs @zero
-        tay
-        lda (mrow),y
-        jmp @st
-@zero:  lda #0
-@st:    sta mb0,x
-        inc u2
-        inx
-        cpx #3
-        bne @fb
-        ldy msh
-        beq @ns
-@shl:   asl mb2
-        rol mb1
+        lda ye1
+        sec
+        sbc ys0
+        sta ye1
+        ; one line: 12 mask bits from bit msh of the three bytes on -> X, mb2
+oc_row:
+oc_col: ldy #0
+oc_rd0: lda (mrow),y
+        sta mb0
+        iny
+oc_rd1: lda (mrow),y
+oc_jmp: jmp oc_s0
+oc_s4:  asl                     ; msh 0-4: two bytes, to the left
         rol mb0
-        dey
-        bne @shl
-@ns:    ldy mri
-        lda mb0
-        lsr
-        lsr
-        lsr
-        lsr
-        tax
-        lda expandinv,x
+oc_s3:  asl
+        rol mb0
+oc_s2:  asl
+        rol mb0
+oc_s1:  asl
+        rol mb0
+oc_s0:  sta mb2
+        ldx mb0
+oc_put: ldy mri
+        lda EXPHI,x
         and MASKROWS,y
         sta MASKROWS,y
-        lda mb0
-        and #$0f
-        tax
-        lda expandinv,x
+        lda EXPLO,x
         and MASKROWS+1,y
         sta MASKROWS+1,y
-        lda mb1
-        lsr
-        lsr
-        lsr
-        lsr
-        tax
-        lda expandinv,x
+        ldx mb2
+        lda EXPHI,x
         and MASKROWS+2,y
         sta MASKROWS+2,y
-        lda mri
-        clc
-        adc #3
-        sta mri
+        iny
+        iny
+        iny
+        sty mri
         lda mrow
         clc
         adc orb
         sta mrow
         bcc :+
         inc mrow+1
-:       inc ys0
-        lda ys0
-        cmp ye1
-        bne @row
-@next:  ldx oi
-        inx
-        jmp @obj
-@apply: rts
+:       dec ye1
+        bne oc_row
+        ldx oi
+        jmp oc_obj
+oc_r:   sta mb1                 ; msh 5-7: three bytes, to the right by 8 - msh
+        iny
+oc_rd2: lda (mrow),y
+oc_jmr: jmp oc_r1
+oc_r3:  lsr mb0
+        ror mb1
+        ror
+oc_r2:  lsr mb0
+        ror mb1
+        ror
+oc_r1:  lsr mb0
+        ror mb1
+        ror
+        sta mb2
+        ldx mb1
+        jmp oc_put
+oc_shlo: .byte <oc_s0, <oc_s1, <oc_s2, <oc_s3, <oc_s4, <oc_r, <oc_r, <oc_r
+        .byte 0, 0, 0, 0, 0, <oc_r3, <oc_r2, <oc_r1
+oc_shhi: .byte >oc_s0, >oc_s1, >oc_s2, >oc_s3, >oc_s4, >oc_r, >oc_r, >oc_r
+        .byte 0, 0, 0, 0, 0, >oc_r3, >oc_r2, >oc_r1
 
+; The tables EXPHI/EXPLO (load_room: a mini-game may have used that RAM)
+exp_init:
+        ldy #0
+@l:     tya
+        and #$0f
+        tax
+        lda expandinv,x
+        sta EXPLO,y
+        tya
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        lda expandinv,x
+        sta EXPHI,y
+        iny
+        bne @l
+        rts
+
+.include "npc.inc"
+
+.segment "CODE"
 ; =====================================================================================
 ; rooms
 ; =====================================================================================
@@ -2071,6 +2251,8 @@ load_room:
         lda player_ok           ; first room, or a mini-game ran: the player frames again
         bne :+
         jsr player_load
+        lda #10                 ; as they come from the cartridge (player_swap)
+        sta body_top
 :       lda t7
         cmp #KEEP_POS
         beq :+
@@ -2151,6 +2333,8 @@ load_room:
         lda RD_RESLEN+1
         sta fl_len+1
         jsr flash_read
+        jsr exp_init
+        jsr npc_load            ; its moving character (#13)
         ; objects -> OBJTAB
         lda RD_NOBJ
         sta nobj
@@ -2277,7 +2461,10 @@ load_room:
         lda #1
         sta spr_dirty
         jsr compose_player
-        inc room_dark           ; 0 -> 1: the ENTER event runs before the room is shown
+        lda npc_on
+        beq :+
+        jsr npc_compose
+:       inc room_dark           ; 0 -> 1: the ENTER event runs before the room is shown
         lda t7
         cmp #KEEP_POS
         beq show_room
@@ -2429,6 +2616,7 @@ text_in_ram:
 patches_update:
         ldy #0                  ; visibility may have changed: rebuild the mask
         sty mkey_ok
+        sty nkey_ok
         sta c_lo
         stx c_hi
         lda RD_PATCH
@@ -2481,6 +2669,7 @@ patches_update:
         bne @p
 @end:   lda #1
         sta spr_dirty
+        sta npc_dirty
         rts
 
 ; ptr1 = patch, A = 0 (variant) / 10 (base state)
@@ -2494,7 +2683,7 @@ apply_patch:
         inc ptr1+1
 :       lda t3
         bne @cell
-        rts
+        jmp @walk
 @cell:  ldy #0
         lda (ptr1),y
         sta t1
@@ -2580,9 +2769,43 @@ apply_patch:
         bcc :+
         inc ptr1+1
 :       dec t3
-        beq :+
+        beq @walk
         jmp @cell
-:       rts
+        ; walk map: the cells the change blocks, then those it opens (the other way round
+        ; when the base state comes back)
+@walk:  lda #$ff
+        ldx t4
+        beq :+
+        lda #0
+:       jsr @cells
+        eor #$ff
+@cells: sta t5
+        ldy #0
+        lda (ptr1),y
+        tax
+        inc ptr1
+        bne @c1
+        inc ptr1+1
+@c1:    dex
+        bmi @cr
+        ldy #0
+        lda (ptr1),y
+        sta ptr2
+        iny
+        lda (ptr1),y
+        sta ptr2+1
+        dey
+        lda t5
+        sta (ptr2),y
+        lda ptr1
+        clc
+        adc #2
+        sta ptr1
+        bcc @c1
+        inc ptr1+1
+        bne @c1
+@cr:    lda t5
+        rts
 t5x:    .byte 0
 t6x:    .byte 0
 
@@ -3032,9 +3255,14 @@ skip_spaces:
 ; double click (kept, on any page); on the last page a click on the object the text
 ; belongs to only closes it.
 wait_fire:
-@w:     jsr frame
-        lda fire_edge
-        beq @w
+:       jsr frame
+        lda npc_hit             ; the moving character has touched the player (#13): no more
+        cmp #1                  ; texts, the main loop does the rest
+        bne @w
+        sta txt_skip
+        rts
+@w:     lda fire_edge
+        beq :-
         lda topwin              ; a click on the text window only turns the page / closes it
         asl
         asl
@@ -3381,6 +3609,9 @@ mg_sfx: ldx #1                  ; A = effect (#71); from now on MG_WAITFRAME pla
 player_load:
         ldx #player_dir-sfx_dir
         ldy #>PLRSPR
+        jsr load_block
+        ldx #hi_dir-sfx_dir     ; and the engine code above them
+        ldy #>HICODE_AT
         jsr load_block
         inc player_ok           ; 0 -> 1
         rts
@@ -4171,6 +4402,7 @@ mg_dir:  .res NUM_MINIGAMES*2, 0 ; the same per mini-game (#28)
 sfx_dir: .res 4, 0              ; the sound effect block (#71): bank, page, length
 player_dir: .res 4, 0           ; the player sprite frames (#7): the same
 fx_dir:  .res 4, 0              ; the byte code of all sound effects (#71): the same
+hi_dir:  .res 4, 0              ; the engine code at HICODE_AT: the same
 fx_ent:  .res 4, 0              ; sfx_fetch: offsets of the effect and of the next one,
 fx_rb:   .res 2, 0              ;    rb_bank/rb_page meanwhile,
 fx_num:  .byte 0                ;    the effect

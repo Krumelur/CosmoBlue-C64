@@ -28,4 +28,11 @@ The puzzle of the power core (`scenes/rooms/SpaceStationFloor1/power_core/`, #35
 
 The asteroid flight (`scenes/rooms/SpaceFlight/`, #30) changes nothing in the scene: `tools/spaceflight_gfx.py` converts `assets/asteroids/*.png` and `object_shuttle_top_view.png` for the C64 (asteroids with double-wide pixels; the road's edges on the character grid, 5 pixels further left and 2 further right; the black lines inside the shuttle red). The positions of the asteroids were converted once into `src/minigames/spaceflight.tune`; the last nine come earlier there, because the original's end is mostly empty road.
 
+The cleaning bot (`scenes/rooms/SpaceStationFloor1/waste_processing/`, #34) changes nothing in the scene; `tools/npcspr.py` converts `assets/vacuumbot/vacuumbot.png`. What differs from the original:
+
+- The hunt begins when the player moves, not with any click in the room. So the line "Maybe I'll leave it alone. That robot's giving off some serious 'stay back' vibes." can really be read; in the original the click for it already starts the hunt.
+- The white light of its eye is light red, the grey specks of dust are left out, and the player's hands are light red in this room (sprite colours).
+- The running vacuum cleaner makes no sound.
+- Four piles that nobody can see separately are only part of the picture (`decoration`), and a space before the name "miscellaneous trash" is dropped.
+
 Object graphics that differ on purpose are in `art/objects/fixed/`: `object_small_round_table.png` has a white top instead of the blue one, because in the bathroom it looked like the blue towel was still there.

@@ -4,7 +4,8 @@ Translated from Godot/scenes/rooms/SpaceStationFloor1/hangar/hangar.gd.
 The other rooms of this floor follow the hangar. The first puzzle is complete: the clone in the
 personal pod (#37), the power core (#35) and the elevator (#33). So is the second one: the
 magazine from the recreation room (station2.py, #43) is read in the pod, and its code disables
-the cleaning bot at the terminal of the control room (#38, #39). In the other rooms (#106) every
+the cleaning bot at the terminal of the control room (#38, #39). The waste processing with the
+moving bot and the rubber ball is complete too (#34, #13). In the other rooms (#106) every
 place where the original needs more than a picture and a text is still marked
 "# LOGIC: <file.gd:line>, <what>"; the floors 2 and 3 are in station2.py and station3.py. How
 they are written:
@@ -24,7 +25,8 @@ C64 simplifications:
 from cbscript import room, item, save_point, option, minigame, all_, any_
 from state import (HAS_BELONGINGS, HAS_CLONED_CHUCK, REACTOR1_ACTIVE, REACTOR3_ACTIVE,
                    POWER_CORE_FIXED, POWER_CODE_SHOWN, READ_ABOUT_KINAMO_CHEAT_CODE,
-                   VACUUMBOT_CODE_STATUS, VACUUMBOT_DISABLED, KINAMO_MAINFRAME_STATUS)
+                   VACUUMBOT_CODE_STATUS, VACUUMBOT_DISABLED, VACUUMBOT_MODE, KINAMO_MAINFRAME_STATUS,
+                   FOUND_RUBBER_BALL)
 from home import MUG
 from bedroom import CHUCK, BADGE
 from bathroom import TOWEL
@@ -85,27 +87,68 @@ AISLE1 = room("Aisle1", "res://scenes/rooms/SpaceStationFloor1/aisle_l2_1/aisle_
 
 # ---------------------------------------------------------------- waste processing -----
 WASTE = room("WasteProcessing", "res://scenes/rooms/SpaceStationFloor1/waste_processing/wasteprocessing.tscn")
-# LOGIC: wasteprocessing.gd:12-26,77-89, the cleaning bot: it walks around, closes in after the
-#        trash is touched, follows the player and kills him; VACUUMBOT_DISABLED shows
-#        VacuumBotDisabled instead. Here it is only part of the picture (the build does not
-#        export it as an object).
-# LOGIC: wasteprocessing.gd:47-51, BotEmergencyOffSwitch: click and text, depends on the bot
-# LOGIC: wasteprocessing.gd:53-66, TrashWithRubberBall: interact (bot reaction, RubberBall)
 # Four piles that cannot be seen anyway (under another one or behind the bar) are only part of
 # the picture: with them the room would have more than 32 objects.
 WASTE.decoration("Trash2", "Trash23", "Trash24", "Trash25")
+WASTE.decoration("BotIdlingMarker")                 # no place to walk to
+
+# Not in the scene (is_in_scene = false): it is in the trash.
+RUBBER_BALL = item("RubberBall", "icon_rubber_ball", WASTE)
+
+# The cleaning bot (#13, vacuumbot.gd): it wanders about; once the trash is touched it comes to
+# the marker, and as soon as the player moves it hunts him. Eight frames, 8 per second. The white
+# light of its eye is light red here. Once disabled it is an ordinary object standing in the way.
+WASTE.character("Vacuumbot", "res://assets/vacuumbot/vacuumbot.png", (18, 27), [(1 + 19 * i, 1) for i in range(8)],
+                ticks=6, own=2, shared=10, blink=10, unless=VACUUMBOT_DISABLED,
+                mode=VACUUMBOT_MODE, goto="BotClosingInOnPlayerMarker")
+WASTE.visible("VacuumBotDisabled", when=VACUUMBOT_DISABLED, barrier=True)
 
 
 @WASTE.on_enter
-def _(s):
-    # LOGIC: wasteprocessing.gd:28-31, the introduction only while the bot is cleaning
-    s.intro("What's with the cleaning bot? Looks like it\u2019s completely lost its marbles. Something\u2019s not right here. Either it\u2019s malfunctioning, or it\u2019s got a vendetta against trash.")
+def _(s):                                           # wasteprocessing.gd:28-31
+    with s.if_not(VACUUMBOT_DISABLED):
+        s.intro("What's with the cleaning bot? Looks like it\u2019s completely lost its marbles. Something\u2019s not right here. Either it\u2019s malfunctioning, or it\u2019s got a vendetta against trash.")
+
+
+@WASTE.on_touch
+def _(s):                                           # wasteprocessing.gd:77-80
+    s.die("Game Over: Dust to Dust.",
+          "As the Kinamo VacuBot 3000 vigorously sucks your brain through your nose, you can\u2019t help but admire that it not only kills 99.9% of dust but also any organic material. Maybe next time you better stay out of its way? Retry or give up?")
+
+
+@WASTE.on_interact("BotEmergencyOffSwitch")
+def _(s):                                           # wasteprocessing.gd:47-51
+    with s.if_(VACUUMBOT_DISABLED):
+        s.say("The bot is already disabled.")
+        s.end()
+    s.sfx("CLICK")
+    s.say("Click...nothing. Maybe I can find a different way to disable this crazy bot.")
 
 
 @WASTE.on_inspect("TrashWithRubberBall")
-def _(s):
-    # LOGIC: wasteprocessing.gd:37-40, another text once FOUND_RUBBER_BALL
+def _(s):                                           # wasteprocessing.gd:35-40
+    with s.if_(FOUND_RUBBER_BALL):
+        s.say("Nothing else I need.")
+        s.end()
     s.say("Hmm...there\u2019s something round and kinda elastic in here. No clue what it is, but hey, maybe it\u2019ll be useful?")
+
+
+@WASTE.on_interact("TrashWithRubberBall")
+def _(s):                                           # wasteprocessing.gd:53-66
+    with s.if_(VACUUMBOT_DISABLED):
+        with s.if_(FOUND_RUBBER_BALL):
+            s.say("I don't want to dig in there more than needed.")
+            s.end()
+        s.say("There's an old ball in this trash bag. It's made of thick rubber.")
+        s.pickup(RUBBER_BALL.name)                  # a full bar ends the script here
+        s.set(FOUND_RUBBER_BALL)
+        s.end()
+    with s.if_(VACUUMBOT_MODE == "CLEANING"):
+        s.let(VACUUMBOT_MODE, "CLOSING_IN_ON_PLAYER")
+        s.say("Uh-oh...is it just me, or does this bot look a little too interested in me suddenly? Guess it doesn\u2019t like me taking its precious junk.")
+        s.end()
+    with s.if_(VACUUMBOT_MODE == "CLOSING_IN_ON_PLAYER"):
+        s.say("Maybe I\u2019ll leave it alone. That robot\u2019s giving off some serious \u2018stay back\u2019 vibes.")
 
 
 # ---------------------------------------------------------------- unfinished room ------
@@ -189,13 +232,15 @@ AISLE_F1.visible("ElevatorFixed", when=POWER_CORE_FIXED)
 AISLE_F1.visible("ElevatorStuck", unless=POWER_CORE_FIXED)
 
 # The power is back (#10). Every player has the same things here: mug, badge and towel in the
-# bar, both Chucks in the reactors. Option 1: the control room does not need the elevator, so
-# who knows the code can disable the cleaning bot before (docs/GAME_STATE.md).
+# bar, both Chucks in the reactors. Options: the control room does not need the elevator, so
+# who knows the code can disable the cleaning bot before (1) and take the rubber ball out of the
+# trash (2, docs/GAME_STATE.md).
 POWER_RESTORED = save_point(3, "Power restored", AISLE_F1, "MarkerDoorToPowerCore",
                             flags=[HAS_BELONGINGS, HAS_CLONED_CHUCK, REACTOR1_ACTIVE,
                                    REACTOR3_ACTIVE, POWER_CORE_FIXED, POWER_CODE_SHOWN],
                             items=[MUG, BADGE, TOWEL], gone=[CHUCK, CLONE],
-                            options=[option(VACUUMBOT_DISABLED, flags=[VACUUMBOT_DISABLED])])
+                            options=[option(VACUUMBOT_DISABLED, flags=[VACUUMBOT_DISABLED]),
+                                     option(FOUND_RUBBER_BALL, flags=[FOUND_RUBBER_BALL], items=[RUBBER_BALL])])
 
 
 @AISLE_F1.on_enter

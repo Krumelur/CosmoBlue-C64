@@ -39,7 +39,7 @@ import re
 OP_END, OP_SAY, OP_SAYQ, OP_SET, OP_CLR, OP_JMPF, OP_JMPNF, OP_JMP = range(8)
 OP_GOROOM, OP_GIVE, OP_TAKE, OP_DEFAULT, OP_ACTIVE = 8, 9, 10, 11, 12
 
-EV_ENTER, EV_ARRIVE, EV_INSPECT, EV_INTERACT, EV_USE = 1, 2, 3, 4, 5
+EV_ENTER, EV_ARRIVE, EV_INSPECT, EV_INTERACT, EV_USE, EV_TOUCH = 1, 2, 3, 4, 5, 6
 ANY = "*"
 
 ESC_ITEM, ESC_OBJ = 0xF0, 0xF1
@@ -553,14 +553,44 @@ class Room:
         self.vis = {}           # object -> ("when"/"unless", cond)
         self.force = {}         # object -> True/False: in the room, whatever the scene says
         self.scenery = set()    # objects that are only part of the picture
+        self.barriers = set()   # objects whose condition also changes the walk area
+        self.npc = None         # Character
 
-    def visible(self, obj, when=None, unless=None):
+    def visible(self, obj, when=None, unless=None, barrier=False):
+        """obj is in the room when / unless the condition holds. barrier=True: its collider
+        also blocks the way then (the build bakes the walk area for both cases, as the
+        original's update_navigation_polygon does), and only then."""
         c = when if when is not None else unless
         if not isinstance(c, (Flag, Taken)):
             raise TypeError(f"{self.name}.visible({obj}): condition must be a flag or "
                             f"taken(item), not {c!r}")
         self.vis[obj] = ("when", when) if when is not None else ("unless", unless)
+        if barrier:
+            self.barriers.add(obj)
 
+    def character(self, name, sheet, size, frames, ticks, own, shared=8, blink=None,
+                  when=None, unless=None, mode=None, goto=None):
+        """The room's moving or animated character (#13, docs/ENGINE.md), at most one per room.
+          name      its node in the scene: gives the start position (its feet)
+          sheet     the original's PNG; size (w, h) of a frame, frames: [(x, y), ...] in it
+          ticks     screen frames (1/50 s) per animation frame
+          own, shared, blink  C64 colours of the body (tools/npcspr.py); shared is 8 or 10
+          when / unless  a flag or taken(item): in the room only then (tested on entering)
+          mode      a variable whose values 0, 1, 2 mean: wander about, go to the marker
+                    `goto` and wait there until the player moves (then 2), hunt the player.
+                    The engine sets it to 0 on entering. None: stands still.
+        When a character with a mode touches the player, it stops and on_touch runs."""
+        assert self.npc is None, f"{self.name}: one character per room"
+        assert shared in (8, 10), shared
+        cond = when if when is not None else unless
+        if cond is not None and not isinstance(cond, (Flag, Taken)):
+            raise TypeError(f"{self.name}.character({name}): condition must be a flag or taken(item)")
+        self.npc = Character(name, sheet, size, list(frames), ticks, own, shared, blink,
+                             0 if cond is None else 1 if when is not None else 2, cond, mode, goto)
+        if mode is not None:
+            _var(mode)
+            assert len(mode.values) == 3 and goto, "mode: a variable with three values, and goto="
+        return self.npc
 
     def shown(self, *objs):
         """These objects are in the room although the scene hides them (no condition, no
@@ -600,9 +630,22 @@ class Room:
     def on_interact(self, obj=ANY):
         return self._handler(EV_INTERACT, obj)
 
+    def on_touch(self, fn):
+        """The room's character has touched the player. It also comes while a text is shown (the
+        text is closed) and drops a pending room change. Should end with s.die(...)."""
+        return self._handler(EV_TOUCH)(fn)
+
     def on_use(self, item=ANY, obj=ANY):
         """obj=None: item used while standing at no object."""
         return self._handler(EV_USE, item, obj)
+
+
+class Character:
+    """See Room.character()."""
+    def __init__(self, name, sheet, size, frames, ticks, own, shared, blink, vmode, cond, mode, goto):
+        self.name, self.sheet, self.size, self.frames, self.ticks = name, sheet, size, frames, ticks
+        self.own, self.shared, self.blink = own, shared, blink
+        self.vmode, self.cond, self.mode, self.goto = vmode, cond, mode, goto
 
 
 class Item:

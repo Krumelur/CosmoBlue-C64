@@ -2,7 +2,7 @@
 """Pack the engine and the room blocks into an EasyFlash cartridge image (.crt, up to 1 MB).
 
   make_crt.py <engine.bin> <labels> [--music <music.bin>] <room blocks...> [--mg <mini-game blocks...>]
-              [--sfx <sound effect player>] [--fx <sound effects>] [--player <player.spr>] <out.crt>
+              [--sfx <sound effect player>] [--fx <sound effects>] [--player <player.spr>] [--hi <engine code at $9700>] <out.crt>
 
 Bank layout (64 banks of 16K; ROML = $8000-$9fff, ROMH = $a000-$bfff in 16K mode):
   bank 0, ROMH   boot code (src/engine/boot.s, seen at $e000 in Ultimax mode after reset)
@@ -87,7 +87,7 @@ def main():
         music = open(blocks[i + 1], "rb").read()
         del blocks[i:i + 2]
     fixed = []                              # blocks the engine copies to a fixed address
-    for opt, lab, what in (("--sfx", "sfx_dir", "sound effect player"), ("--fx", "fx_dir", "sound effects"), ("--player", "player_dir", "player sprites")):
+    for opt, lab, what in (("--sfx", "sfx_dir", "sound effect player"), ("--fx", "fx_dir", "sound effects"), ("--player", "player_dir", "player sprites"), ("--hi", "hi_dir", "engine code at $9700")):
         if opt in blocks:
             i = blocks.index(opt)
             fixed.append((blocks[i + 1], lab, what))

@@ -35,7 +35,7 @@
 ; MG_HI). A mini-game may use that RAM only if it plays no effects; the engine copies the
 ; player back afterwards. The build looks for SFX_<NAME> in the mini-game's source file
 ; (not in files it includes), and the engine puts these effects into the buffer before it
-; starts the program: at most 8, together at most 895 bytes (checked by the build). $8000-$93FF holds the player's sprite frames (#7); a mini-game
+; starts the program: at most 8, together at most 895 bytes (checked by the build). $8000-$BBFF holds the player's sprite frames (#7), and main-loop code and the character of a room (#13); a mini-game
 ; may overwrite them, the next room change loads them again. The same goes for $BC00-$BFFF,
 ; the state saved for Retry (#11): entering the room again after the mini-game saves it anew.
 ;
